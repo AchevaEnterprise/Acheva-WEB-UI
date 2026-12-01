@@ -1,0 +1,9 @@
+/* Phone: one row that scrolls sideways (2026-11-30); no bar on top of it. */
+
+.segment-strip {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

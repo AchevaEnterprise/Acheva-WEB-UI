@@ -3,7 +3,7 @@
 
   <header class="dues__head">
     <div>
-      <h1 class="acva-heading-5 fw-500 m-0">Departmental Dues</h1>
+      <h1 class="page-title acva-heading-5 fw-500 m-0">Departmental Dues</h1>
       <p class="acva-para-1 text-neutral-500 m-0">
         What your department charges for
         <strong class="fw-500">{{ session() || '—' }}</strong
@@ -37,6 +37,14 @@
       <p class="notice notice--locked acva-para-1">
         <span class="fw-500">Amounts are locked.</span>
         {{ editability().reason }}
+      </p>
+    } @else if (afterPayments()) {
+      <!-- Students have paid: the total can still change, on conditions. -->
+      <p class="notice notice--paid acva-para-1">
+        Students have started paying. You can still change the total — not below
+        {{ money(mostPaidKobo()) }}, the most one student has paid — and you
+        will be asked why. Every change is kept in the history below and Acheva
+        is told. The number of payments stays at {{ paymentCount() }}.
       </p>
     }
 
@@ -85,7 +93,34 @@
             <p class="acva-caption text-neutral-500 m-0">
               Charged once per student for the whole session — not per semester.
             </p>
+            @if (belowFloor()) {
+              <p class="field-error acva-caption m-0" role="alert">
+                A student has already paid {{ money(mostPaidKobo()) }}, so the
+                total cannot go below that.
+              </p>
+            }
           </div>
+
+          @if (needsReason()) {
+            <div class="input-style-1 acheva-input w-full">
+              <p class="acva-para-2 fw-400 label-text">
+                Why is the total changing?
+              </p>
+              <mat-form-field [style.width.%]="100" appearance="outline">
+                <textarea
+                  matInput
+                  rows="2"
+                  formControlName="changeReason"
+                  placeholder="e.g. Laboratory consumables cost more this session."
+                ></textarea>
+              </mat-form-field>
+              <p class="acva-caption text-neutral-500 m-0">
+                From {{ money(config()!.totalAmount) }} to
+                {{ money(totalKobo()) }}. Kept in the history below and sent to
+                Acheva.
+              </p>
+            </div>
+          }
         </div>
       </app-card>
 
@@ -125,7 +160,7 @@
                   </mat-form-field>
                 </div>
 
-                @if (canEditAmounts() && paymentCount() > 1) {
+                @if (canChangePaymentCount() && paymentCount() > 1) {
                   <button
                     type="button"
                     class="instalment__remove"
@@ -192,6 +227,48 @@
               </li>
             }
           </ul>
+        </div>
+      </app-card>
+    }
+
+    <!-- When the total was set and every change since (2026-11-11). -->
+    @if (history().length) {
+      <app-card label="Amount history" [showDivider]="true">
+        <div content class="card-body">
+          <ol class="history">
+            @for (line of history(); track line.changedAt) {
+              <li class="history__row">
+                <div class="history__what">
+                  @if (line.previousAmount === null) {
+                    <span class="acva-para-1 fw-500"
+                      >Set to {{ money(line.amount) }}</span
+                    >
+                  } @else {
+                    <span class="acva-para-1 fw-500">
+                      {{ money(line.previousAmount) }} →
+                      {{ money(line.amount) }}
+                    </span>
+                  }
+                  @if (line.afterPayments) {
+                    <span class="history__chip acva-caption"
+                      >After payments</span
+                    >
+                  }
+                </div>
+                <p class="acva-caption text-neutral-500 m-0">
+                  {{ line.changedAt | date: 'dd/MM/yyyy, h:mm a' }}
+                  @if (line.changedByName) {
+                    · {{ line.changedByName }}
+                  }
+                </p>
+                @if (line.reason) {
+                  <p class="acva-para-1 m-0 history__reason">
+                    “{{ line.reason }}”
+                  </p>
+                }
+              </li>
+            }
+          </ol>
         </div>
       </app-card>
     }

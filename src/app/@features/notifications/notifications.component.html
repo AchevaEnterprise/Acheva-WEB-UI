@@ -13,7 +13,7 @@
     <div class="notif-panel__header-actions">
       @if (unreadCount() > 0) {
         <button
-          class="notif-panel__mark-all-btn"
+          class="notif-panel__mark-all-btn tap"
           [disabled]="marking()"
           (click)="markAllAsRead()"
         >

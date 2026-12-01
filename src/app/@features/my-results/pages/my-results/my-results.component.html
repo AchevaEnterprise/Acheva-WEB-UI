@@ -1,12 +1,16 @@
 <div id="container">
-  <header class="flex justify-between gap-4 items-baseline mb-8">
+  <!-- On a phone the top bar names the page and the Courses tab replaces
+       View Courses. -->
+  <header
+    class="flex justify-between gap-4 items-baseline mb-8 max-[999px]:hidden"
+  >
     <div class="flex items-center gap-2">
       <app-svg
         svgWidth="1.3rem"
         svgHeight="1.3rem"
         src="icons/menu/courses-inactive.svg"
       ></app-svg>
-      <h3 class="acva-heading-5 fw-500">My Results</h3>
+      <h3 class="page-title acva-heading-5 fw-500">My Results</h3>
     </div>
 
     <app-button label="View Courses" class="btn-md" routerLink="/courses" />
@@ -14,14 +18,14 @@
 
   <!-- SEARCH FILTERS -->
   <div class="flex flex-wrap justify-between gap-4 mb-4">
-    <div class="flex flex-wrap gap-3">
+    <div class="flex flex-wrap gap-3 max-[999px]:w-full">
       <app-search-input
         placeholder="Search Results"
         (searchEvent)="onSearch($event)"
       />
 
-      <div class="input-style-1 acheva-input">
-        <mat-form-field appearance="outline">
+      <div class="input-style-1 acheva-input max-[999px]:w-full">
+        <mat-form-field appearance="outline" class="max-[999px]:w-full">
           <mat-select
             placeholder="Select semester"
             aria-label="Filter results by semester"
@@ -52,13 +56,16 @@
       </div> -->
     </div>
 
-    <app-button
-      [label]="viewLabel()"
-      type="outline"
-      class="btn-md"
-      [icon]="viewIcon()"
-      (clickEvent)="toggleView()"
-    />
+    <!-- One column either way on a phone: nothing to switch. -->
+    <div class="max-[999px]:hidden">
+      <app-button
+        [label]="viewLabel()"
+        type="outline"
+        class="btn-md"
+        [icon]="viewIcon()"
+        (clickEvent)="toggleView()"
+      />
+    </div>
   </div>
 
   <app-segment-switcher

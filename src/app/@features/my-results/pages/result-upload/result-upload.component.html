@@ -113,31 +113,31 @@
 
         <div class="leading-[1.5rem] acva-caption text text-neutral-500 p-4">
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Total Students:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Total Students:</span>
             <span>{{ totalStudent() || 0 }}</span>
           </p>
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Total Pass:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Total Pass:</span>
             <span>{{ totalStudentPass() || 0 }}</span>
           </p>
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Total Fail:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Total Fail:</span>
             <span>{{ totalStudentFail() || 0 }}</span>
           </p>
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Average Grade:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Average Grade:</span>
             <span class="text-neutral-800 fw-600">
               {{ averageTotal().toFixed(1) }}%
             </span>
           </p>
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Pass Rate:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Pass Rate:</span>
             <span class="text-[#2793FF] fw-600">
               {{ percentagePass().toFixed(1) }}%
             </span>
           </p>
           <p class="flex items-center gap-2 w-full">
-            <span class="w-[15%] font-medium">Fail Rate:</span>
+            <span class="w-[9rem] shrink-0 font-medium">Fail Rate:</span>
             <span class="text-[#D8315B] fw-600">
               {{ percentageFail().toFixed(1) }}%
             </span>
@@ -154,13 +154,15 @@
 <div>
   <h4 class="acva-heading-6 fw-500 mt-4 mb-3">Student Grade</h4>
 
-  <div class="flex gap-3 items-start justify-between">
+  <div class="flex flex-wrap gap-3 items-start justify-between">
     <app-search-input
       placeholder="Search students"
       (searchEvent)="onStudentSearch($event)"
     />
 
-    <div class="flex flex-wrap justify-end gap-3 items-center">
+    <div
+      class="flex flex-wrap justify-end gap-3 items-center max-[999px]:w-full max-[999px]:justify-start"
+    >
       @if (!readOnly()) {
         @if (!sync.online()) {
           <span

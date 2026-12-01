@@ -42,6 +42,9 @@ const MAX_INSTALMENTS = 3;
 /** The smallest share of the total one payment may be — the server's rule too. */
 const MIN_PAYMENT_PERCENT = 30;
 
+/** The shortest reason the server accepts for changing a total students have paid towards. */
+const MIN_CHANGE_REASON = 5;
+
 /** The form's shape, so `getRawValue()` is narrowed in exactly one place. */
 interface IDuesFormValue {
   readonly title: string;
@@ -71,12 +74,13 @@ interface IDuesFormValue {
  * last allowed payment clears the balance. The page says so, with the floor
  * in naira, so a Head knows what they are offering.
  *
- * ## Why the money fields lock
+ * ## Changing the total after students have paid (2026-11-11)
  *
- * The moment one student pays, the schedule freezes. Re-pricing a plan
- * somebody is halfway through either re-bills them for a difference they never
- * agreed to, or silently writes off money the department is owed. The server
- * enforces it; this page explains it.
+ * It used to lock. Now the total stays editable — a mispriced plan must be
+ * correctable — but never below what one student has already paid, and only
+ * with a reason. Every change is kept in the plan's amount history (shown at
+ * the foot of this page) and Acheva is told. The NUMBER of payments is fixed
+ * once anyone has paid. The server enforces all of it; this page explains it.
  */
 @Component({
   selector: 'app-departmental-dues',
@@ -129,6 +133,9 @@ export class DepartmentalDuesComponent implements OnInit {
   readonly config = signal<IDuesConfig | null>(null);
   readonly editability = signal<IDuesEditability>({
     amounts: true,
+    paymentCount: true,
+    afterPayments: false,
+    mostPaidKobo: 0,
     reason: null,
   });
 
@@ -141,6 +148,8 @@ export class DepartmentalDuesComponent implements OnInit {
    * Anything the template depends on has to live in a signal.
    */
   readonly totalNaira = signal(0);
+  /** Why the total changed — asked for once students have paid. */
+  readonly changeReason = signal('');
   /** How many payments are allowed — the rows on screen, as a signal. */
   readonly paymentCount = signal(0);
   private readonly formValid = signal(false);
@@ -153,6 +162,7 @@ export class DepartmentalDuesComponent implements OnInit {
       [Validators.required, Validators.min(1)],
     ],
     instalments: this.fb.array([]),
+    changeReason: ['', [Validators.maxLength(300)]],
   });
 
   get instalments(): FormArray {
@@ -169,11 +179,45 @@ export class DepartmentalDuesComponent implements OnInit {
   readonly minimumPercent = MIN_PAYMENT_PERCENT;
 
   readonly canEditAmounts = computed(() => this.editability().amounts);
+  readonly canChangePaymentCount = computed(
+    () => this.canEditAmounts() && this.editability().paymentCount
+  );
+  readonly afterPayments = computed(() => this.editability().afterPayments);
+  readonly mostPaidKobo = computed(() => this.editability().mostPaidKobo);
+
+  /** The saved total differs from what is on screen. */
+  readonly totalChanged = computed(() => {
+    const saved = this.config()?.totalAmount;
+    return saved !== undefined && this.totalKobo() !== saved;
+  });
+  /** Students have paid and the total moved — the server wants a reason. */
+  readonly needsReason = computed(
+    () => this.afterPayments() && this.totalChanged()
+  );
+  readonly reasonMissing = computed(
+    () =>
+      this.needsReason() &&
+      this.changeReason().trim().length < MIN_CHANGE_REASON
+  );
+  /** Below what one student has already paid — the server refuses it. */
+  readonly belowFloor = computed(
+    () => this.needsReason() && this.totalKobo() < this.mostPaidKobo()
+  );
+
+  /** Newest first, for the history card. */
+  readonly history = computed(() =>
+    [...(this.config()?.amountHistory ?? [])].reverse()
+  );
   readonly isPublished = computed(() => this.config()?.status === 'ACTIVE');
   readonly isClosed = computed(() => this.config()?.status === 'CLOSED');
 
   readonly canSave = computed(
-    () => this.formValid() && this.hasTotal() && !this.saving()
+    () =>
+      this.formValid() &&
+      this.hasTotal() &&
+      !this.saving() &&
+      !this.reasonMissing() &&
+      !this.belowFloor()
   );
 
   ngOnInit(): void {
@@ -190,6 +234,11 @@ export class DepartmentalDuesComponent implements OnInit {
     this.instalments.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.paymentCount.set(this.instalments.length));
+
+    this.form
+      .get('changeReason')!
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => this.changeReason.set(String(value ?? '')));
 
     this.form.statusChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -275,13 +324,17 @@ export class DepartmentalDuesComponent implements OnInit {
   }
 
   addInstalment(): void {
-    if (this.instalments.length >= MAX_INSTALMENTS) return;
+    if (
+      this.instalments.length >= MAX_INSTALMENTS ||
+      !this.canChangePaymentCount()
+    )
+      return;
     this.instalments.push(this.instalmentGroup());
     this.refreshFormState();
   }
 
   removeInstalment(index: number): void {
-    if (this.instalments.length <= 1) return;
+    if (this.instalments.length <= 1 || !this.canChangePaymentCount()) return;
     this.instalments.removeAt(index);
     this.refreshFormState();
   }
@@ -289,7 +342,7 @@ export class DepartmentalDuesComponent implements OnInit {
   // Reads the signal, not `instalments.length`: a FormArray is not reactive,
   // so a computed over it never noticed a row being added.
   readonly canAddInstalment = computed(
-    () => this.paymentCount() < MAX_INSTALMENTS && this.canEditAmounts()
+    () => this.paymentCount() < MAX_INSTALMENTS && this.canChangePaymentCount()
   );
 
   save(): void {
@@ -305,6 +358,9 @@ export class DepartmentalDuesComponent implements OnInit {
         name: raw.title,
         description: raw.description || undefined,
         amount: toKobo(raw.totalAmount),
+        amountChangeReason: this.needsReason()
+          ? this.changeReason().trim()
+          : undefined,
         // No amounts: the student chooses each one, and the server stores an
         // even split as the suggestion it offers them.
         instalments: raw.instalments.map((instalment) => ({
@@ -315,14 +371,18 @@ export class DepartmentalDuesComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
+          const changedAfterPayments = this.needsReason();
           this.config.set(resp.data);
+          this.form.get('changeReason')?.setValue('');
           this.saving.set(false);
           this.toast.showNotification(
             'success',
             'Dues saved',
-            this.isPublished()
-              ? 'Your students will see the updated plan.'
-              : 'Saved as a draft. Publish it when you are ready.'
+            changedAfterPayments
+              ? 'The new total is in the history below, and Acheva has been told.'
+              : this.isPublished()
+                ? 'Your students will see the updated plan.'
+                : 'Saved as a draft. Publish it when you are ready.'
           );
         },
         error: (err) => {
@@ -390,4 +450,6 @@ export class DepartmentalDuesComponent implements OnInit {
   money(kobo: number): string {
     return formatNaira(kobo);
   }
+
+  readonly minChangeReason = MIN_CHANGE_REASON;
 }

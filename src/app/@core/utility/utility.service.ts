@@ -1,6 +1,4 @@
 import { Injectable, signal } from '@angular/core';
-import * as FileSaver from 'file-saver';
-import * as XLSX from 'xlsx';
 import { IStudentGrade } from '../../@features/students/models/student.model';
 
 @Injectable({
@@ -21,10 +19,20 @@ export class UtilityService {
     return count > 10 ? '10+' : count.toString();
   }
 
-  exportToExcel(jsonData: any[], fileName: string): void {
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(jsonData);
+  /**
+   * The spreadsheet library loads here, when a file is actually exported
+   * (2026-11-30). A static import in this app-wide service put all 422 kB of
+   * it in the first download of every page — on a phone, before the sign-in
+   * screen could show.
+   */
+  async exportToExcel(jsonData: any[], fileName: string): Promise<void> {
+    const [XLSX, { saveAs }] = await Promise.all([
+      import('xlsx'),
+      import('file-saver'),
+    ]);
+    const worksheet = XLSX.utils.json_to_sheet(jsonData);
 
-    const workbook: XLSX.WorkBook = {
+    const workbook = {
       Sheets: { data: worksheet },
       SheetNames: ['data'],
     };
@@ -38,7 +46,7 @@ export class UtilityService {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
 
-    FileSaver.saveAs(blob, `${fileName}.xlsx`);
+    saveAs(blob, `${fileName}.xlsx`);
   }
 
   generateSchoolSessions() {

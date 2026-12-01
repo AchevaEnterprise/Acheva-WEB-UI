@@ -55,6 +55,10 @@ export class ChatThreadComponent {
   readonly showHeader = input<boolean>(true);
   readonly placeholder = input<string>('Type a message');
 
+  /** Phone: a back arrow in the header, to the list of conversations. */
+  readonly showBack = input<boolean>(false);
+  readonly back = output<void>();
+
   readonly sendMessage = output<string>();
 
   readonly draft = signal('');

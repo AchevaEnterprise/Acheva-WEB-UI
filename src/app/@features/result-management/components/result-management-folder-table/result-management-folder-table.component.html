@@ -37,7 +37,12 @@
   } @else {
     @if (groupedResults().length > 0) {
       <div class="w-full overflow-auto max-h-[50vh]">
-        <table mat-table [dataSource]="groupedResults()" multiTemplateDataRows>
+        <table
+          class="m-cards"
+          mat-table
+          [dataSource]="groupedResults()"
+          multiTemplateDataRows
+        >
           <ng-container matColumnDef="courseCode">
             <th mat-header-cell *matHeaderCellDef>COURSE CODE</th>
             <td

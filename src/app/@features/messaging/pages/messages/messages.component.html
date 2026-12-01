@@ -1,4 +1,4 @@
-<section class="chat">
+<section class="chat" [class.chat--threaded]="!!active()">
   <!-- ── Threads ──────────────────────────────────────────────────────────── -->
   <aside class="chat__list">
     <header class="list-head">
@@ -136,6 +136,8 @@
         [conversation]="active()"
         [messages]="messages()"
         [loading]="loadingThread()"
+        [showBack]="isMobile()"
+        (back)="closeThread()"
         (sendMessage)="sendDraft($event)"
       >
         <ng-container emptyState> No messages yet. Say hello. </ng-container>

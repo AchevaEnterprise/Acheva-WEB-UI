@@ -1,0 +1,379 @@
+// Phone and tablet-portrait rules (2026-11-30): what every page needs on a
+// touch screen, so no page has to remember them. Matches COMPACT_QUERY.
+@media (width <= 999px) {
+  .mat-mdc-button-base:not(.mat-mdc-icon-button) {
+    min-height: 44px;
+  }
+
+  // Material sizes icon buttons at (0,2,0); match it to win on order.
+
+  .mat-calendar-controls .mat-mdc-icon-button.mat-mdc-button-base {
+    --mdc-icon-button-state-layer-size: 44px;
+
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  .acva-footer {
+    font-size: 0.6875rem;
+  }
+
+  // The page's own "Showing 1 to 15 of 31" already says it.
+
+  .mat-mdc-paginator-range-label {
+    display: none;
+  }
+
+  // Paginator arrows: a thumb's width, not a cursor's.
+
+  .mat-mdc-paginator .mat-mdc-icon-button {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  // A text link or button that is the thing to tap: same look, 44 px to hit.
+
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // The top bar already names the page; its heading would say it twice.
+
+  .page-title {
+    display: none;
+  }
+
+  // …so what came after it starts at the top.
+
+  .page-title + [class*='mt-'] {
+    margin-top: 0;
+  }
+
+  // A search box spans the screen.
+
+  app-search-input {
+    display: block;
+    width: 100%;
+
+    .mat-mdc-form-field {
+      width: 100%;
+    }
+  }
+
+  // …and carries the back arrow.
+
+  app-back-button {
+    display: none;
+  }
+
+  // iOS zooms the page into any field set below 16 px.
+
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+// ── A contextual action bar (2026-11-30) ─────────────────────────────────
+// Opt-in: `m-action-bar` on the row of buttons that act on a selection, and
+// `m-action-bar--on` while anything is selected. On a phone the row is
+// hidden until then (bar the `m-action-bar__keep` buttons), and rises above
+// the tab bar once something is ticked — the way a phone's mail app does it.
+@media (width <= 999px) {
+  .m-action-bar:not(.m-action-bar--on) > :not(.m-action-bar__keep) {
+    display: none;
+  }
+
+  .m-action-bar--on {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: var(--m-tabbar-height, 0);
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 6%);
+
+    > * {
+      flex: 1 1 0;
+    }
+
+    > * button {
+      width: 100%;
+    }
+
+    .m-action-bar__count {
+      flex: 1 1 100%;
+      color: #6b7280;
+    }
+  }
+
+  // Room under the last card for the bar.
+
+  .m-shell__outlet:has(.m-action-bar--on) {
+    padding-bottom: 128px;
+  }
+}
+
+// The phone's "More" sheet: rounded top, edge to edge.
+
+.more-sheet-panel.mat-bottom-sheet-container {
+  min-width: 100vw;
+  max-height: 88dvh;
+  padding: 0;
+  border-radius: 20px 20px 0 0;
+}
+
+// A dialog that takes the whole phone screen.
+
+.full-screen-dialog .mat-mdc-dialog-surface {
+  border-radius: 0;
+}
+
+// ── Tables become cards on a phone (2026-11-30) ─────────────────────────
+// Opt-in with `class="m-cards"` on the <table>. No header row; each row a
+// card: its first cell (the course, the person) as the title, the status or
+// the row's actions beside it, everything else beneath. Well-known columns
+// carry a short label, so "20" reads "Test 20".
+@media (width <= 999px) {
+  // A wrapper that capped the table at half a screen would leave a phone
+  // scrolling a box inside a page.
+
+  :has(> table.m-cards) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  table.m-cards {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+
+    thead,
+    tfoot {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      height: auto;
+      margin-bottom: 8px;
+      padding: 12px 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    tbody td {
+      display: block;
+      flex: 1 1 100%;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      border: 0;
+      color: #4b5563;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      text-align: left;
+
+      // A card's text wraps; Material's cells clip it with an ellipsis.
+      overflow: visible;
+      white-space: normal;
+    }
+
+    // The title line: the first real cell, after a checkbox or a row number —
+    // or the cell a table names with `m-title`. `m-lead` marks a marker (a
+    // dot, an avatar) that sits before the title.
+
+    td.m-title,
+    tbody tr:not(:has(td.m-title)) td.mat-column-select + td,
+    tbody
+      tr:not(:has(td.m-title))
+      td:first-child:not(.mat-column-select, .mat-column-sn, .m-lead),
+    tbody tr:not(:has(td.m-title)) td.mat-column-sn + td:not(.m-lead) {
+      flex: 1 1 0;
+      order: -1;
+      color: #1f2937;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    td.mat-column-select,
+    td.m-lead {
+      flex: 0 0 auto;
+      order: -2;
+    }
+
+    td.m-lead:not(:has(*)) {
+      display: none;
+    }
+
+    td.mat-column-sn {
+      display: none;
+    }
+
+    // A cell a phone does without — an Open button on a row that opens.
+
+    td.m-hide {
+      display: none;
+    }
+
+    // Beside the title: its status, grade or actions (`m-aside` for a
+    // table that is not a mat-table).
+
+    td.m-aside,
+    td.mat-column-status,
+    td.mat-column-grade,
+    td.mat-column-actions,
+    td.mat-column-action,
+    td.mat-column-toggle {
+      flex: 0 0 auto;
+      order: -1;
+    }
+
+    // Figures sit on one line together.
+
+    td.mat-column-test,
+    td.mat-column-lab,
+    td.mat-column-exam,
+    td.mat-column-total,
+    td.mat-column-units,
+    td.mat-column-courseLoad,
+    td.mat-column-level,
+    td.mat-column-admissionYear,
+    td.mat-column-paid,
+    td.mat-column-outstanding {
+      flex: 0 0 auto;
+    }
+
+    td.mat-column-test::before {
+      content: 'Test ';
+    }
+
+    td.mat-column-lab::before {
+      content: 'Lab ';
+    }
+
+    td.mat-column-exam::before {
+      content: 'Exam ';
+    }
+
+    td.mat-column-total::before {
+      content: 'Total ';
+    }
+
+    td.mat-column-units::before,
+    td.mat-column-courseLoad::before {
+      content: 'Units ';
+    }
+
+    td.mat-column-level::before {
+      content: 'Level ';
+    }
+
+    td.mat-column-admissionYear::before {
+      content: 'Intake ';
+    }
+
+    td.mat-column-session::before {
+      content: 'Session ';
+    }
+
+    td.mat-column-createdAt::before {
+      content: 'Created ';
+    }
+
+    td.mat-column-updatedAt::before {
+      content: 'Updated ';
+    }
+
+    td.mat-column-uploadedBy::before {
+      content: 'Lecturer: ';
+    }
+
+    td.mat-column-courseCoordinator::before {
+      content: 'Coordinator: ';
+    }
+
+    td.mat-column-assignedAt::before {
+      content: 'Assigned ';
+    }
+
+    td.mat-column-paid::before {
+      content: 'Paid ';
+    }
+
+    td.mat-column-outstanding::before {
+      content: 'Owes ';
+    }
+
+    td.mat-column-lastPaid::before {
+      content: 'Last paid ';
+    }
+
+    td[class*='mat-column-']::before {
+      color: #9ca3af;
+    }
+  }
+
+  // Score entry: Test, Lab and Exam side by side, each labelled above its
+  // box, so a lecturer types a row's three scores without scrolling.
+
+  table.m-cards.m-scores {
+    td.mat-column-test,
+    td.mat-column-lab,
+    td.mat-column-exam,
+    td.mat-column-total,
+    td.mat-column-grade {
+      width: auto;
+      color: #1f2937;
+    }
+
+    // Only while the scores can be typed: one labelled box each.
+
+    td.mat-column-test:has(input),
+    td.mat-column-lab:has(input),
+    td.mat-column-exam:has(input) {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      gap: 4px;
+
+      &::before {
+        font-size: 0.75rem;
+      }
+
+      input {
+        height: 44px;
+        margin: 0;
+      }
+    }
+
+    tr:has(input) td.mat-column-total {
+      flex: 1 1 100%;
+    }
+
+    td.mat-column-grade:not(:empty)::before {
+      content: 'Grade ';
+    }
+  }
+}

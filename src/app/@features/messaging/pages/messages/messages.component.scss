@@ -273,7 +273,7 @@ $ground: #f7f9fb;
 }
 
 .pill--sm {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   min-width: 19px;
 }
 
@@ -441,5 +441,28 @@ $ground: #f7f9fb;
   .chat__list {
     border-right: 0;
     border-bottom: 1px solid $border;
+  }
+}
+
+/* Phone and tablet portrait (2026-11-30): the inbox, or one conversation —
+   never both. */
+@media (width <= 999px) {
+  .chat {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .chat__list {
+    border-bottom: 0;
+  }
+
+  // The top bar already says "Messages".
+
+  .list-head {
+    display: none;
+  }
+
+  .chat--threaded .chat__list,
+  .chat:not(.chat--threaded) .chat__thread {
+    display: none;
   }
 }

@@ -178,8 +178,8 @@ $text-muted: rgb(107 114 128);
     margin-bottom: 14px;
   }
 
-  // Print and Academic record sit together; they wrap rather than squeeze the
-  // heading on the narrow end of the responsive range.
+  // The actions wrap rather than squeeze the heading on the narrow end of the
+  // responsive range.
 
   &__actions {
     display: flex;
@@ -482,8 +482,8 @@ $text-muted: rgb(107 114 128);
   display: inline-block;
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.5625rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 500;
   letter-spacing: 0.06em;
   background: #f3e8ff;
   color: #7e22ce;

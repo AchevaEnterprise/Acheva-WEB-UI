@@ -14,3 +14,32 @@
   padding: 0;
   overflow: hidden;
 }
+
+/* ── Phone and tablet portrait ───────────────────────────────────────── */
+
+.m-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #f4f7fa;
+}
+
+/* Read by anything fixed above the tab bar (the action bar): the tab's
+   56 px, its 4 px padding each side and the 1 px rule. */
+
+.m-shell--tabs {
+  --m-tabbar-height: calc(65px + env(safe-area-inset-bottom));
+}
+
+.m-shell__outlet {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+
+.m-shell__outlet--full-bleed {
+  padding: 0;
+  overflow: hidden;
+}

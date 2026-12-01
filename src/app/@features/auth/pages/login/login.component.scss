@@ -63,6 +63,11 @@
       justify-content: center;
       padding-inline: 2rem;
       gap: 1rem;
+
+      // A phone: the button as wide as the fields above it.
+      @include acva-media-query-max(acva-sm) {
+        padding-inline: 0;
+      }
     }
 
     .logo-md {
@@ -105,13 +110,5 @@
       height: 1.125rem;
       font-size: 1.125rem;
     }
-  }
-
-  .other-portal {
-    max-width: 24rem;
-    margin: 0;
-    padding-top: 1rem;
-    border-top: 1px solid #e5e7eb;
-    text-align: center;
   }
 }

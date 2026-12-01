@@ -262,10 +262,6 @@ export class StudentProfileComponent implements OnInit {
     this.notifyComingSoon('Activate / deactivate is not yet enabled.');
   }
 
-  printResults(): void {
-    window.print();
-  }
-
   /**
    * The student's whole published record as one PDF, carrying a serial and QR
    * that resolve to the public verifier.

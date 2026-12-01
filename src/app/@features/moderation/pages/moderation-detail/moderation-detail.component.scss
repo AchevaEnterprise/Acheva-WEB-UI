@@ -178,7 +178,7 @@ $shell-min-height: calc(100dvh - 9rem);
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   background: #f3e8ff;
   color: #7e22ce;
@@ -186,7 +186,7 @@ $shell-min-height: calc(100dvh - 9rem);
 
   &--small {
     padding: 0.125rem 0.5rem;
-    font-size: 0.5625rem;
+    font-size: 0.6875rem;
     margin-left: 0.375rem;
     vertical-align: middle;
   }
@@ -380,8 +380,8 @@ $shell-min-height: calc(100dvh - 9rem);
     margin-left: 0.375rem;
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.5625rem;
-    font-weight: 700;
+    font-size: 0.6875rem;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     background: #fef3c7;

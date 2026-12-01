@@ -25,3 +25,12 @@
     color: #d8315b;
   }
 }
+
+@media (width <= 999px) {
+  .stranded {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1rem;
+  }
+}

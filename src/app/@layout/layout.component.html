@@ -1,16 +1,36 @@
-<app-side-bar (toggleSideNav)="onToggleSideNav($event)" />
-
-<div
-  class="w-[calc(100%_-_5rem)] h-[100vh] overflow-hidden ml-[5rem] z-0 relative top-0 bg-[#f4f7fa] transition-all duration-300 ease-in-out"
-  [class]="getBodyClass()"
->
-  <app-tool-bar />
-
-  <!-- Most pages are documents: they sit on the page ground with a margin and
-       scroll as a whole. A few — the chat — are applications that own their
-       viewport and scroll internally, so the shell hands them every pixel it
-       has instead of framing them. Declared per route as `fullBleed`. -->
-  <div class="content" [class.content--full-bleed]="fullBleed()">
-    <router-outlet></router-outlet>
+@if (isMobile()) {
+  <!-- Phone and tablet portrait (2026-11-30): a compact top bar, the page,
+       and the office's tabs at the foot — a flex column the height of the
+       visible screen, so nothing hides under the bars. -->
+  <div class="m-shell" [class.m-shell--tabs]="!hideChrome()">
+    @if (!hideChrome()) {
+      <app-tool-bar [compact]="true" />
+    }
+    <main
+      class="m-shell__outlet"
+      [class.m-shell__outlet--full-bleed]="fullBleed()"
+    >
+      <router-outlet></router-outlet>
+    </main>
+    @if (!hideChrome()) {
+      <app-bottom-nav />
+    }
   </div>
-</div>
+} @else {
+  <app-side-bar (toggleSideNav)="onToggleSideNav($event)" />
+
+  <div
+    class="w-[calc(100%_-_5rem)] h-[100vh] overflow-hidden ml-[5rem] z-0 relative top-0 bg-[#f4f7fa] transition-all duration-300 ease-in-out"
+    [class]="getBodyClass()"
+  >
+    <app-tool-bar />
+
+    <!-- Most pages are documents: they sit on the page ground with a margin and
+         scroll as a whole. A few — the chat — are applications that own their
+         viewport and scroll internally, so the shell hands them every pixel it
+         has instead of framing them. Declared per route as `fullBleed`. -->
+    <div class="content" [class.content--full-bleed]="fullBleed()">
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+}

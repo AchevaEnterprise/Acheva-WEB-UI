@@ -1,0 +1,155 @@
+.more {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+
+  p {
+    margin: 0;
+  }
+}
+
+.more__handle {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  background: #d1d5db;
+}
+
+.more__who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px 16px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.more__avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgb(119 187 255 / 24%);
+  color: #12508f;
+  font-weight: 500;
+}
+
+.more__id {
+  min-width: 0;
+
+  p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.more__muted {
+  color: #6b7280;
+}
+
+.more__list {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.more__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 24px;
+  border: none;
+  background: none;
+  color: #1f2937;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:active {
+    background: rgb(119 187 255 / 12%);
+  }
+}
+
+.more__icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  background-color: #4b5563;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.more__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.more__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #2793ff;
+  color: #fff;
+  text-align: center;
+}
+
+.more__chevron {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #9ca3af;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.more__signout {
+  margin: 8px 24px 0;
+  min-height: 48px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #374151;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.more__section {
+  padding: 8px 24px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.more__label {
+  margin: 0 0 8px;
+}
+
+.more__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.more__chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #7bf;
+  border-radius: 999px;
+  background: #fff;
+  color: #2793ff;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.more__chip--on {
+  border-color: #2793ff;
+  background: #2793ff;
+  color: #fff;
+}

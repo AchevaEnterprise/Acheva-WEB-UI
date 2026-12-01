@@ -1,5 +1,5 @@
 <div
-  class="analytics-card flex flex-col justify-between border-[1px] border-neutral-300 rounded-[16px] w-full p-3 h-[max(10rem,13rem)] overflow-hidden"
+  class="analytics-card flex flex-col justify-between border-[1px] border-neutral-300 rounded-[16px] w-full p-3 min-[1000px]:h-[13rem] overflow-hidden"
   [class.analytics-card--navigable]="analtyics()?.resultTab"
   [attr.role]="analtyics()?.resultTab ? 'button' : null"
   [attr.tabindex]="analtyics()?.resultTab ? 0 : null"
@@ -24,7 +24,10 @@
     ></app-svg>
   </div>
 
-  <p class="acva-caption fw-200 text-neutral-400 flex items-center gap-2">
+  <!-- A phone shows the figure only; the tile opens the list that explains it. -->
+  <p
+    class="acva-caption fw-200 text-neutral-400 flex items-center gap-2 max-[999px]:hidden"
+  >
     <app-svg
       svgWidth="1rem"
       svgHeight="1rem"

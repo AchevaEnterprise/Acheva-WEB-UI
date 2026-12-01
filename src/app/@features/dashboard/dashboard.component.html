@@ -60,8 +60,8 @@
   </app-card>
 </div>
 
-<!-- SEGMENTS -->
-<div class="mt-8">
+<!-- SEGMENTS — the Results tab is this list on a phone. -->
+<div class="mt-8 max-[999px]:hidden">
   <app-segment-switcher
     [activeSegment]="activeSegment()"
     [segments]="segments()"
@@ -121,7 +121,9 @@
 
 <!-- ACADEMIC CALENDAR -->
 <div class="mt-8 grid lg:grid-cols-2 md:grid-cols-1 sm:grid-cols-1 gap-4">
+  <!-- Recent activity first on a phone; the calendar is for planning. -->
   <app-card
+    class="max-[999px]:order-2"
     label="Academic Calendar"
     iconSrc="icons/general/calendar-icon.svg"
     [showDivider]="true"

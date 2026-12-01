@@ -4,6 +4,7 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -15,6 +16,7 @@ import { DatePipe } from '@angular/common';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
 import { ToastService } from '../../../../@core/utility/toast.service';
+import { ViewportService } from '../../../../@core/utility/viewport.service';
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import { RoleEnum } from '../../../auth/model/auth.model';
 import { AnnouncementComposerComponent } from '../../components/announcement-composer/announcement-composer.component';
@@ -64,6 +66,8 @@ export class MessagesComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly viewport = inject(ViewportService);
+  readonly isMobile = this.viewport.isMobile;
 
   readonly conversations = signal<IConversationSummary[]>([]);
   readonly messages = signal<IMessage[]>([]);
@@ -120,6 +124,21 @@ export class MessagesComponent implements OnInit {
 
     // Leaving the page means no thread is being watched any more.
     this.destroyRef.onDestroy(() => this.messaging.setActiveConversation(null));
+  }
+
+  constructor() {
+    // Phone: an open conversation takes the whole screen, composer at the
+    // foot, so the bars step aside — and come back when it closes.
+    effect(() =>
+      this.viewport.hideChrome.set(this.isMobile() && !!this.active())
+    );
+    this.destroyRef.onDestroy(() => this.viewport.hideChrome.set(false));
+  }
+
+  /** Phone: back from a conversation to the list. */
+  closeThread(): void {
+    this.active.set(null);
+    this.messaging.setActiveConversation(null);
   }
 
   private loadInbox(): void {

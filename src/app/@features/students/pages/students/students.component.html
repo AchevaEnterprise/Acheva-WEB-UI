@@ -1,5 +1,5 @@
 <div id="container">
-  <h3 class="acva-heading-5 fw-500">Student List</h3>
+  <h3 class="page-title acva-heading-5 fw-500">Student List</h3>
 
   <div class="mt-8">
     <!-- SEARCH FILTERS -->
@@ -40,7 +40,7 @@
     } @else {
       @if (dataSource().length > 0) {
         <div class="w-full overflow-auto max-h-[100vh]">
-          <table mat-table [dataSource]="dataSource()">
+          <table class="m-cards" mat-table [dataSource]="dataSource()">
             <ng-container matColumnDef="sn">
               <th mat-header-cell *matHeaderCellDef>S/N</th>
               <td mat-cell *matCellDef="let student; let i = index">
@@ -57,7 +57,7 @@
               <td
                 mat-cell
                 *matCellDef="let student"
-                class="students-table__issues-cell"
+                class="students-table__issues-cell m-lead"
               >
                 @if (hasAcademicIssues(student._id)) {
                   <span
@@ -79,7 +79,7 @@
 
             <ng-container matColumnDef="fullName">
               <th mat-header-cell *matHeaderCellDef>NAME</th>
-              <td mat-cell *matCellDef="let student">
+              <td mat-cell *matCellDef="let student" class="m-title">
                 {{ student.fullName | titlecase }}
               </td>
             </ng-container>
@@ -89,7 +89,7 @@
               <td mat-cell *matCellDef="let student">
                 <button
                   type="button"
-                  class="student-status-btn"
+                  class="student-status-btn tap"
                   [class.student-status-btn--inactive]="
                     student.isActive === false
                   "

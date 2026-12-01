@@ -1,10 +1,8 @@
 @if (utils.loadingGlobal()) {
   <mat-progress-bar mode="indeterminate" />
 }
+<!-- Every width is served: phones get the app shell (see @layout and
+     @core/utility/viewport.service). -->
 <div class="app-container">
-  @if (isDesiredWidth()) {
-    <router-outlet></router-outlet>
-  } @else {
-    <app-desktop-only-view />
-  }
+  <router-outlet></router-outlet>
 </div>

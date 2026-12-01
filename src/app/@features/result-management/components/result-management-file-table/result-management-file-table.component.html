@@ -1,15 +1,17 @@
 <div class="p-4">
   <div class="flex flex-wrap justify-between items-end">
     <div
-      class="flex gap-4 justify-end items-center w-full"
+      class="flex flex-wrap gap-x-4 justify-end items-end w-full"
       [formGroup]="filterForm"
     >
       <!-- Faculty Selection -->
-      <div class="input-style-1 acheva-input w-[20%]">
+      <div
+        class="input-style-1 acheva-input w-[calc(50%-0.5rem)] min-[1000px]:w-[20%]"
+      >
         <p class="acva-para-2 fw-400 label-text">Faculty</p>
         <mat-form-field [style.width.%]="100" appearance="outline">
           <mat-select
-            placeholder="Select your faculty"
+            placeholder="All faculties"
             formControlName="faculty"
             (selectionChange)="getDepartments($event)"
           >
@@ -21,11 +23,13 @@
       </div>
 
       <!-- Department Selection -->
-      <div class="input-style-1 acheva-input w-[20%]">
+      <div
+        class="input-style-1 acheva-input w-[calc(50%-0.5rem)] min-[1000px]:w-[20%]"
+      >
         <p class="acva-para-2 fw-400 label-text">Department</p>
         <mat-form-field [style.width.%]="100" appearance="outline">
           <mat-select
-            placeholder="Select your department"
+            placeholder="All departments"
             formControlName="department"
           >
             @for (department of departments(); track $index) {
@@ -59,7 +63,7 @@
   } @else {
     @if (dataSource().length > 0) {
       <div class="w-full overflow-auto max-h-[50vh]">
-        <table mat-table [dataSource]="dataSource()">
+        <table class="m-cards" mat-table [dataSource]="dataSource()">
           <!-- Checkbox Column -->
           <ng-container matColumnDef="select">
             <th mat-header-cell *matHeaderCellDef>

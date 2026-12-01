@@ -75,3 +75,39 @@
     outline-offset: -2px;
   }
 }
+
+// A phone scrolls the page, not a box inside it, and stacks the filters.
+@media (width <= 999px) {
+  :host,
+  .history-page {
+    height: auto;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .filter-main {
+    width: 100%;
+
+    .input-style-1 {
+      width: 100%;
+    }
+  }
+
+  .date-filter {
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+
+    .input-style-1 {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
+
+    app-button {
+      flex: 1 1 100%;
+    }
+  }
+}

@@ -4,7 +4,7 @@
   </header>
 
   <div class="flex justify-between">
-    <h3 class="acva-heading-5 fw-500">Lecturer Management</h3>
+    <h3 class="page-title acva-heading-5 fw-500">Lecturer Management</h3>
 
     <div class="flex flex-wrap gap-3">
       <app-search-input
@@ -42,7 +42,7 @@
   } @else {
     @if (lecturersData().length > 0) {
       <div class="w-full overflow-auto max-h-[50vh]">
-        <table mat-table [dataSource]="pagedLecturers()">
+        <table class="m-cards" mat-table [dataSource]="pagedLecturers()">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>NAME</th>
             <td mat-cell *matCellDef="let lecturer">
