@@ -23,8 +23,15 @@ export interface IBank {
   readonly bankName: string;
 }
 
+/** The bank and the number — the name is the bank's, never typed. */
 export interface ISavePayoutAccount {
   readonly bankCode: string;
   readonly accountNumber: string;
+}
+
+/** `POST /accounts/resolve` — the name on the account, as the bank has it. */
+export interface IResolvedAccount {
   readonly accountName: string;
+  readonly bankCode: string;
+  readonly accountNumber: string;
 }

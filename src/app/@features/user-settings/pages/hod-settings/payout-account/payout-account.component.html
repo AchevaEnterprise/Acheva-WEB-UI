@@ -27,8 +27,7 @@
       <p class="status status--pending acva-para-1">
         <span class="fw-500">Saved, but not yet confirmed.</span>
         We hold these details, but our payment provider has not acknowledged
-        them — so <strong>students still cannot pay</strong>. Check the account
-        number and name match the bank’s records exactly, then save again.
+        them yet — so students still cannot pay. Save again to retry.
       </p>
     } @else {
       <p class="status status--empty acva-para-1">
@@ -80,20 +79,66 @@
             }
           </div>
 
+          <!-- Filled in by the bank, never typed: the name under the number
+               is how every banking app confirms who is being paid. -->
           <div class="input-style-1 acheva-input w-full">
             <p class="acva-para-2 fw-400 label-text">Account name</p>
-            <mat-form-field [style.width.%]="100" appearance="outline">
-              <input
-                matInput
-                type="text"
-                formControlName="accountName"
-                placeholder="As it appears at the bank"
-              />
-            </mat-form-field>
-            <p class="acva-caption text-neutral-500 m-0">
-              It must match the bank’s records exactly, or the provider will
-              reject the account.
-            </p>
+            <div class="account-name" aria-live="polite">
+              @if (resolvedName(); as name) {
+                <div class="account-name__box account-name__box--found">
+                  <svg
+                    class="account-name__icon"
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                  >
+                    <circle cx="10" cy="10" r="10" />
+                    <path d="M5.8 10.3l2.7 2.7 5.7-5.9" />
+                  </svg>
+                  <span class="account-name__text">
+                    <span class="account-name__value acva-para-2 fw-500">
+                      {{ name }}
+                    </span>
+                    <span class="acva-caption account-name__note">
+                      The name on the account, from the bank
+                    </span>
+                  </span>
+                </div>
+              } @else if (lookup().state === 'checking') {
+                <div class="account-name__box">
+                  <span class="account-name__spinner" aria-hidden="true"></span>
+                  <span class="acva-para-1 account-name__muted">
+                    Finding the name on this account…
+                  </span>
+                </div>
+              } @else if (notFoundAt()) {
+                <div class="account-name__box account-name__box--problem">
+                  <span class="acva-para-1">
+                    No account with this number at {{ notFoundAt() }}. Check the
+                    number and the bank.
+                  </span>
+                </div>
+              } @else if (failedBecause()) {
+                <div class="account-name__box account-name__box--problem">
+                  <span class="acva-para-1">
+                    {{ failedBecause() }}
+                  </span>
+                  <button
+                    type="button"
+                    class="account-name__retry acva-para-1 fw-500 tap"
+                    (click)="retryLookup()"
+                  >
+                    Try again
+                  </button>
+                </div>
+              } @else {
+                <div class="account-name__box">
+                  <span class="acva-para-1 account-name__muted">
+                    Choose the bank and enter the 10-digit number — the name on
+                    the account appears here.
+                  </span>
+                </div>
+              }
+            </div>
           </div>
         </div>
       </app-card>
@@ -103,7 +148,7 @@
           [label]="account() ? 'Update account' : 'Add account'"
           class="btn-sm"
           [loading]="saving()"
-          [disabled]="form.invalid || saving()"
+          [disabled]="!canSave()"
           (clickEvent)="save()"
         />
         <span class="acva-caption text-neutral-500">

@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
@@ -17,17 +18,50 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import {
+  Observable,
+  Subject,
+  catchError,
+  concat,
+  distinctUntilChanged,
+  map,
+  merge,
+  of,
+  startWith,
+  switchMap,
+  timer,
+} from 'rxjs';
 
 import { BackButtonComponent } from '../../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../../@shared/components/forms/button/button.component';
 import { CardComponent } from '../../../../../@shared/components/card/card.component';
 import { SkeletonComponent } from '../../../../../@shared/components/skeleton/skeleton.component';
 import { ToastService } from '../../../../../@core/utility/toast.service';
-import { IBank, IPayoutAccount } from '../../../models/payout-account.model';
+import {
+  IBank,
+  IPayoutAccount,
+  ISavePayoutAccount,
+} from '../../../models/payout-account.model';
 import { PayoutAccountService } from '../../../service/payout-account.service';
 
 /** NUBAN — every Nigerian bank account number is exactly ten digits. */
 const NUBAN_LENGTH = 10;
+
+/** Long enough to skip a lookup per keystroke when a number is pasted over. */
+const LOOKUP_DELAY_MS = 250;
+
+/** The name on the account, as far as the bank has told us. */
+type NameLookup =
+  | { readonly state: 'idle' }
+  | { readonly state: 'checking' }
+  | { readonly state: 'found'; readonly key: string; readonly name: string }
+  | { readonly state: 'not-found'; readonly bank: string }
+  | { readonly state: 'failed'; readonly reason: string };
+
+const LOOKUP_FAILED = 'Couldn’t reach the bank to confirm the name.';
+
+const detailsKey = (details: ISavePayoutAccount): string =>
+  `${details.bankCode}|${details.accountNumber}`;
 
 /**
  * The department's payout account: where its share of every payment lands.
@@ -47,6 +81,14 @@ const NUBAN_LENGTH = 10;
  * details are still kept, but the account is **unverified** and students
  * still cannot pay. The page says so plainly rather than showing a green
  * state that would leave a Head believing collection is live.
+ *
+ * ## Nobody types the name (2026-12-03)
+ *
+ * Choosing the bank and typing the ten digits asks the bank (through
+ * Paystack) whose account it is, and the name appears under the number —
+ * how every Nigerian banking app confirms a transfer. A typed name was never
+ * checked, and the server now refuses a number the bank cannot find, so
+ * Save waits for the bank's answer.
  */
 @Component({
   selector: 'app-payout-account',
@@ -79,19 +121,50 @@ export class PayoutAccountComponent implements OnInit {
   readonly form: FormGroup = this.fb.group({
     bankCode: ['', [Validators.required]],
     accountNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
-    accountName: ['', [Validators.required, Validators.maxLength(120)]],
   });
+
+  readonly lookup = signal<NameLookup>({ state: 'idle' });
+  private readonly retry$ = new Subject<void>();
+  /** Names the bank has already given on this page: typing one back is free. */
+  private readonly known = new Map<string, string>();
+
+  readonly resolvedName = computed(() => {
+    const lookup = this.lookup();
+    return lookup.state === 'found' ? lookup.name : null;
+  });
+
+  /** The details on screen are the confirmed account already on file. */
+  readonly isUnchanged = computed(() => {
+    const lookup = this.lookup();
+    const account = this.account();
+    return (
+      lookup.state === 'found' &&
+      account?.verified === true &&
+      lookup.key === detailsKey(account)
+    );
+  });
+
+  readonly canSave = computed(
+    () => this.resolvedName() !== null && !this.isUnchanged() && !this.saving()
+  );
 
   readonly isVerified = computed(() => this.account()?.verified === true);
   readonly isUnverified = computed(
     () => this.account() !== null && !this.account()?.verified
   );
 
-  readonly bankName = computed(() => {
-    const code = this.account()?.bankCode;
-    return (
-      this.banks().find((bank) => bank.bankCode === code)?.bankName ?? code
-    );
+  readonly bankName = computed(() => this.nameOfBank(this.account()?.bankCode));
+
+  /** Why the bank could not be asked — null otherwise. */
+  readonly failedBecause = computed(() => {
+    const lookup = this.lookup();
+    return lookup.state === 'failed' ? lookup.reason : null;
+  });
+
+  /** "No account with this number at First Bank" — null otherwise. */
+  readonly notFoundAt = computed(() => {
+    const lookup = this.lookup();
+    return lookup.state === 'not-found' ? lookup.bank : null;
   });
 
   ngOnInit(): void {
@@ -108,7 +181,118 @@ export class PayoutAccountComponent implements OnInit {
           ),
       });
 
+    this.watchForName();
     this.load();
+  }
+
+  /**
+   * Ask the bank for the name whenever the bank or a full ten-digit number
+   * changes. `switchMap` drops an answer for details no longer on screen, so
+   * a slow reply can never put one person's name under another's number.
+   */
+  private watchForName(): void {
+    const details$ = this.form.valueChanges.pipe(
+      startWith(null),
+      map(() => this.details()),
+      distinctUntilChanged((a, b) => a?.key === b?.key)
+    );
+    const retried$ = this.retry$.pipe(map(() => this.details()));
+
+    merge(details$, retried$)
+      .pipe(
+        switchMap((details) => {
+          if (!details) return of<NameLookup>({ state: 'idle' });
+
+          // A confirmed account on file needs no second call to the bank.
+          const account = this.account();
+          const known =
+            account?.verified && detailsKey(account) === details.key
+              ? account.accountName
+              : this.known.get(details.key);
+          if (known) {
+            return of<NameLookup>({
+              state: 'found',
+              key: details.key,
+              name: known,
+            });
+          }
+          return concat(
+            of<NameLookup>({ state: 'checking' }),
+            timer(LOOKUP_DELAY_MS).pipe(switchMap(() => this.ask(details)))
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((lookup) => this.lookup.set(lookup));
+  }
+
+  private ask(
+    details: ISavePayoutAccount & { readonly key: string }
+  ): Observable<NameLookup> {
+    return this.api
+      .resolve({
+        bankCode: details.bankCode,
+        accountNumber: details.accountNumber,
+      })
+      .pipe(
+        map((resp): NameLookup => {
+          this.known.set(details.key, resp.data.accountName);
+          return {
+            state: 'found',
+            key: details.key,
+            name: resp.data.accountName,
+          };
+        }),
+        // 400 is the bank's answer — no such account. Anything else is us
+        // failing to ask, which "Try again" can fix; the server says why.
+        catchError((err: HttpErrorResponse) =>
+          of<NameLookup>(
+            err.status === HttpStatusCode.BadRequest
+              ? {
+                  state: 'not-found',
+                  bank: this.nameOfBank(details.bankCode) ?? 'that bank',
+                }
+              : { state: 'failed', reason: this.failureReason(err) }
+          )
+        )
+      );
+  }
+
+  /** The server's own words for a 503 (e.g. Paystack's test-mode limit). */
+  private failureReason(err: HttpErrorResponse): string {
+    const body: unknown = err.error;
+    const message =
+      body && typeof body === 'object' && 'message' in body
+        ? body.message
+        : null;
+    return err.status === HttpStatusCode.ServiceUnavailable &&
+      typeof message === 'string'
+      ? message
+      : LOOKUP_FAILED;
+  }
+
+  /** The bank and a complete number, or null while either is missing. */
+  private details(): (ISavePayoutAccount & { readonly key: string }) | null {
+    const bankCode = String(this.form.get('bankCode')?.value ?? '');
+    const accountNumber = String(
+      this.form.get('accountNumber')?.value ?? ''
+    ).trim();
+    if (!bankCode || !/^\d{10}$/.test(accountNumber)) return null;
+    return {
+      bankCode,
+      accountNumber,
+      key: detailsKey({ bankCode, accountNumber }),
+    };
+  }
+
+  retryLookup(): void {
+    this.retry$.next();
+  }
+
+  private nameOfBank(code: string | undefined): string | undefined {
+    return (
+      this.banks().find((bank) => bank.bankCode === code)?.bankName ?? code
+    );
   }
 
   private load(): void {
@@ -123,7 +307,6 @@ export class PayoutAccountComponent implements OnInit {
             this.form.patchValue({
               bankCode: existing.bankCode,
               accountNumber: existing.accountNumber,
-              accountName: existing.accountName,
             });
           }
           this.loading.set(false);
@@ -140,18 +323,13 @@ export class PayoutAccountComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
+    const details = this.details();
+    if (!details || !this.canSave()) return;
     this.saving.set(true);
 
-    const raw = this.form.getRawValue() as {
-      bankCode: string;
-      accountNumber: string;
-      accountName: string;
-    };
-    const payload = {
-      bankCode: raw.bankCode,
-      accountNumber: raw.accountNumber.trim(),
-      accountName: raw.accountName.trim(),
+    const payload: ISavePayoutAccount = {
+      bankCode: details.bankCode,
+      accountNumber: details.accountNumber,
     };
 
     const existing = this.account();

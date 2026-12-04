@@ -119,10 +119,24 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
    * Curriculum classification — mirrors the Admin app so a course created here
    * also lands in the department's curriculum (COMPULSORY / ELECTIVE / SIWES).
    */
-  classificationOptions = signal<{ label: string; value: string }[]>([
-    { label: 'Compulsory', value: 'COMPULSORY' },
-    { label: 'Elective', value: 'ELECTIVE' },
-    { label: 'SIWES (Industrial Training)', value: 'SIWES' },
+  classificationOptions = signal<
+    { label: string; value: string; hint: string }[]
+  >([
+    {
+      label: 'Compulsory',
+      value: 'COMPULSORY',
+      hint: 'Every student at this level takes it.',
+    },
+    {
+      label: 'Elective',
+      value: 'ELECTIVE',
+      hint: 'Students choose it, on its own or from a group.',
+    },
+    {
+      label: 'SIWES',
+      value: 'SIWES',
+      hint: 'Industrial training — exempt from the unit cap.',
+    },
   ]);
 
   schoolsOptions = signal<ISchool[]>([]);
