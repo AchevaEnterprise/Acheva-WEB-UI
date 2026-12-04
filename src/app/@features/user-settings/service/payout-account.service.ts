@@ -7,6 +7,7 @@ import { IAPIResponse } from '../../../@core/models/api-response.model';
 import {
   IBank,
   IPayoutAccount,
+  IResolvedAccount,
   ISavePayoutAccount,
 } from '../models/payout-account.model';
 
@@ -28,6 +29,20 @@ export class PayoutAccountService {
 
   banks(): Observable<IAPIResponse<IBank[]>> {
     return this.http.get<IAPIResponse<IBank[]>>(`${this.base}/banks`);
+  }
+
+  /**
+   * The name on an account, from the bank via Paystack. Silent: the page
+   * says what went wrong beside the field, so a toast would say it twice.
+   */
+  resolve(
+    details: ISavePayoutAccount
+  ): Observable<IAPIResponse<IResolvedAccount>> {
+    return this.http.post<IAPIResponse<IResolvedAccount>>(
+      `${this.base}/accounts/resolve`,
+      details,
+      { headers: { 'X-Silent-Error': 'true' } }
+    );
   }
 
   create(payload: ISavePayoutAccount): Observable<IAPIResponse<unknown>> {

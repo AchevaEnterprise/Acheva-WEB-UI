@@ -181,3 +181,39 @@ $ground: #f7f9fb;
   outline: 2px solid $brand;
   outline-offset: 1px;
 }
+
+.thread-head__back {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #1f2937;
+  cursor: pointer;
+
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* Phone: in a conversation this header and the composer are the only
+   chrome — clear of the notch above and the home bar below. */
+@media (width <= 999px) {
+  .thread-head {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+
+  .composer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

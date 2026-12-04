@@ -22,6 +22,8 @@
     "test:dues-collections": "node scripts/dues-collections-harness.mjs",
     "test:transcript-download": "node scripts/transcript-download-harness.mjs",
     "test:ui-sweep": "node scripts/ui-sweep-harness.mjs",
+    "test:dvc-chain-ui": "node scripts/dvc-chain-ui-harness.mjs",
+    "test:mobile": "node scripts/mobile-audit.mjs",
     "test:transfers-ui": "node scripts/transfers-ui-harness.mjs",
     "test:handover-ui": "node scripts/advisor-handover-ui-harness.mjs",
     "test:transfer-effect": "node scripts/transfer-effect-ui-harness.mjs",

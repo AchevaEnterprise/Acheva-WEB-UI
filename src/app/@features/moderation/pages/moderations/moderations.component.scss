@@ -219,3 +219,41 @@ $shell-min-height: calc(100dvh - 9rem);
     color: #6b7280;
   }
 }
+
+// A phone: the page is the card — no frame inside the frame — and the
+// tabs are one strip that scrolls sideways.
+@media (width <= 999px) {
+  .moderations-shell,
+  .moderations-card {
+    min-height: 0;
+  }
+
+  .moderations-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .moderations-tabs {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .moderations-tab {
+    flex: 0 0 auto;
+    min-height: 40px;
+  }
+
+  .moderations-empty {
+    flex: none;
+    padding: 2.5rem 1rem;
+  }
+
+  .moderations-table-wrap {
+    border: 0;
+    background: transparent;
+  }
+}

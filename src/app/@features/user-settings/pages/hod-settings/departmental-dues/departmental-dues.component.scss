@@ -66,6 +66,65 @@ $muted: #6b7c8d;
   color: #7a5b00;
 }
 
+/* Paid towards, but still editable — brand blue on its tint. */
+
+.notice--paid {
+  background: rgb(119 187 255 / 12%);
+  border: 1px solid rgb(119 187 255 / 50%);
+  color: $ink;
+}
+
+.field-error {
+  margin-top: 4px;
+  color: #d8315b;
+}
+
+/* ── Amount history ──────────────────────────────────────────────────────── */
+
+.history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e7eb;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+.history__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.history__chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(119 187 255 / 20%);
+  color: #2793ff;
+  font-weight: 500;
+}
+
+.history__reason {
+  color: $ink;
+}
+
 /* ── Schedule ────────────────────────────────────────────────────────────── */
 
 .rule {

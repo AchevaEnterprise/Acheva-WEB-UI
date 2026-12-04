@@ -42,6 +42,13 @@ export function notificationRoute(
       if (!meta.transferId) return null;
       return { commands: ['/transfers', meta.transferId] };
     }
+    case 'dvc-result':
+      // A sheet on its way to (or back from) the DVC.
+      return {
+        commands: meta.submissionId
+          ? ['/dvc-results', meta.submissionId]
+          : ['/dvc-results'],
+      };
     case 'message':
       // Announcements arrive as notifications too; they open the Messages
       // page, where the thread sits at the top with its unread pill.

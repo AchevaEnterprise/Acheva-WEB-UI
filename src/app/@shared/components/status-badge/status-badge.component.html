@@ -1,3 +1,5 @@
-<p [class]="'tone-' + resolvedTone()">
-  {{ status() }}
-</p>
+@if (status()) {
+  <p [class]="'tone-' + resolvedTone()">
+    {{ status() }}
+  </p>
+}

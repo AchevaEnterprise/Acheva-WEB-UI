@@ -116,16 +116,11 @@
             <h3 class="acva-heading-6 fw-600 m-0">All Results</h3>
 
             <div class="results-card__actions">
+              <!-- "Print" is the academic record (the user, 2026-11-11). The old
+                   Print button printed the page itself; this produces the
+                   transcript PDF the student downloads, ready to print. -->
               <app-button
                 label="Print"
-                type="outline"
-                class="btn-sm"
-                (clickEvent)="printResults()"
-              />
-
-              <app-button
-                label="Academic record"
-                type="outline"
                 class="btn-sm"
                 [loading]="downloadingTranscript()"
                 [disabled]="downloadingTranscript()"
@@ -171,7 +166,7 @@
             </div>
           } @else {
             <div class="results-table-wrapper">
-              <table class="results-table">
+              <table class="m-cards results-table">
                 <thead>
                   <tr>
                     <th>COURSE CODE</th>

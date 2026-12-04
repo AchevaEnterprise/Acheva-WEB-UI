@@ -1,5 +1,5 @@
 <div id="container">
-  <h3 class="acva-heading-5 fw-500">Result Management</h3>
+  <h3 class="page-title acva-heading-5 fw-500">Result Management</h3>
 
   @if (stranded().length) {
     <section class="stranded" role="status" aria-live="polite">
@@ -44,7 +44,17 @@
         (switchEvent)="switchSegment($event)"
       />
 
-      <div class="flex gap-2">
+      <!-- On a phone these rise above the tab bar once something is
+           ticked (m-action-bar); until then only Import shows. -->
+      <div
+        class="flex gap-2 m-action-bar"
+        [class.m-action-bar--on]="resultIsSelected"
+      >
+        @if (isMobile() && resultIsSelected) {
+          <span class="m-action-bar__count acva-para-1">
+            {{ selectedCount }} selected
+          </span>
+        }
         @if (activeSegment().value === 'DRAFT') {
           <app-button
             *appRoleAccess="[RoleEnum.LECTURER]"
@@ -151,7 +161,7 @@
           <app-button
             *appRoleAccess="[RoleEnum.COURSE_ADVISOR]"
             label="Import"
-            class="btn-md"
+            class="btn-md m-action-bar__keep"
             type="outline"
             (clickEvent)="importResult()"
           />
@@ -169,7 +179,9 @@
           />
         }
 
+        <!-- The side panel stacks under the list on a phone; nothing to collapse. -->
         @if (
+          !isMobile() &&
           !(
             this.currentRole() === RoleEnum.COURSE_COORDINATOR &&
             this.activeSegment().value === 'DRAFT'
@@ -194,6 +206,7 @@
       }"
     >
       <app-card
+        class="min-w-0"
         [label]="activeSegment().label"
         [description]="segmentCardLabel()"
         [iconSrc]="segmentCardIconSrc()"
@@ -247,7 +260,11 @@
         grouped courses, not a single result, so there is nothing to track here.
         It returns once a folder is opened (see view-results).
       -->
-      @if (!collapseView() && !isCoordinatorDraftFolderView()) {
+      @if (
+        !collapseView() &&
+        !isCoordinatorDraftFolderView() &&
+        (!isMobile() || result())
+      ) {
         <div class="flex flex-col gap-4">
           <app-result-status-tracking [result]="result()" />
           <app-comment

@@ -1,5 +1,17 @@
 @if (showHeader() && conversation(); as thread) {
   <header class="thread-head">
+    @if (showBack()) {
+      <button
+        type="button"
+        class="thread-head__back"
+        aria-label="Back to conversations"
+        (click)="back.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 18 9 12l6-6" />
+        </svg>
+      </button>
+    }
     <span
       class="avatar"
       [class.avatar--broadcast]="thread.kind === 'ANNOUNCEMENT'"

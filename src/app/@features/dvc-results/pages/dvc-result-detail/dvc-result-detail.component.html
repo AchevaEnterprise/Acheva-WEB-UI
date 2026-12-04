@@ -1,0 +1,135 @@
+<div id="container">
+  <a routerLink="/dvc-results" class="det-back acva-para-1 fw-500"
+    >← DVC Results</a
+  >
+
+  @if (missing()) {
+    <div class="det-banner">
+      <p class="acva-para-1">This sheet is not available to you.</p>
+    </div>
+  } @else if (!detail()) {
+    <app-skeleton-table [cols]="8" [rows]="6" />
+  } @else {
+    @let d = detail()!;
+    <header class="det-head">
+      <div>
+        <h3 class="acva-heading-5 fw-500">
+          {{ titleCase(d.department.name) }} · {{ kindLabel(d.kind) }}
+        </h3>
+        <p class="acva-para-1 text-neutral-500">
+          {{ whenLabel(d) }} · {{ d.studentCount }}
+          {{ d.studentCount === 1 ? 'student' : 'students' }}
+          @if (d.pageNumber) {
+            · {{ pageCode(d.pageNumber) }}
+          }
+        </p>
+        <app-status-badge [status]="statusLabel(d.status)" [tone]="tone()" />
+      </div>
+      <div class="det-actions">
+        <button
+          type="button"
+          class="det-btn det-btn--outline"
+          [disabled]="downloading()"
+          (click)="download()"
+        >
+          {{ downloading() ? 'Preparing…' : 'Download PDF' }}
+        </button>
+        @if (canWithdraw()) {
+          <button
+            type="button"
+            class="det-btn det-btn--outline"
+            [disabled]="busy()"
+            (click)="withdraw()"
+          >
+            Withdraw
+          </button>
+        }
+        @if (canResend()) {
+          <button
+            type="button"
+            class="det-btn"
+            [disabled]="busy()"
+            (click)="resend()"
+          >
+            Rebuild and send again
+          </button>
+        }
+        @if (canReturn()) {
+          <button
+            type="button"
+            class="det-btn det-btn--outline"
+            [disabled]="busy()"
+            (click)="returnToHod()"
+          >
+            Return to the HOD
+          </button>
+        }
+        @if (canSend()) {
+          <button
+            type="button"
+            class="det-btn"
+            [disabled]="busy()"
+            (click)="sendToDvc()"
+          >
+            Send to the DVC
+          </button>
+        }
+        @if (canRelease()) {
+          <button
+            type="button"
+            class="det-btn"
+            [disabled]="busy()"
+            (click)="release()"
+          >
+            Send out to the HOD and advisors
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (
+      d.lastReturn &&
+      (d.status === 'RETURNED_TO_HOD' || d.status === 'RETURNED_TO_DEAN')
+    ) {
+      <div class="det-banner">
+        <p class="acva-para-1">
+          Returned by {{ d.lastReturn.name }} on
+          {{ formatDate(d.lastReturn.at) }}: “{{ d.lastReturn.reason }}”
+        </p>
+      </div>
+    }
+    @if (d.status === 'RELEASED') {
+      <div class="det-banner">
+        <p class="acva-para-1">
+          Approved by the DVC on {{ formatDate(d.approvedAt) }} — this sheet is
+          the official record of these results.
+        </p>
+      </div>
+    }
+
+    <app-sheet-view
+      [sheet]="d.sheet"
+      [pageNumber]="d.pageNumber"
+      [signOff]="d.signOff"
+    />
+
+    <section class="det-trail" aria-label="Trail">
+      <h4 class="acva-para-2 fw-500">Trail</h4>
+      <ol>
+        @for (event of d.history; track $index) {
+          <li>
+            <time class="acva-para-1 text-neutral-500">{{
+              formatDateTime(event.at)
+            }}</time>
+            <div class="acva-para-1">
+              {{ actionLabel(event.action) }} · {{ event.name }}
+              @if (event.comment) {
+                <span class="det-comment">“{{ event.comment }}”</span>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+</div>

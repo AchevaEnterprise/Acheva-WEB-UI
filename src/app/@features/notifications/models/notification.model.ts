@@ -13,13 +13,15 @@ export interface INotification {
 /** Routing context the backend attaches so a notification/activity can deep-link. */
 export interface INotificationMeta {
   /** What the notification points at. Absent → not navigable (legacy). */
-  type?: 'result' | 'moderation' | 'transfer' | 'message';
+  type?: 'result' | 'moderation' | 'transfer' | 'message' | 'dvc-result';
   /** For `result` — the result's status at the time (drives the target page). */
   status?: string;
   /** For `moderation` — the moderation id to open. */
   moderationId?: string;
   /** For `transfer` — the department-transfer request to open. */
   transferId?: string;
+  /** For `dvc-result` — the DVC sheet to open (absent for a batch). */
+  submissionId?: string;
   /** On `type: 'message'` (announcements and new messages). */
   conversationId?: string;
   [key: string]: unknown;

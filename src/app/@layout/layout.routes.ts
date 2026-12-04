@@ -171,6 +171,19 @@ export const routes: Routes = [
           ),
       },
       {
+        // Published results on their way to the DVC, and back as the
+        // official record (2026-11-13).
+        path: 'dvc-results',
+        canActivate: [menuAccessGuard],
+        data: {
+          title: 'DVC Results',
+        },
+        loadChildren: () =>
+          import('../@features/dvc-results/dvc-results.routes').then(
+            (m) => m.routes
+          ),
+      },
+      {
         path: 'transfers',
         canActivate: [menuAccessGuard],
         data: {

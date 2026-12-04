@@ -160,6 +160,13 @@ async function assertWireFormat(receiverToken, senderToken, conversationId) {
     },
     [receiver.accessToken, receiver.refreshToken, JSON.stringify(receiver.account)]
   );
+  // The app calls localhost:3000; point it at RT_API when that is elsewhere
+  // (the test API on :3100).
+  if (API !== 'http://localhost:3000') {
+    await context.route(/^http:\/\/localhost:3000\//, (route) =>
+      route.continue({ url: route.request().url().replace('http://localhost:3000', API) }),
+    );
+  }
 
   const page = await context.newPage();
   page.on('console', (m) => m.type() === 'error' && console.log('  ! console:', m.text().slice(0, 140)));

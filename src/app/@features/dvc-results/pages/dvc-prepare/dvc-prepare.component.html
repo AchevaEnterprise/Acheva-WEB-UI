@@ -1,0 +1,99 @@
+<div id="container">
+  <a routerLink="/dvc-results" class="prep-back acva-para-1 fw-500"
+    >← DVC Results</a
+  >
+  <h3 class="acva-heading-5 fw-500 prep-title">{{ title }}</h3>
+
+  @if (problem()) {
+    <div class="prep-banner">
+      <p class="acva-para-1">{{ problem() }}</p>
+    </div>
+  } @else if (!preview()) {
+    <app-skeleton-table [cols]="8" [rows]="6" />
+  } @else {
+    @let p = preview()!;
+    <div class="prep-banner">
+      <p class="acva-para-1">
+        {{ p.studentCount }}
+        {{ p.studentCount === 1 ? 'student is' : 'students are' }} on this
+        sheet. Their results are taken as published today; what you send is what
+        the Dean and the DVC will read.
+        @if (p.waiting.length) {
+          {{ p.waiting.length }}
+          {{ p.waiting.length === 1 ? 'student is' : 'students are' }} still
+          waiting on results and will go on an Omitted Result once those are
+          out.
+          <button
+            type="button"
+            class="prep-link"
+            (click)="showWaiting.set(!showWaiting())"
+          >
+            {{ showWaiting() ? 'Hide' : 'Show' }} who
+          </button>
+        }
+      </p>
+      @if (showWaiting()) {
+        <ul class="prep-waiting">
+          @for (student of p.waiting; track student.studentId) {
+            <li class="acva-caption">
+              <span class="fw-500">{{ student.name }}</span>
+              {{ student.registrationNumber }} — waiting on
+              {{ student.waitingOn.join(', ') }}
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (isOmitted) {
+      <section class="prep-omitted">
+        <h4 class="acva-para-2 fw-500">Students on this Omitted Result</h4>
+        <ul class="prep-students">
+          @for (row of p.sheet.rows; track row.studentId) {
+            <li>
+              <label class="acva-para-1">
+                <input
+                  type="checkbox"
+                  [checked]="chosen().has(row.studentId)"
+                  (change)="toggleStudent(row.studentId)"
+                />
+                {{ row.name }} · {{ row.registrationNumber }}
+              </label>
+            </li>
+          }
+        </ul>
+        <label class="prep-reason">
+          <span class="acva-para-1 fw-500">Why were these results late?</span>
+          <textarea
+            rows="2"
+            maxlength="1000"
+            placeholder="For example: the student did not obtain a registration number on time."
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+          ></textarea>
+          <span class="acva-caption text-neutral-500"
+            >It prints on the sheet as REASON.</span
+          >
+        </label>
+      </section>
+    }
+
+    <app-sheet-view [sheet]="p.sheet" />
+
+    <div class="prep-actions">
+      <span class="acva-para-1 text-neutral-500">
+        {{ p.advisorCount }} Course
+        {{ p.advisorCount === 1 ? 'Advisor' : 'Advisors' }} will receive it once
+        the DVC approves.
+      </span>
+      <button
+        type="button"
+        class="prep-btn"
+        [disabled]="!canSend()"
+        (click)="send()"
+      >
+        {{ sending() ? 'Sending…' : 'Send to the Dean' }}
+      </button>
+    </div>
+  }
+</div>

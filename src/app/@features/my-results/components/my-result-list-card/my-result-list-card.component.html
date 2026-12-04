@@ -2,19 +2,21 @@
   class="bg-white border-b border-[#E5E7EB] p-4 rounded-lg mb-3 cursor-pointer"
 >
   <div
-    class="flex items-center justify-between w-full gap-8"
+    class="flex flex-wrap items-center gap-x-3 gap-y-1 w-full min-[1000px]:flex-nowrap min-[1000px]:justify-between min-[1000px]:gap-8"
     (click)="viewResult()"
     (keydown)="viewResult()"
   >
     <!-- Course Title and Code -->
-    <div class="flex-1 min-w-0 pr-4">
+    <div
+      class="basis-full min-[1000px]:basis-auto flex-1 min-w-0 min-[1000px]:pr-4"
+    >
       <div class="flex items-center gap-2 mb-1">
         <h5 class="acva-para-2 fw-500 text-[#111827] truncate">
           {{ result()?.course?.courseTitle }}
         </h5>
         @if (isViewOnly()) {
           <span
-            class="text-[10px] fw-500 text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB] px-2 py-0.5 rounded-full whitespace-nowrap"
+            class="text-[11px] fw-500 text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB] px-2 py-0.5 rounded-full whitespace-nowrap"
           >
             View only
           </span>
@@ -26,34 +28,36 @@
     </div>
 
     <!-- Units -->
-    <div class="text-center px-4">
+    <div class="min-[1000px]:text-center min-[1000px]:px-4">
       <p class="acva-para-1 fw-400 text-[#374151]">
         {{ result()?.course?.courseLoad }} Units
       </p>
     </div>
 
     <!-- Semester -->
-    <div class="text-center px-4">
+    <div class="min-[1000px]:text-center min-[1000px]:px-4">
       <p class="acva-para-1 fw-400 text-[#374151]">
         {{ result()?.course?.semester }}
       </p>
     </div>
 
     <!-- Session -->
-    <div class="text-center px-4">
+    <div class="min-[1000px]:text-center min-[1000px]:px-4">
       <p class="acva-para-1 fw-400 text-[#374151]">{{ result()?.session }}</p>
     </div>
 
     <!-- Students Count -->
-    <div class="text-center px-4">
+    <div class="min-[1000px]:text-center min-[1000px]:px-4">
       <p class="acva-para-1 fw-400 text-[#374151]">
         {{ result()?.students }} Students
       </p>
     </div>
 
     <!-- Progress -->
-    <div class="flex items-center gap-3 px-4 min-w-[180px]">
-      <div class="w-24">
+    <div
+      class="flex items-center gap-3 basis-full mt-2 min-[1000px]:mt-0 min-[1000px]:basis-auto min-[1000px]:px-4 min-[1000px]:min-w-[180px]"
+    >
+      <div class="flex-1 min-[1000px]:flex-none min-[1000px]:w-24">
         <div class="w-full bg-[#E5E7EB] rounded-full h-3">
           <div
             class="h-3 bg-[#2793FF] rounded-full transition-all duration-300"

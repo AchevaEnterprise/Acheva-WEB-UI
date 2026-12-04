@@ -1,5 +1,7 @@
 <div id="container">
-  <header class="flex justify-between gap-4 items-baseline">
+  <header
+    class="flex flex-wrap justify-between gap-4 items-baseline max-[999px]:mb-4"
+  >
     <div class="flex items-center gap-2">
       <app-svg
         svgWidth="1.3rem"
@@ -19,7 +21,7 @@
     <app-card (click)="createNewResult()" (keydown)="createNewResult()">
       <div
         content
-        class="border-[1px] border-dashed rounded-[8px] grid place-content-center place-items-center h-[30vh] mx-4 mb-4 cursor-pointer"
+        class="border-[1px] border-dashed rounded-[8px] grid place-content-center place-items-center py-6 min-[1000px]:py-0 min-[1000px]:h-[30vh] mx-4 mb-4 cursor-pointer"
       >
         <app-svg
           svgWidth="3rem"
@@ -76,7 +78,7 @@
           Search Results for "{{ searchQuery() }}"
         </h3>
         <button
-          class="text-blue-500 underline cursor-pointer"
+          class="tap text-blue-500 underline cursor-pointer"
           (click)="clearSearch()"
         >
           Clear Search
@@ -121,7 +123,7 @@
         {{ showAllCourses() ? 'All Courses' : 'Suggested Template' }}
       </h3>
       <button
-        class="text-blue-500 underline cursor-pointer bg-transparent border-none"
+        class="tap text-blue-500 underline cursor-pointer bg-transparent border-none"
         (click)="viewAllCourses()"
       >
         {{ showAllCourses() ? 'View less' : 'View all' }}

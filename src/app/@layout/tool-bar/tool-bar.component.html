@@ -1,33 +1,28 @@
-<div
-  class="h-[5rem] border-b-[1px] border-b-[#D2D1D1] flex justify-between items-center px-[2rem]"
->
-  <div>
-    @if (breadcrumbs().length > 0) {
-      <div class="flex items-center gap-2 text-sm mb-1">
-        @for (breadcrumb of breadcrumbs(); track $index) {
-          @if ($index > 0) {
-            <span class="text-gray-400">></span>
-          }
-          @if (breadcrumb.link && $index < breadcrumbs().length - 1) {
-            <button
-              class="text-blue-600 hover:text-blue-800"
-              (click)="navigateTo(breadcrumb.link)"
-            >
-              {{ breadcrumb.label }}
-            </button>
-          } @else {
-            <span class="text-gray-600">{{ breadcrumb.label }}</span>
-          }
-        }
-      </div>
+@if (compact()) {
+  <!-- Phone (2026-11-30): one 56 px row — back (on a page below another),
+       the title, the bell, and the avatar that opens More. -->
+  <header class="mbar">
+    @if (canGoBack()) {
+      <button
+        type="button"
+        class="mbar__icon-btn"
+        aria-label="Back"
+        (click)="goBack()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 18 9 12l6-6" />
+        </svg>
+      </button>
     }
-    <h3 class="acva-heading-6 fw-500">{{ pageTitle() }}</h3>
-  </div>
-
-  <div class="flex items-center gap-4">
+    <h1 class="mbar__title acva-para-3 fw-500">{{ pageTitle() }}</h1>
     <button
-      class="cursor-pointer"
-      [matBadge]="badgeCount()"
+      type="button"
+      class="mbar__icon-btn"
+      [attr.aria-label]="
+        unreadCount()
+          ? unreadCount() + ' unread notifications'
+          : 'Notifications'
+      "
       (click)="openNotification()"
     >
       <app-svg
@@ -35,121 +30,175 @@
         svgHeight="1.5rem"
         src="icons/general/notification-bell.svg"
       ></app-svg>
+      @if (unreadCount() > 0) {
+        <span class="mbar__badge acva-caption">{{ badgeCount() }}</span>
+      }
     </button>
-
-    <!-- FOR HOD AND DEAN AVATAR -->
-    <div *appRoleAccess="[RoleEnum.HOD, RoleEnum.DEAN]">
-      <div
-        class="flex items-center gap-3 cursor-pointer"
-        #menuTrigger="matMenuTrigger"
-        [matMenuTriggerFor]="roleMenu"
-        (click)="beforeOpen(menuTrigger)"
-        (keydown)="beforeOpen(menuTrigger)"
-      >
-        <img
-          src=""
-          [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
-          alt="Avatar"
-          class="w-8 h-8 aspect-square object-cover rounded-full"
-        />
-
-        <div>
-          <p class="font-medium">
-            {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
-          </p>
-          <p class="text-neutral-500 text-sm">
-            @switch (activeAccount()?.role) {
-              @case (RoleEnum.DEAN) {
-                Dean
-              }
-              @case (RoleEnum.HOD) {
-                HOD
-              }
-              <!-- @case (RoleEnum.LECTURER) {
-                Lecturer
-              } -->
+    <button
+      type="button"
+      class="mbar__avatar"
+      aria-label="Account and more"
+      (click)="openAccount()"
+    >
+      {{ initial() }}
+    </button>
+  </header>
+} @else {
+  <div
+    class="h-[5rem] border-b-[1px] border-b-[#D2D1D1] flex justify-between items-center px-[2rem]"
+  >
+    <div>
+      @if (breadcrumbs().length > 0) {
+        <div class="flex items-center gap-2 text-sm mb-1">
+          @for (breadcrumb of breadcrumbs(); track $index) {
+            @if ($index > 0) {
+              <span class="text-gray-400">></span>
             }
-
-            @if (activeAccount()?.role === RoleEnum.DEAN) {
-              ({{ activeAccount()?.faculty?.name | facultyInitial }})
-            } @else {
-              ({{ activeAccount()?.department?.name }})
-            }
-          </p>
-        </div>
-      </div>
-      <mat-menu #roleMenu="matMenu">
-        <div *appRoleAccess="[RoleEnum.DEAN, RoleEnum.HOD, RoleEnum.LECTURER]">
-          @for (role of roles(); track role) {
-            @if (role.role !== RoleEnum.LECTURER) {
+            @if (breadcrumb.link && $index < breadcrumbs().length - 1) {
               <button
-                mat-menu-item
-                [disabled]="role.disabled"
-                (click)="switchAccount(role.role)"
+                class="text-blue-600 hover:text-blue-800"
+                (click)="navigateTo(breadcrumb.link)"
               >
-                <span>
-                  {{ role.label }}
-                </span>
-
-                @if (activeRole() === role.role) {
-                  <span class="checkmark">✓</span>
-                }
+                {{ breadcrumb.label }}
               </button>
+            } @else {
+              <span class="text-gray-600">{{ breadcrumb.label }}</span>
             }
           }
         </div>
-      </mat-menu>
+      }
+      <h3 class="acva-heading-6 fw-500">{{ pageTitle() }}</h3>
     </div>
 
-    <!-- FOR LECTURER, CC AND CA AVATAR -->
-    <div
-      *appRoleAccess="[
-        RoleEnum.LECTURER,
-        RoleEnum.COURSE_COORDINATOR,
-        RoleEnum.COURSE_ADVISOR,
-      ]"
-    >
-      <div class="flex items-center gap-3 cursor-pointer">
-        <img
-          src=""
-          [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
-          alt="Avatar"
-          class="w-8 h-8 aspect-square object-cover rounded-full"
-        />
+    <div class="flex items-center gap-4">
+      <button
+        class="cursor-pointer"
+        [matBadge]="badgeCount()"
+        (click)="openNotification()"
+      >
+        <app-svg
+          svgWidth="1.5rem"
+          svgHeight="1.5rem"
+          src="icons/general/notification-bell.svg"
+        ></app-svg>
+      </button>
 
-        <div>
-          <p class="font-medium">
-            {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
-            @if (
-              activeAccount()?.role === RoleEnum.COURSE_ADVISOR &&
-              activeAccount()?.assignedLevel &&
-              activeAccount()?.assignedLevel !== 'NONE' &&
-              activeAccount()?.assignedLevel !== 'UNREGISTERED'
-            ) {
-              <span
-                class="px-[5px] py-[2px] rounded-[8px] bg-blue-400 text-white text-[0.75rem]"
-              >
-                {{ activeAccount()?.assignedLevel }}LVL
-              </span>
-            }
-          </p>
-          <p class="text-neutral-500 text-sm">
-            @switch (activeAccount()?.role) {
-              @case (RoleEnum.COURSE_ADVISOR) {
-                Course Advisor
-              }
-              @case (RoleEnum.COURSE_COORDINATOR) {
-                Course Co-ordinator
-              }
-              @case (RoleEnum.LECTURER) {
-                Lecturer
-              }
-            }
+      <!-- FOR HOD AND DEAN AVATAR -->
+      <div *appRoleAccess="[RoleEnum.HOD, RoleEnum.DEAN]">
+        <div
+          class="flex items-center gap-3 cursor-pointer"
+          #menuTrigger="matMenuTrigger"
+          [matMenuTriggerFor]="roleMenu"
+          (click)="beforeOpen(menuTrigger)"
+          (keydown)="beforeOpen(menuTrigger)"
+        >
+          <img
+            src=""
+            [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
+            alt="Avatar"
+            class="w-8 h-8 aspect-square object-cover rounded-full"
+          />
 
-            ({{ activeAccount()?.department?.name }})
-          </p>
+          <div>
+            <p class="font-medium">
+              {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
+            </p>
+            <p class="text-neutral-500 text-sm">
+              @switch (activeAccount()?.role) {
+                @case (RoleEnum.DEAN) {
+                  Dean
+                }
+                @case (RoleEnum.HOD) {
+                  HOD
+                }
+                <!-- @case (RoleEnum.LECTURER) {
+                  Lecturer
+                } -->
+              }
+
+              @if (activeAccount()?.role === RoleEnum.DEAN) {
+                ({{ activeAccount()?.faculty?.name | facultyInitial }})
+              } @else {
+                ({{ activeAccount()?.department?.name }})
+              }
+            </p>
+          </div>
+        </div>
+        <mat-menu #roleMenu="matMenu">
+          <div
+            *appRoleAccess="[RoleEnum.DEAN, RoleEnum.HOD, RoleEnum.LECTURER]"
+          >
+            @for (role of roles(); track role) {
+              @if (role.role !== RoleEnum.LECTURER) {
+                <button
+                  mat-menu-item
+                  [disabled]="role.disabled"
+                  (click)="switchAccount(role.role)"
+                >
+                  <span>
+                    {{ role.label }}
+                  </span>
+
+                  @if (activeRole() === role.role) {
+                    <span class="checkmark">✓</span>
+                  }
+                </button>
+              }
+            }
+          </div>
+        </mat-menu>
+      </div>
+
+      <!-- FOR LECTURER, CC AND CA AVATAR -->
+      <div
+        *appRoleAccess="[
+          RoleEnum.LECTURER,
+          RoleEnum.COURSE_COORDINATOR,
+          RoleEnum.COURSE_ADVISOR,
+        ]"
+      >
+        <div class="flex items-center gap-3 cursor-pointer">
+          <img
+            src=""
+            [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
+            alt="Avatar"
+            class="w-8 h-8 aspect-square object-cover rounded-full"
+          />
+
+          <div>
+            <p class="font-medium">
+              {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
+              @if (
+                activeAccount()?.role === RoleEnum.COURSE_ADVISOR &&
+                activeAccount()?.assignedLevel &&
+                activeAccount()?.assignedLevel !== 'NONE' &&
+                activeAccount()?.assignedLevel !== 'UNREGISTERED'
+              ) {
+                <span
+                  class="px-[5px] py-[2px] rounded-[8px] bg-blue-400 text-white text-[0.75rem]"
+                >
+                  {{ activeAccount()?.assignedLevel }}LVL
+                </span>
+              }
+            </p>
+            <p class="text-neutral-500 text-sm">
+              @switch (activeAccount()?.role) {
+                @case (RoleEnum.COURSE_ADVISOR) {
+                  Course Advisor
+                }
+                @case (RoleEnum.COURSE_COORDINATOR) {
+                  Course Co-ordinator
+                }
+                @case (RoleEnum.LECTURER) {
+                  Lecturer
+                }
+              }
+
+              ({{ activeAccount()?.department?.name }})
+            </p>
+          </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+}

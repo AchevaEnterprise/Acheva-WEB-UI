@@ -27,6 +27,7 @@ import { RoleAccessDirective } from '../../../../@core/directives/role-access.di
 import { IPaginator } from '../../../../@core/models/paginator.model';
 import { ResultManagementDashboardTab } from '../../../../@core/models/school.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
+import { ViewportService } from '../../../../@core/utility/viewport.service';
 import { CardComponent } from '../../../../@shared/components/card/card.component';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -78,6 +79,7 @@ import { isInternalCohort } from '../../utils/workflow';
 export class ResultManagementComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  readonly isMobile = inject(ViewportService).isMobile;
   private readonly route = inject(ActivatedRoute);
   private readonly resultService = inject(ResultsService);
   private readonly authService = inject(AuthenticationService);
@@ -301,6 +303,10 @@ export class ResultManagementComponent implements OnInit {
 
   get resultIsSelected() {
     return (this.fileTableRef()?.selection?.selected?.length ?? 0) > 0;
+  }
+
+  get selectedCount() {
+    return this.fileTableRef()?.selection?.selected?.length ?? 0;
   }
 
   get resultIsHighlighted() {

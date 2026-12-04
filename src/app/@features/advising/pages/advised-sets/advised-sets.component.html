@@ -1,6 +1,8 @@
 <div class="advising">
   <header class="advising__head">
-    <h3 class="acva-heading-5 fw-500 m-0">Previously Advised Sets</h3>
+    <h3 class="page-title acva-heading-5 fw-500 m-0">
+      Previously Advised Sets
+    </h3>
     <p class="acva-para-1 text-neutral-500 m-0">
       Every set you have advised, for reference. Open one to see its students
       and their records.
@@ -27,7 +29,7 @@
     } @else {
       <section class="panel">
         <div class="table-wrap">
-          <table class="set-table set-table--rows">
+          <table class="m-cards set-table set-table--rows">
             <thead>
               <tr>
                 <th>Set</th>
@@ -82,7 +84,7 @@
             <app-skeleton-table [cols]="4" [rows]="5" />
           } @else {
             <div class="table-wrap">
-              <table class="set-table">
+              <table class="m-cards set-table">
                 <thead>
                   <tr>
                     <th>Name</th>

@@ -2,7 +2,7 @@
   <div class="moderations-card">
     <header class="moderations-card__header">
       <div>
-        <h2 class="acva-heading-5 fw-600 m-0">Result moderation</h2>
+        <h2 class="page-title acva-heading-5 fw-500 m-0">Result moderation</h2>
         <p class="moderations-card__sub acva-para-1 text-neutral-500 m-0 mt-1">
           {{ activeTab().hint }}
         </p>
@@ -46,7 +46,7 @@
         </div>
       } @else {
         <div class="moderations-table-wrap">
-          <table class="moderations-table">
+          <table class="m-cards moderations-table">
             <thead>
               <tr>
                 <th>Course</th>
@@ -65,7 +65,7 @@
                   (keydown.enter)="open(mod)"
                   tabindex="0"
                 >
-                  <td>
+                  <td class="m-title">
                     <span class="moderations-table__primary">
                       {{ courseLabel(mod) }}
                     </span>
@@ -84,7 +84,7 @@
                       {{ scopeLabel(mod) }}
                     </span>
                   </td>
-                  <td>
+                  <td class="m-aside">
                     <span
                       class="moderations-status"
                       [attr.data-variant]="mod | moderationStatusVariant"
@@ -95,7 +95,7 @@
                   <td>
                     {{ mod.updatedAt | date: 'MMM d, y' }}
                   </td>
-                  <td class="moderations-table__action-col">
+                  <td class="moderations-table__action-col m-hide">
                     <app-button
                       label="Open"
                       class="btn-sm"

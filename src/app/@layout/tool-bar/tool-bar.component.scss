@@ -3,3 +3,88 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+/* Phone top bar (2026-11-30). */
+
+.mbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) 8px 0 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+.mbar__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbar__icon-btn {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #1f2937;
+  cursor: pointer;
+
+  &:active {
+    background: #f3f4f6;
+  }
+
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.mbar__title + .mbar__icon-btn {
+  margin-left: 0;
+}
+
+.mbar__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #2793ff;
+  color: #fff;
+  line-height: 14px;
+  text-align: center;
+}
+
+.mbar__avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 4px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(119 187 255 / 24%);
+  color: #12508f;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}

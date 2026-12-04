@@ -25,10 +25,17 @@ import { MessagingService } from '../@features/messaging/services/messaging.serv
 import { ToastService } from '../@core/utility/toast.service';
 import { SideBarComponent } from './side-bar/side-bar.component';
 import { ToolBarComponent } from './tool-bar/tool-bar.component';
+import { BottomNavComponent } from './bottom-nav/bottom-nav.component';
+import { ViewportService } from '../@core/utility/viewport.service';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, SideBarComponent, ToolBarComponent],
+  imports: [
+    RouterOutlet,
+    SideBarComponent,
+    ToolBarComponent,
+    BottomNavComponent,
+  ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
 })
@@ -53,6 +60,11 @@ export class LayoutComponent implements OnInit {
    * was already scrolling.
    */
   readonly fullBleed = signal<boolean>(false);
+
+  /** Phone / tablet portrait: tabs and a compact bar instead of the sidebar. */
+  private readonly viewport = inject(ViewportService);
+  readonly isMobile = this.viewport.isMobile;
+  readonly hideChrome = this.viewport.hideChrome;
 
   expanded = signal<boolean>(true);
   screenWidth = signal<number>(window.innerWidth);

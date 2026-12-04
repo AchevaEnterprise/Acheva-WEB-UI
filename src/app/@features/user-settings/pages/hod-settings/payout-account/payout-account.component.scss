@@ -16,6 +16,14 @@ $ink: #10243a;
   max-width: 640px;
 }
 
+// The card and its Save button, spaced like the rest of the page.
+
+.payout form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .payout__head h1 {
   color: $ink;
 }
@@ -59,6 +67,111 @@ $ink: #10243a;
 .field-error {
   margin: 0;
   color: #8a1f1f;
+}
+
+/* ── Account name, from the bank ─────────────────────────────────────────
+   Read-only and the height of the inputs above it, so it reads as the
+   third field; its tint says who filled it in. */
+
+.account-name__box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #f7f9fb;
+}
+
+.account-name__box--found {
+  flex-wrap: nowrap;
+  border-color: #bcdcff;
+  background: rgb(119 187 255 / 10%);
+}
+
+.account-name__box--problem {
+  border-color: #f3c4c4;
+  background: #fff6f6;
+  color: #8a1f1f;
+}
+
+.account-name__icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+
+  circle {
+    fill: $brand;
+  }
+
+  path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.account-name__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-name__value {
+  color: $ink;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.account-name__note {
+  color: #4a6076;
+}
+
+.account-name__muted {
+  color: #6b7a8a;
+}
+
+.account-name__spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #bcdcff;
+  border-top-color: $brand;
+  border-radius: 50%;
+  animation: account-name-spin 0.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes account-name-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.account-name__retry {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $brand;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(39 147 255 / 35%);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .payout__foot {
