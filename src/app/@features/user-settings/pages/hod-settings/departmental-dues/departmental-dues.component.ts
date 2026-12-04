@@ -9,10 +9,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  AbstractControl,
   FormArray,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -34,7 +36,9 @@ import { BackButtonComponent } from '../../../../../@shared/components/back-butt
 import { ToastService } from '../../../../../@core/utility/toast.service';
 import { IDuesConfig, IDuesEditability } from '../../../models/dues.model';
 import { DuesService } from '../../../service/dues.service';
-import { formatNaira, toKobo, toNaira } from '../../../utils/naira';
+import { formatNaira, toKobo } from '../../../utils/naira';
+import { MoneyInputDirective } from '../../../../../@core/directives/money-input.directive';
+import { nairaInputValue } from '../../../../../@core/utility/money-input';
 
 /** One to three. Four is not a payment plan. */
 const MAX_INSTALMENTS = 3;
@@ -98,6 +102,7 @@ interface IDuesFormValue {
     SkeletonComponent,
     StatusBadgeComponent,
     BackButtonComponent,
+    MoneyInputDirective,
   ],
   templateUrl: './departmental-dues.component.html',
   styleUrl: './departmental-dues.component.scss',
@@ -147,7 +152,8 @@ export class DepartmentalDuesComponent implements OnInit {
    * a perfectly valid form until something signal-shaped happened to change.
    * Anything the template depends on has to live in a signal.
    */
-  readonly totalNaira = signal(0);
+  /** The total as typed — "10,000" — read into kobo by `toKobo`. */
+  readonly totalNaira = signal('');
   /** Why the total changed — asked for once students have paid. */
   readonly changeReason = signal('');
   /** How many payments are allowed — the rows on screen, as a signal. */
@@ -158,8 +164,14 @@ export class DepartmentalDuesComponent implements OnInit {
     title: ['', [Validators.required, Validators.maxLength(120)]],
     description: ['', [Validators.maxLength(500)]],
     totalAmount: [
-      null as number | null,
-      [Validators.required, Validators.min(1)],
+      '' as string,
+      // The box holds text with commas ("10,000"); `Validators.min` would
+      // read it with parseFloat and stop at the first comma.
+      [
+        Validators.required,
+        (control: AbstractControl): ValidationErrors | null =>
+          toKobo(control.value as string | null) > 0 ? null : { min: true },
+      ],
     ],
     instalments: this.fb.array([]),
     changeReason: ['', [Validators.maxLength(300)]],
@@ -229,7 +241,7 @@ export class DepartmentalDuesComponent implements OnInit {
     this.form
       .get('totalAmount')!
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => this.totalNaira.set(Number(value) || 0));
+      .subscribe((value) => this.totalNaira.set(String(value ?? '')));
 
     this.instalments.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -297,11 +309,11 @@ export class DepartmentalDuesComponent implements OnInit {
       {
         title: config.title,
         description: config.description ?? '',
-        totalAmount: toNaira(config.totalAmount),
+        totalAmount: nairaInputValue(config.totalAmount),
       },
       { emitEvent: false }
     );
-    this.totalNaira.set(toNaira(config.totalAmount));
+    this.totalNaira.set(nairaInputValue(config.totalAmount));
 
     this.instalments.clear({ emitEvent: false });
     for (const instalment of config.instalments) {

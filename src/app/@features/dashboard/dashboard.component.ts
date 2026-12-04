@@ -21,6 +21,7 @@ import { RoleAccessDirective } from '../../@core/directives/role-access.directiv
 import { IPaginator } from '../../@core/models/paginator.model';
 import { IAnalytics } from '../../@core/models/school.model';
 import { GreetingPipe } from '../../@core/pipes/greeting.pipe';
+import { AcademicTermComponent } from '../../@shared/components/academic-term/academic-term.component';
 import { AppState } from '../../@core/store/app.state';
 import { notificationSelector } from '../../@core/store/notification/notification.selector';
 import { ToastService } from '../../@core/utility/toast.service';
@@ -67,6 +68,7 @@ import { ChartComponent } from './components/chart/chart.component';
     ResultManagementFileTableComponent,
     ResultManagementFolderTableComponent,
     ActivityComponent,
+    AcademicTermComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

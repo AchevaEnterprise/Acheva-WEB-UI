@@ -19,6 +19,15 @@
  *   2. a bubble lands in an open thread with no reload
  *   3. reading the thread clears the badge
  *   4. the SSE wire format still carries its `event:` line and an unwrapped body
+ *   5. the stream says it is alive (a `ping` on connect) — the heartbeat that
+ *      lets a tab notice a dead line and reconnect
+ *   6. the open thread's ROW follows its bubbles — a reply you receive and a
+ *      reply you send both become its preview at once (it used to sit at
+ *      "No messages yet" beside the message, 2026-12-04)
+ *   7. what the stream never carried is caught up by itself: a message
+ *      written on another device is on screen, bubble and preview, once the
+ *      network comes back (the stream reconnects and the page refetches)
+ *   8. Send is as tall as the box you type in
  *
  *   RT_PASSWORD=Password8@ npm run test:realtime
  *   RT_API=http://localhost:3999 RT_RECEIVER=a@x.com RT_SENDER=b@x.com ...
@@ -102,6 +111,7 @@ async function assertWireFormat(receiverToken, senderToken, conversationId) {
   let buffer = '';
   let frame = null;
 
+  let ping = null;
   try {
     while (!frame) {
       const { done, value } = await reader.read();
@@ -109,7 +119,9 @@ async function assertWireFormat(receiverToken, senderToken, conversationId) {
       buffer += decoder.decode(value, { stream: true });
       const parts = buffer.split('\n\n');
       buffer = parts.pop() ?? '';
-      frame = parts.find((p) => p.includes('data:')) ?? null;
+      // The heartbeat is a frame too; the message is the one with a payload.
+      ping ??= parts.find((p) => p.includes('"ping"')) ?? null;
+      frame = parts.find((p) => p.includes('data:') && !p.includes('"ping"')) ?? null;
     }
   } catch {
     // Aborted on timeout; `frame` stays null and the checks below report it.
@@ -117,6 +129,7 @@ async function assertWireFormat(receiverToken, senderToken, conversationId) {
   clearTimeout(timer);
   controller.abort();
 
+  check(Boolean(ping), 'the stream says it is alive at once (a `ping` frame)');
   check(Boolean(frame), 'a frame arrived on the stream');
   if (!frame) return;
 
@@ -216,7 +229,78 @@ async function assertWireFormat(receiverToken, senderToken, conversationId) {
     (await page.getByText(marker).count()) > 0,
     'the new message text is on screen without a reload'
   );
+  const openRow = page.locator('button.thread.thread--active .thread__preview');
+  const rowText = async () => ((await openRow.count()) ? (await openRow.innerText()).trim() : '');
+  check(
+    (await rowText()).includes(marker),
+    "the open thread's row shows the message it just received",
+    await rowText()
+  );
   await page.screenshot({ path: 'screenshots/realtime-bubble.png' });
+
+  // ── My own reply moves the row with the bubble ───────────────────────────
+  console.log('\n── replying ──');
+  const input = page.locator('.composer__input');
+  const sendButton = page.locator('.composer__send');
+  const [inputBox, sendBox] = [await input.boundingBox(), await sendButton.boundingBox()];
+  check(
+    inputBox && sendBox && Math.abs(inputBox.height - sendBox.height) <= 1,
+    'Send is as tall as the box you type in',
+    `${inputBox?.height} vs ${sendBox?.height}`
+  );
+  const reply = `reply probe ${Date.now()}`;
+  await input.fill(reply);
+  await sendButton.click();
+  await page.waitForFunction(
+    (text) => document.querySelector('button.thread.thread--active .thread__preview')?.textContent?.includes(text),
+    reply,
+    { timeout: 5000 }
+  ).catch(() => undefined);
+  check((await rowText()).includes(reply), 'my reply becomes the preview at once', await rowText());
+  check(
+    (await page.locator('.bubble--mine', { hasText: reply }).count()) === 1,
+    'my reply shows once, not twice'
+  );
+  await page.waitForTimeout(1500);
+  check(page.url().includes('/messages'), 'sending did not reload or leave the page');
+
+  // ── What the stream never carried, caught up by itself ───────────────────
+  // The receiver writes from their OTHER device. Their own message never comes
+  // down their own stream — exactly like anything published while a stream
+  // was down — so only a refetch can put it on this screen. Chromium's
+  // offline emulation does not cut an open stream, so the network coming
+  // back is simulated by the event the browser fires when it does.
+  console.log('\n── written elsewhere, then the network returns ──');
+  const elsewhere = `other-device probe ${Date.now()}`;
+  await send(receiver.accessToken, conversationId, elsewhere);
+  await page.waitForTimeout(2000);
+  check(
+    (await page.getByText(elsewhere).count()) === 0,
+    '(not on screen yet — the stream does not carry my own messages)'
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page
+    .waitForFunction(
+      (text) =>
+        [...document.querySelectorAll('.bubble')].some((b) => b.textContent?.includes(text)) &&
+        document.querySelector('button.thread.thread--active .thread__preview')?.textContent?.includes(text),
+      elsewhere,
+      { timeout: 15_000 }
+    )
+    .catch(() => undefined);
+  check(
+    (await page.locator('.bubble--mine', { hasText: elsewhere }).count()) === 1,
+    'network back: the stream reconnects and the thread catches up, once'
+  );
+  check((await rowText()).includes(elsewhere), 'network back: and it is the preview', await rowText());
+  const live = `after-reconnect probe ${Date.now()}`;
+  await send(sender.accessToken, conversationId, live);
+  await page.locator('.bubble', { hasText: live }).waitFor({ timeout: 8000 }).catch(() => undefined);
+  check(
+    (await page.locator('.bubble', { hasText: live }).count()) === 1,
+    'and the new stream delivers live again'
+  );
+  await page.screenshot({ path: 'screenshots/realtime-resync.png' });
 
   // ── Reading it puts the badge away ───────────────────────────────────────
   await page.waitForTimeout(2000);

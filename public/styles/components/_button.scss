@@ -36,6 +36,19 @@
   );
 }
 
+/* As tall as a form field, for a button that sits on the same line as one
+   (the result-management filter bar). */
+
+.mdc-button.btn-field {
+  @include mat.button-overrides(
+    (
+      filled-container-height: '44px',
+      outlined-container-height: '44px',
+      text-container-height: '44px',
+    )
+  );
+}
+
 .mdc-button.btn-error {
   @include mat.button-overrides(
     (

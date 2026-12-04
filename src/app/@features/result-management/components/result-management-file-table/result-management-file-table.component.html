@@ -1,57 +1,54 @@
 <div class="p-4">
-  <div class="flex flex-wrap justify-between items-end">
-    <div
-      class="flex flex-wrap gap-x-4 justify-end items-end w-full"
-      [formGroup]="filterForm"
-    >
-      <!-- Faculty Selection -->
-      <div
-        class="input-style-1 acheva-input w-[calc(50%-0.5rem)] min-[1000px]:w-[20%]"
+  <!-- The boxes and the buttons share one baseline: the dropdowns reserve no
+       hint space beneath them, so Filter lines up with the boxes instead of
+       sitting low against the table. A faculty alone is enough to filter. -->
+  <div class="filter-bar" [formGroup]="filterForm">
+    <div class="filter-bar__field input-style-1 acheva-input">
+      <p class="acva-para-2 fw-400 label-text">Faculty</p>
+      <mat-form-field
+        [style.width.%]="100"
+        appearance="outline"
+        subscriptSizing="dynamic"
       >
-        <p class="acva-para-2 fw-400 label-text">Faculty</p>
-        <mat-form-field [style.width.%]="100" appearance="outline">
-          <mat-select
-            placeholder="All faculties"
-            formControlName="faculty"
-            (selectionChange)="getDepartments($event)"
-          >
-            @for (faculty of faculties(); track $index) {
-              <mat-option [value]="faculty">{{ faculty.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
+        <mat-select
+          placeholder="All faculties"
+          formControlName="faculty"
+          (selectionChange)="getDepartments($event)"
+        >
+          @for (faculty of faculties(); track $index) {
+            <mat-option [value]="faculty">{{ faculty.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
 
-      <!-- Department Selection -->
-      <div
-        class="input-style-1 acheva-input w-[calc(50%-0.5rem)] min-[1000px]:w-[20%]"
+    <div class="filter-bar__field input-style-1 acheva-input">
+      <p class="acva-para-2 fw-400 label-text">Department</p>
+      <mat-form-field
+        [style.width.%]="100"
+        appearance="outline"
+        subscriptSizing="dynamic"
       >
-        <p class="acva-para-2 fw-400 label-text">Department</p>
-        <mat-form-field [style.width.%]="100" appearance="outline">
-          <mat-select
-            placeholder="All departments"
-            formControlName="department"
-          >
-            @for (department of departments(); track $index) {
-              <mat-option [value]="department">{{
-                department.name
-              }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
+        <mat-select placeholder="All departments" formControlName="department">
+          @for (department of departments(); track $index) {
+            <mat-option [value]="department">{{ department.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
 
+    <div class="filter-bar__actions">
       <app-button
         label="Filter"
-        class="btn-md"
+        class="btn-field w-full"
         (clickEvent)="filter()"
-        [disabled]="this.filterForm.invalid"
+        [disabled]="!facultyChosen()"
       />
-      @if (this.filterForm.valid) {
+      @if (showClear()) {
         <app-button
           label="Clear"
           type="outline"
-          class="btn-md btn-error"
+          class="btn-field w-full"
           (clickEvent)="clearFilter()"
         />
       }

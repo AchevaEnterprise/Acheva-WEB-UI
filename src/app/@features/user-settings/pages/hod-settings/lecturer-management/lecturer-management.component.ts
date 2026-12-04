@@ -34,7 +34,7 @@ import { StatusBadgeComponent } from '../../../../../@shared/components/status-b
 import { SvgComponent } from '../../../../../@shared/components/svg/svg.component';
 import { UnassignCourseAdvisorComponent } from '../../../../../@shared/components/unassign-course-advisor/unassign-course-advisor.component';
 import { AuthenticationService } from '../../../../auth/service/auth.service';
-import { ILecturer } from '../../../models/lecturer.model';
+import { ILecturer, ITakenAdvisorLevel } from '../../../models/lecturer.model';
 import { LecturersService } from '../../../service/lecturer.service';
 
 @Component({
@@ -227,6 +227,7 @@ export class LecturerManagementComponent implements OnInit {
         data: {
           lecturer: `${lecturer.firstname} ${lecturer.lastname}`,
           lecturerId: lecturer._id,
+          taken: this.takenAdvisorLevels(lecturer._id),
         },
       })
       .afterClosed()
@@ -235,6 +236,26 @@ export class LecturerManagementComponent implements OnInit {
           if (resp) this.getLecturers();
         },
       });
+  }
+
+  /**
+   * Levels and admission years other advisors already hold, from the table
+   * this page has just loaded — so the dialog can disable them rather than
+   * offer a choice the server will refuse.
+   */
+  private takenAdvisorLevels(exceptId: string): ITakenAdvisorLevel[] {
+    return this.lecturersData()
+      .filter(
+        (row) =>
+          row._id !== exceptId &&
+          !!row.assignedLevel &&
+          row.assignedLevel !== 'NONE'
+      )
+      .map((row) => ({
+        level: row.assignedLevel,
+        admissionYear: row.assignedLevelAdmissionYear || null,
+        holder: `${row.firstname} ${row.lastname}`.trim() || row.email,
+      }));
   }
 
   confirmUnassignAsCourseAdvisor(lecturer: ILecturer): void {

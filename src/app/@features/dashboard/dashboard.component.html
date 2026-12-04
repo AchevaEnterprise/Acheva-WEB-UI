@@ -1,10 +1,15 @@
-<div>
-  <h1 class="acva-heading-4 fw-500">
-    {{ '' | greeting }}, {{ activeAccount()?.firstname }}👋
-  </h1>
-  <p class="acva-para-1 text-neutral-500">
-    Create and initiate result approval process
-  </p>
+<!-- The greeting, and which session and semester it is — beside it on a
+     wide screen, under it on a phone. -->
+<div class="dash-head">
+  <div class="min-w-0">
+    <h1 class="acva-heading-4 fw-500">
+      {{ '' | greeting }}, {{ activeAccount()?.firstname }}👋
+    </h1>
+    <p class="acva-para-1 text-neutral-500">
+      Create and initiate result approval process
+    </p>
+  </div>
+  <app-academic-term />
 </div>
 
 <!-- ANALYTICS -->

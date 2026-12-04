@@ -55,7 +55,7 @@ export class AssignCourseCoordinatorComponent implements OnInit {
   /** Fetch all lecturers in department */
   getLecturers() {
     this.lecturerService
-      .getLecturersInDepartment(this.userDepartmentId!)
+      .getLecturersInDepartment(this.userDepartmentId!, { assignable: true })
       .subscribe({
         next: (resp) => {
           if (resp.status) {
@@ -80,7 +80,7 @@ export class AssignCourseCoordinatorComponent implements OnInit {
     }
 
     this.lecturerService
-      .getLecturersInDepartment(this.userDepartmentId!)
+      .getLecturersInDepartment(this.userDepartmentId!, { assignable: true })
       .subscribe({
         next: (resp) => {
           if (resp.status) {

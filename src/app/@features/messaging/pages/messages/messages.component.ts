@@ -30,6 +30,16 @@ import {
   IStreamEvent,
 } from '../../models/messaging.model';
 import { MessagingService } from '../../services/messaging.service';
+import {
+  appendMessage,
+  lastMessageFrom,
+  mergeInbox,
+  mergeThread,
+  messageFrom,
+  settleLastMessage,
+  settleMessage,
+  withLastMessage,
+} from '../../utils/inbox-sync';
 import { listTimestamp } from '../../utils/message-day';
 import { readablePreview } from '../../utils/readable-text';
 import { sendFailureText } from '../../utils/send-failure';
@@ -122,6 +132,11 @@ export class MessagesComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => this.onStreamEvent(event));
 
+    // The stream was down, or the tab was away: refetch both panes.
+    this.messaging.resync$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.resync());
+
     // Leaving the page means no thread is being watched any more.
     this.destroyRef.onDestroy(() => this.messaging.setActiveConversation(null));
   }
@@ -141,14 +156,31 @@ export class MessagesComponent implements OnInit {
     this.messaging.setActiveConversation(null);
   }
 
-  private loadInbox(): void {
+  /**
+   * Only the newest inbox request may write the list. Two can be in flight
+   * (a new conversation and a resync, say), and the older answering last
+   * would put back what the newer had already replaced.
+   */
+  private inboxRequest = 0;
+
+  /** `then` runs with the fresh rows — `openWith` uses it to open the new thread. */
+  private loadInbox(then?: (rows: IConversationSummary[]) => void): void {
+    const request = ++this.inboxRequest;
     this.messaging
       .inbox()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
-          this.conversations.set([...resp.data.conversations]);
+          if (request !== this.inboxRequest) return;
+          this.conversations.set(
+            mergeInbox(
+              this.conversations(),
+              resp.data.conversations,
+              this.active()?.id ?? null
+            )
+          );
           this.loadingInbox.set(false);
+          then?.(this.conversations());
         },
         error: () => this.loadingInbox.set(false),
       });
@@ -161,29 +193,63 @@ export class MessagesComponent implements OnInit {
     this.messaging.setActiveConversation(conversation.id);
     this.loadingThread.set(true);
     this.messages.set([]);
+    this.loadThread(conversation.id);
+    // The pill goes now; the server is told once, when the thread has loaded.
+    this.zeroUnread(conversation.id);
+  }
 
+  /**
+   * Fetch the open thread. The first load fills it; a resync lays the fresh
+   * page over what is on screen without a skeleton, keeping what is still
+   * sending. A reply for a thread no longer open — they clicked on, or went
+   * back — is dropped, or it would fill the new thread with the old one's
+   * messages.
+   */
+  private loadThread(conversationId: string): void {
     this.messaging
-      .thread(conversation.id)
+      .thread(conversationId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
+          if (this.active()?.id !== conversationId) return;
           // The API returns newest first for cursor paging; the reader wants
           // oldest at the top, as every chat does.
-          this.messages.set([...resp.data.messages].reverse());
+          const fresh = [...resp.data.messages].reverse();
+          this.messages.update((rows) => mergeThread(rows, fresh));
           this.loadingThread.set(false);
+          // Something arrived while the stream was down, and they are looking
+          // at it: it is read.
+          if (resp.data.conversation.unread > 0) {
+            this.clearUnread(conversationId);
+          }
         },
-        error: () => this.loadingThread.set(false),
+        error: () => {
+          if (this.active()?.id === conversationId) {
+            this.loadingThread.set(false);
+          }
+        },
       });
+  }
 
-    if (conversation.unread > 0) this.clearUnread(conversation.id);
+  /** Refetch both panes — see `MessagingService.resync$`. */
+  private resync(): void {
+    this.loadInbox();
+    const open = this.active();
+    if (open) this.loadThread(open.id);
+  }
+
+  private zeroUnread(conversationId: string): void {
+    this.conversations.update((rows) =>
+      rows.map((row) =>
+        row.id === conversationId && row.unread > 0
+          ? { ...row, unread: 0 }
+          : row
+      )
+    );
   }
 
   private clearUnread(conversationId: string): void {
-    this.conversations.update((rows) =>
-      rows.map((row) =>
-        row.id === conversationId ? { ...row, unread: 0 } : row
-      )
-    );
+    this.zeroUnread(conversationId);
     this.messaging
       .markRead(conversationId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -204,6 +270,7 @@ export class MessagesComponent implements OnInit {
     if (!body || !conversation) return;
 
     const localId = `pending-${Date.now()}`;
+    const at = new Date().toISOString();
     this.messages.update((rows) => [
       ...rows,
       {
@@ -212,20 +279,39 @@ export class MessagesComponent implements OnInit {
         kind: 'TEXT',
         sender: null,
         mine: true,
-        createdAt: new Date().toISOString(),
+        createdAt: at,
         pending: true,
         read: false,
       },
     ]);
+    // The row moves with the bubble, not a round trip later.
+    this.conversations.update((rows) =>
+      withLastMessage(
+        rows,
+        conversation.id,
+        {
+          preview: body,
+          at,
+          sender: null,
+          mine: true,
+          read: false,
+          pending: true,
+          localId,
+        },
+        'keep'
+      )
+    );
     this.messaging
       .send(conversation.id, body)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
           this.messages.update((rows) =>
-            rows.map((row) => (row.id === localId ? resp.data : row))
+            settleMessage(rows, localId, resp.data)
           );
-          this.bumpConversation(conversation.id, body);
+          this.conversations.update((rows) =>
+            settleLastMessage(rows, conversation.id, localId, resp.data)
+          );
         },
         error: (err: unknown) => {
           // Kept, marked failed. Dropping it would lose what someone typed.
@@ -236,6 +322,9 @@ export class MessagesComponent implements OnInit {
                 : row
             )
           );
+          this.conversations.update((rows) =>
+            settleLastMessage(rows, conversation.id, localId, null)
+          );
           this.toast.showNotification(
             'error',
             'Not sent',
@@ -243,26 +332,6 @@ export class MessagesComponent implements OnInit {
           );
         },
       });
-  }
-
-  /** Move a thread to the top of the list, as any chat app does. */
-  private bumpConversation(conversationId: string, preview: string): void {
-    this.conversations.update((rows) => {
-      const found = rows.find((row) => row.id === conversationId);
-      if (!found) return rows;
-      const updated: IConversationSummary = {
-        ...found,
-        lastMessage: {
-          preview,
-          at: new Date().toISOString(),
-          sender: null,
-          mine: true,
-          read: false,
-        },
-        updatedAt: new Date().toISOString(),
-      };
-      return [updated, ...rows.filter((row) => row.id !== conversationId)];
-    });
   }
 
   private onStreamEvent(event: IStreamEvent): void {
@@ -278,50 +347,33 @@ export class MessagesComponent implements OnInit {
 
     if (event.type !== 'message:new') return;
 
-    const { conversationId, body, preview } = event.payload;
-    const isOpen = this.active()?.id === conversationId;
+    const { conversationId } = event.payload;
 
-    if (isOpen) {
-      this.messages.update((rows) => [
-        ...rows,
-        {
-          id: event.payload.messageId ?? `live-${Date.now()}`,
-          body: body ?? preview ?? '',
-          kind: 'TEXT',
-          sender: event.payload.sender ?? null,
-          mine: false,
-          createdAt: event.payload.createdAt ?? new Date().toISOString(),
-        },
-      ]);
-      this.clearUnread(conversationId);
-      return;
-    }
-
-    // Not the open thread: bump it and raise its unread count. If it is a
-    // conversation this session has never seen, refetch rather than invent one.
+    // A conversation this session has never seen: refetch rather than invent
+    // a row, so it arrives with its real title.
     const known = this.conversations().some((c) => c.id === conversationId);
     if (!known) {
       this.loadInbox();
       return;
     }
 
-    this.conversations.update((rows) => {
-      const found = rows.find((row) => row.id === conversationId);
-      if (!found) return rows;
-      const updated: IConversationSummary = {
-        ...found,
-        unread: found.unread + 1,
-        lastMessage: {
-          preview: body ?? preview ?? '',
-          at: new Date().toISOString(),
-          sender: event.payload.sender ?? null,
-          mine: false,
-          read: false,
-        },
-        updatedAt: new Date().toISOString(),
-      };
-      return [updated, ...rows.filter((row) => row.id !== conversationId)];
-    });
+    // The open thread gets the bubble AND its row moves with it — the row
+    // used to be left behind, still saying "No messages yet" beside the
+    // message. Any other thread moves up with one more unread.
+    const isOpen = this.active()?.id === conversationId;
+    this.conversations.update((rows) =>
+      withLastMessage(
+        rows,
+        conversationId,
+        lastMessageFrom(event),
+        isOpen ? 'clear' : 'add'
+      )
+    );
+
+    if (isOpen) {
+      this.messages.update((rows) => appendMessage(rows, messageFrom(event)));
+      this.clearUnread(conversationId);
+    }
   }
 
   /**
@@ -369,6 +421,7 @@ export class MessagesComponent implements OnInit {
   rowTickFor(conversation: IConversationSummary): 'none' | 'sent' | 'read' {
     const last = conversation.lastMessage;
     if (!last?.mine || conversation.kind === 'ANNOUNCEMENT') return 'none';
+    if (last.pending || last.failed) return 'none';
     return last.read ? 'read' : 'sent';
   }
 
@@ -407,16 +460,10 @@ export class MessagesComponent implements OnInit {
           // Reload so the new thread is in the list with a real title, then
           // open it. Synthesising a row here would mean two places that know
           // how an inbox row is shaped.
-          this.messaging
-            .inbox()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: (inbox) => {
-                this.conversations.set([...inbox.data.conversations]);
-                const found = inbox.data.conversations.find((c) => c.id === id);
-                if (found) this.open(found);
-              },
-            });
+          this.loadInbox((rows) => {
+            const found = rows.find((c) => c.id === id);
+            if (found) this.open(found);
+          });
         },
         error: (err) => {
           this.toast.showNotification(

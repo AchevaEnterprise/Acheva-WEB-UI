@@ -166,13 +166,17 @@ $ground: #f7f9fb;
   border-top: 1px solid $border;
 }
 
+/* Send sits level with the box it sends from: the same 44 px, pinned to the
+   bottom as the box grows. It was a small button beside a tall field. */
+
 .composer__input {
   flex: 1 1 auto;
-  min-height: 40px;
+  box-sizing: border-box;
+  min-height: 44px;
   max-height: 120px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border: 1px solid #d8dee6;
-  border-radius: 20px;
+  border-radius: 22px;
   font-family: inherit;
   resize: none;
 }
@@ -180,6 +184,47 @@ $ground: #f7f9fb;
 .composer__input:focus {
   outline: 2px solid $brand;
   outline-offset: 1px;
+}
+
+.composer__send {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: $brand;
+  color: #fff;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: currentcolor;
+  }
+}
+
+.composer__send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.composer__send:focus-visible {
+  outline: 2px solid #12508f;
+  outline-offset: 2px;
+}
+
+.composer__send:hover:not(:disabled) {
+  box-shadow: 0 2px 8px rgb(39 147 255 / 35%);
 }
 
 .thread-head__back {
@@ -209,6 +254,17 @@ $ground: #f7f9fb;
 /* Phone: in a conversation this header and the composer are the only
    chrome — clear of the notch above and the home bar below. */
 @media (width <= 999px) {
+  /* Phone: the icon alone, a 44 px circle — the width goes to the text. */
+
+  .composer__send {
+    width: 44px;
+    padding: 0;
+  }
+
+  .composer__send-label {
+    display: none;
+  }
+
   .thread-head {
     padding-top: calc(12px + env(safe-area-inset-top));
   }
