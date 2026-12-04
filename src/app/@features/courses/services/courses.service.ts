@@ -47,6 +47,9 @@ export class CoursesService {
         params = params.append('courseCode', query.courseCode);
       if (query.courseTitle)
         params = params.append('courseTitle', query.courseTitle);
+      if (query.search?.trim())
+        params = params.append('search', query.search.trim());
+      if (query.scope) params = params.append('scope', query.scope);
       if (query.level) params = params.append('level', query.level);
       if (query.semester) params = params.append('semester', query.semester);
       if (query.page) params = params.append('page', String(query.page));

@@ -16,6 +16,12 @@ import {
   IStreamEvent,
 } from '../messaging/models/messaging.model';
 import { MessagingService } from '../messaging/services/messaging.service';
+import {
+  appendMessage,
+  mergeThread,
+  messageFrom,
+  settleMessage,
+} from '../messaging/utils/inbox-sync';
 import { sendFailureText } from '../messaging/utils/send-failure';
 
 /**
@@ -57,6 +63,14 @@ export class SupportComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => this.onStreamEvent(event));
 
+    // The stream was down, or the tab was away: fetch the thread again.
+    this.messaging.resync$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const thread = this.conversation();
+        if (thread) this.loadThread(thread.id);
+      });
+
     this.destroyRef.onDestroy(() => this.messaging.setActiveConversation(null));
   }
 
@@ -96,7 +110,9 @@ export class SupportComponent implements OnInit {
         next: (resp) => {
           // The API returns newest first for cursor paging; a reader wants
           // oldest at the top, as every chat does.
-          this.messages.set([...resp.data.messages].reverse());
+          this.messages.update((rows) =>
+            mergeThread(rows, [...resp.data.messages].reverse())
+          );
           this.conversation.set(resp.data.conversation);
           this.loading.set(false);
           if (resp.data.conversation.unread > 0) this.markRead(conversationId);
@@ -141,7 +157,7 @@ export class SupportComponent implements OnInit {
       .subscribe({
         next: (resp) =>
           this.messages.update((rows) =>
-            rows.map((row) => (row.id === localId ? resp.data : row))
+            settleMessage(rows, localId, resp.data)
           ),
         error: (err: unknown) => {
           this.messages.update((rows) =>
@@ -178,17 +194,7 @@ export class SupportComponent implements OnInit {
 
     if (event.type !== 'message:new') return;
 
-    this.messages.update((rows) => [
-      ...rows,
-      {
-        id: event.payload.messageId ?? `live-${Date.now()}`,
-        body: event.payload.body ?? event.payload.preview ?? '',
-        kind: 'TEXT',
-        sender: event.payload.sender ?? null,
-        mine: false,
-        createdAt: event.payload.createdAt ?? new Date().toISOString(),
-      },
-    ]);
+    this.messages.update((rows) => appendMessage(rows, messageFrom(event)));
     this.markRead(thread.id);
   }
 }

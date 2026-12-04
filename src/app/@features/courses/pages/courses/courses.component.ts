@@ -99,36 +99,16 @@ export class CoursesComponent {
       this.isSearching.set(true);
       this.showSearchResults.set(true);
 
-      // First try searching by course code only
-      const courseCodeParams = {
-        courseCode: query.trim(),
-        courseTitle: '',
-        // level: LevelsEnum.EXCEPTION,
-      };
-
-      return this.courseService.getCourses(courseCodeParams).pipe(
-        switchMap((resp) => {
-          const courses: ICourse[] = resp.data['courses'];
-
-          if (courses.length > 0) {
-            // Found results with course code search
-            return of(courses);
-          } else {
-            // No results with course code, try course title
-            // No level filter: `level: EXCEPTION` matched no course at all,
-            // so every title search came back empty.
-            const courseTitleParams = {
-              courseCode: '',
-              courseTitle: query.trim(),
-            };
-
-            return this.courseService
-              .getCourses(courseTitleParams)
-              .pipe(map((titleResp) => titleResp.data['courses'] || []));
-          }
-        }),
-        finalize(() => this.isSearching.set(false))
-      );
+      // One request, code or title, across the whole university: a lecturer
+      // may write a result for any department's course (the user,
+      // 2026-12-04). It used to try the code, then the title, and only
+      // within the lecturer's own department.
+      return this.courseService
+        .getCourses({ search: query.trim(), scope: 'school' })
+        .pipe(
+          map((resp) => resp.data['courses'] ?? []),
+          finalize(() => this.isSearching.set(false))
+        );
     })
   );
 

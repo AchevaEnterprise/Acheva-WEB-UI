@@ -50,6 +50,14 @@ export interface ICreateCourse {
 export interface ICourseQuery {
   courseCode: string;
   courseTitle: string;
+  /** The code (spacing-insensitive) or the title — one box, either field. */
+  search?: string;
+  /**
+   * `school`: every course in the university, not only the department's. A
+   * lecturer may write a result for any of them (the user, 2026-12-04), so
+   * searches use it; the department's own list stays the default.
+   */
+  scope?: 'department' | 'school';
   level: LevelsEnum;
   semester: SemesterEnum | string;
   page?: number;

@@ -106,7 +106,7 @@ export class HandoverCourseAdvisorComponent implements OnInit {
 
   ngOnInit(): void {
     this.lecturerService
-      .getLecturersInDepartment(this.data.departmentId)
+      .getLecturersInDepartment(this.data.departmentId, { assignable: true })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {

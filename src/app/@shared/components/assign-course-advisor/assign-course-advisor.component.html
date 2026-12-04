@@ -12,8 +12,13 @@
         placeholder="Select admission year"
         formControlName="admissionYear"
       >
-        @for (admissionYear of admissionYearOptions(); track $index) {
-          <mat-option [value]="admissionYear">{{ admissionYear }}</mat-option>
+        @for (year of admissionYearOptions(); track year.value) {
+          <mat-option [value]="year.value" [disabled]="!!year.heldBy">
+            {{ year.label }}
+            @if (year.heldBy) {
+              <span class="held-by acva-caption">— {{ year.heldBy }}</span>
+            }
+          </mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -24,11 +29,22 @@
 
     <mat-form-field [style.width.%]="100" appearance="outline">
       <mat-select placeholder="Select level" formControlName="level">
-        @for (level of levelOptions(); track $index) {
-          <mat-option [value]="level.value">{{ level.label }}</mat-option>
+        @for (level of levelOptions(); track level.value) {
+          <mat-option [value]="level.value" [disabled]="!!level.heldBy">
+            {{ level.label }}
+            @if (level.heldBy) {
+              <span class="held-by acva-caption">— {{ level.heldBy }}</span>
+            }
+          </mat-option>
         }
       </mat-select>
     </mat-form-field>
+    @if (noFreeLevel) {
+      <p class="acva-caption no-free-level">
+        Every level already has a Course Advisor. Unassign one, or hand their
+        set over, to free a level.
+      </p>
+    }
   </div>
 </mat-dialog-content>
 

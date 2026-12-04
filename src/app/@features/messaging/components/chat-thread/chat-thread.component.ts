@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 
-import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
 import { IConversationSummary, IMessage } from '../../models/messaging.model';
 import { groupMessagesByDay } from '../../utils/message-day';
@@ -38,12 +37,7 @@ import {
   selector: 'app-chat-thread',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    DatePipe,
-    ButtonComponent,
-    SkeletonComponent,
-    MessageTicksComponent,
-  ],
+  imports: [DatePipe, SkeletonComponent, MessageTicksComponent],
   templateUrl: './chat-thread.component.html',
   styleUrl: './chat-thread.component.scss',
 })
@@ -87,6 +81,12 @@ export class ChatThreadComponent {
     if (!body) return;
     this.draft.set('');
     this.sendMessage.emit(body);
+  }
+
+  /** The Send button. A native submit, so the page must not reload. */
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    this.submit();
   }
 
   onDraftKey(event: KeyboardEvent): void {

@@ -195,8 +195,10 @@ export class CourseDetailsComponent implements OnInit {
       )
       .subscribe({
         next: (courses: ICourse[]) => {
+          // Code AND title: a search reaches the whole university now, and
+          // people look a course up by either.
           const mappedCourses = courses.map((course) => ({
-            label: course.courseCode,
+            label: `${course.courseCode} — ${course.courseTitle}`,
             value: course,
           }));
           this.courses.set(mappedCourses);
@@ -204,8 +206,13 @@ export class CourseDetailsComponent implements OnInit {
       });
   }
 
+  /**
+   * Any course in the university, found by its code or its title — a
+   * lecturer may write a result for another department's course. The list
+   * before anything is typed stays this department's.
+   */
   findCourseByCourseCode(searchTerm: string) {
-    this.getCourseCodes({ courseCode: searchTerm });
+    this.getCourseCodes({ search: searchTerm, scope: 'school' });
   }
 
   courseCodeListener() {

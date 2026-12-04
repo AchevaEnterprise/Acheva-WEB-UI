@@ -2,6 +2,7 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { DatePipe } from '@angular/common';
 import {
   Component,
+  computed,
   DestroyRef,
   effect,
   inject,
@@ -49,9 +50,10 @@ import { AuthenticationService } from '../../../auth/service/auth.service';
 import { IResult, ResultStatusEnum } from '../../models/results.model';
 import { isResultReadonlyForLecturer } from '../../utils/workflow';
 
+/** Empty means "no filter" — what Clear sends so the table shows everything again. */
 export interface FileTableFilter {
-  faculty: string;
-  department: string;
+  faculty?: string;
+  department?: string;
 }
 
 @Component({
@@ -113,10 +115,21 @@ export class ResultManagementFileTableComponent implements OnInit, OnDestroy {
 
   RoleEnum = RoleEnum;
 
+  // A faculty alone is a filter; the department narrows it further. Both
+  // used to be required, so the button stayed disabled until a department
+  // was picked too.
   filterForm = new FormGroup({
     faculty: new FormControl<IFaculty | null>(null, Validators.required),
-    department: new FormControl<IDepartment | null>(null, Validators.required),
+    department: new FormControl<IDepartment | null>(null),
   });
+
+  /** Signal mirrors of the form — a `computed` cannot read a FormControl. */
+  readonly facultyChosen = signal(false);
+  /** Whether the table is showing a filtered list, so Clear can undo it. */
+  private readonly filterApplied = signal(false);
+  readonly showClear = computed(
+    () => this.facultyChosen() || this.filterApplied()
+  );
 
   constructor() {
     effect(() => {
@@ -126,6 +139,9 @@ export class ResultManagementFileTableComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadUserSchool();
+    this.filterForm.controls.faculty.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((faculty) => this.facultyChosen.set(!!faculty));
   }
 
   loadUserSchool() {
@@ -153,6 +169,9 @@ export class ResultManagementFileTableComponent implements OnInit, OnDestroy {
   getDepartments(event: MatSelectChange | string): void {
     const facultyId =
       typeof event === 'string' ? event : (event.value as IFaculty)._id;
+    // A department from the faculty just left would make a filter that
+    // matches nothing.
+    this.filterForm.controls.department.reset();
 
     this.store.dispatch(loadDepartments({ facultyId }));
     this.store
@@ -310,14 +329,23 @@ export class ResultManagementFileTableComponent implements OnInit, OnDestroy {
 
   filter() {
     const { faculty, department } = this.filterForm.value;
+    if (!faculty) return;
     this.filterEvent.emit({
-      faculty: faculty!._id,
-      department: department!._id,
+      faculty: faculty._id,
+      ...(department ? { department: department._id } : {}),
     });
+    this.filterApplied.set(true);
   }
 
+  /**
+   * Empty the boxes AND show everything again. It used to reset only the
+   * boxes, leaving the table filtered with nothing on screen saying so.
+   */
   clearFilter() {
     this.filterForm.reset();
+    this.departments.set([]);
+    if (this.filterApplied()) this.filterEvent.emit({});
+    this.filterApplied.set(false);
   }
 
   isApprovedForMe(rejectedBy: string[]) {

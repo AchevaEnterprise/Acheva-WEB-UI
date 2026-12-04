@@ -18,11 +18,21 @@ export class LecturersService {
   private readonly http = inject(HttpClient);
   private readonly lecturerUrl = `${environment.BASE_URL}/lecturers`;
 
+  /**
+   * The department's lecturers. Never one who has not finished signing up.
+   * `assignable` — every picker that gives someone work — also leaves out
+   * deactivated accounts; Lecturer Management keeps them, to switch them
+   * back on. The server refuses both on assignment regardless.
+   */
   getLecturersInDepartment(
-    departmentId: string
+    departmentId: string,
+    options: { assignable?: boolean } = {}
   ): Observable<IAPIResponse<ILecturer[]>> {
+    const query = options.assignable ? '?assignable=true' : '';
     return this.http
-      .get<IAPIResponse<ILecturer[]>>(`${this.lecturerUrl}/all/${departmentId}`)
+      .get<
+        IAPIResponse<ILecturer[]>
+      >(`${this.lecturerUrl}/all/${departmentId}${query}`)
       .pipe(
         map((resp) => ({
           ...resp,

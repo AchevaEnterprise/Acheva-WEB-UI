@@ -1,0 +1,31 @@
+@if (term() === undefined) {
+  <div class="term" aria-hidden="true">
+    <app-skeleton width="2.25rem" height="2.25rem" [circle]="true" />
+    <span class="term__text">
+      <app-skeleton width="8rem" height="0.85rem" />
+      <app-skeleton width="5.5rem" height="0.75rem" />
+    </span>
+  </div>
+} @else {
+  <div class="term" role="status" aria-label="Current session and semester">
+    <span class="term__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" />
+      </svg>
+    </span>
+    @if (term(); as now) {
+      <span class="term__text">
+        <span class="acva-para-1 fw-500">{{ now.session }} session</span>
+        <span class="term__semester acva-caption">{{ now.semester }}</span>
+      </span>
+    } @else {
+      <span class="term__text">
+        <span class="acva-para-1 fw-500">No session set yet</span>
+        <span class="term__semester acva-caption">
+          It appears here once Acheva opens one
+        </span>
+      </span>
+    }
+  </div>
+}
