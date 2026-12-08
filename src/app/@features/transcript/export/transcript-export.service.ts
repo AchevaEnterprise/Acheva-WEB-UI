@@ -10,6 +10,7 @@ import {
   buildTranscriptPdf,
   transcriptFileName,
 } from './transcript-pdf';
+import { qrDataUrl as makeQrDataUrl } from '../../../@core/utility/qr-code';
 
 /**
  * Fetches a student's academic record and turns it into the PDF a Course
@@ -72,13 +73,7 @@ export class TranscriptExportService {
    * printed beside it in text anyway, for when a scan fails entirely.
    */
   async qrDataUrl(verifyUrl: string): Promise<string> {
-    const QRCode = await import('qrcode');
-    return QRCode.toDataURL(verifyUrl, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
+    return makeQrDataUrl(verifyUrl);
   }
 
   async downloadPdf(

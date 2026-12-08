@@ -21,6 +21,8 @@ const ACCOUNTS = (process.env.EH_EMAILS ??
   'danielchinemerem302+2@gmail.com,danielchinemerem302+1@gmail.com,danielchinemerem302@gmail.com,danielchinemerem302+6@gmail.com'
 ).split(',');
 const PASSWORD = process.env.EH_PASSWORD ?? 'Password8@';
+/** The preview iframe's blob, which headless Chromium "downloads" by its UUID. */
+const STRAY_PREVIEW = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.pdf)?$/i;
 
 let failures = 0;
 const check = (ok, m, d = '') => {
@@ -118,10 +120,19 @@ const check = (ok, m, d = '') => {
        * being wired to the wrong handler. It is not: clicking Excel alone
        * yields a .xlsx. A real browser renders the preview inline and emits
        * no such download at all.
+       *
+       * The stray is named after its blob URL — a bare UUID — while the real
+       * file carries the course, session and semester. Matching on the
+       * extension alone let the stray stand in for the PDF button: the
+       * dialog re-renders the preview straight after every download, so a
+       * PDF download that produced nothing could still pass (2026-12-08).
        */
       const waitFor = page.waitForEvent('download', {
         timeout: 30_000,
-        predicate: (d) => d.suggestedFilename().endsWith(ext),
+        predicate: (d) => {
+          const name = d.suggestedFilename();
+          return name.endsWith(ext) && !STRAY_PREVIEW.test(name);
+        },
       });
       await dialog.getByRole('button', { name: new RegExp(label, 'i') }).click();
       try {

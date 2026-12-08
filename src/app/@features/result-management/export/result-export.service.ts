@@ -10,6 +10,8 @@ import {
   sheetName,
 } from './result-sheet-excel';
 import { sheetFileName } from './result-sheet-columns';
+import { qrDataUrl as makeQrDataUrl } from '../../../@core/utility/qr-code';
+import { saveFile } from '../../../@core/utility/save-file';
 
 /**
  * Turns one result sheet into the two files a lecturer can take away.
@@ -66,13 +68,7 @@ export class ResultExportService {
    * printed beside it in text anyway, for when a scan fails entirely.
    */
   async qrDataUrl(verifyUrl: string): Promise<string> {
-    const QRCode = await import('qrcode');
-    return QRCode.toDataURL(verifyUrl, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
+    return makeQrDataUrl(verifyUrl);
   }
 
   async downloadPdf(
@@ -88,7 +84,6 @@ export class ResultExportService {
     provenance?: SheetProvenance
   ): Promise<void> {
     const XLSX = await import('xlsx');
-    const { saveAs } = await import('file-saver');
 
     const worksheet = XLSX.utils.aoa_to_sheet(
       buildResultSheetRows(sheet, provenance) as unknown[][]
@@ -104,7 +99,7 @@ export class ResultExportService {
       bookType: 'xlsx',
       type: 'array',
     }) as ArrayBuffer;
-    saveAs(
+    await saveFile(
       new Blob([buffer], { type: 'application/octet-stream' }),
       `${sheetFileName(sheet)}.xlsx`
     );
