@@ -158,8 +158,8 @@ try {
   await page.goto(`${STUDENT_APP}/results`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL(/\/details/, { timeout: 15_000 }).catch(() => undefined);
   check(
-    'every other page sends them back, remembering where they were going',
-    /\/details\?next=%2Fresults/.test(page.url()),
+    'every other page sends them back to the form',
+    /\/details$/.test(page.url()),
     page.url()
   );
   await page.getByText('Complete Your Details').waitFor({ timeout: 15_000 });
@@ -185,8 +185,9 @@ try {
   check('the details page keeps to the brand', studentBrand.length === 0, studentBrand.join('; '));
 
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  await page.waitForURL(/\/results/, { timeout: 20_000 }).catch(() => undefined);
-  check('saving takes them where they were going', /\/results$/.test(page.url()), page.url());
+  // The dashboard, whatever page sent them to the form (the user, 2026-12-04).
+  await page.waitForURL(/\/dashboard/, { timeout: 20_000 }).catch(() => undefined);
+  check('saving takes them to their dashboard', /\/dashboard$/.test(page.url()), page.url());
 
   await page.goto(`${STUDENT_APP}/dashboard`, { waitUntil: 'domcontentloaded' });
   await page.locator('app-dashboard').waitFor({ timeout: 20_000 }).catch(() => undefined);

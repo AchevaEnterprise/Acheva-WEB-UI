@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { IStudentGrade } from '../../@features/students/models/student.model';
+import { saveFile } from './save-file';
 
 @Injectable({
   providedIn: 'root',
@@ -26,10 +27,7 @@ export class UtilityService {
    * screen could show.
    */
   async exportToExcel(jsonData: any[], fileName: string): Promise<void> {
-    const [XLSX, { saveAs }] = await Promise.all([
-      import('xlsx'),
-      import('file-saver'),
-    ]);
+    const XLSX = await import('xlsx');
     const worksheet = XLSX.utils.json_to_sheet(jsonData);
 
     const workbook = {
@@ -46,7 +44,7 @@ export class UtilityService {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
 
-    saveAs(blob, `${fileName}.xlsx`);
+    await saveFile(blob, `${fileName}.xlsx`);
   }
 
   generateSchoolSessions() {
