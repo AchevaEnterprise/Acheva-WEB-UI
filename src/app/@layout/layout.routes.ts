@@ -98,6 +98,17 @@ export const routes: Routes = [
           ).then((m) => m.MessagesComponent),
       },
       {
+        // Every member of staff — opened from the name at the top right.
+        path: 'profile',
+        data: {
+          title: 'My profile',
+        },
+        loadComponent: () =>
+          import('../@features/profile/pages/profile/profile.component').then(
+            (m) => m.ProfileComponent
+          ),
+      },
+      {
         path: 'history',
         data: {
           title: 'History',
@@ -169,6 +180,19 @@ export const routes: Routes = [
           import('../@features/moderation/moderation.routes').then(
             (m) => m.routes
           ),
+      },
+      {
+        // Corrections to published scores (2026-12-09) — its own pages,
+        // never Result Management's.
+        path: 'result-corrections',
+        canActivate: [menuAccessGuard],
+        data: {
+          title: 'Result Correction',
+        },
+        loadChildren: () =>
+          import(
+            '../@features/result-corrections/result-corrections.routes'
+          ).then((m) => m.routes),
       },
       {
         // Published results on their way to the DVC, and back as the

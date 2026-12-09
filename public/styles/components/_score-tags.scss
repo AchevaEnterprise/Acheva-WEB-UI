@@ -1,0 +1,70 @@
+// Tags on a score — MISSING (a lost script or score), MODERATED and
+// CORRECTED — on every table that shows an entry (2026-12-09). Each is a
+// button: clicking it opens "About this score". Brand blue only, three ways:
+// Missing is the #77BBFF tint, Moderated the outline, Corrected solid brand
+// blue, so they read apart at a glance.
+
+.score-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #fff;
+  color: #1f6fc4;
+  border: 1px solid #7bf;
+
+  &:hover {
+    background: #eaf4ff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2793ff;
+    outline-offset: 2px;
+  }
+}
+
+.score-tag--missing {
+  background: #eaf4ff;
+  border-color: #2793ff;
+
+  &:hover {
+    background: #d6e9ff;
+  }
+}
+
+// Corrected through Result Correction after it was published: solid brand
+// blue, the one tag that never goes away.
+
+.score-tag--corrected {
+  background: #2793ff;
+  border-color: #2793ff;
+  color: #fff;
+
+  &:hover {
+    background: #1f84ea;
+  }
+}
+
+// A score cell holding a part marked missing: the 0 with a quiet note.
+
+.score-missing {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+
+  small {
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #1f6fc4;
+  }
+}

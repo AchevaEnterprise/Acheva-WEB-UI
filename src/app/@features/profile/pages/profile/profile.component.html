@@ -1,0 +1,336 @@
+<div class="profile">
+  <h3 class="page-title acva-heading-5 fw-500">My profile</h3>
+
+  @if (loading()) {
+    <section class="card head" aria-busy="true">
+      <app-skeleton [circle]="true" width="72px" height="72px" />
+      <div class="head__skeleton">
+        <app-skeleton width="40%" height="1.5rem" />
+        <app-skeleton width="60%" />
+        <app-skeleton width="30%" />
+      </div>
+    </section>
+    <div class="grid-2">
+      <section class="card"><app-skeleton height="8rem" /></section>
+      <section class="card"><app-skeleton height="8rem" /></section>
+    </div>
+  } @else {
+    @if (profile(); as p) {
+      <!-- WHO YOU ARE -->
+      <section class="card head" aria-labelledby="profile-name">
+        <div class="head__avatar" aria-hidden="true">{{ initials() }}</div>
+
+        <div class="head__body">
+          <h2 id="profile-name" class="acva-heading-5 fw-500 head__name">
+            {{ name() }}
+          </h2>
+          <p class="acva-para-1 muted">{{ placement() }}</p>
+
+          <ul class="roles" aria-label="Offices you hold">
+            @for (role of p.account.roles; track role.role) {
+              <li class="chip" [class.chip--solid]="$first">
+                {{ role.label }}
+              </li>
+            }
+          </ul>
+
+          <dl class="facts acva-para-1">
+            <div>
+              <dt>Email</dt>
+              <dd>{{ p.account.email }}</dd>
+            </div>
+            @if (p.account.department) {
+              <div>
+                <dt>Department</dt>
+                <dd>{{ p.account.department.name }}</dd>
+              </div>
+            }
+            @if (p.account.faculty) {
+              <div>
+                <dt>Faculty</dt>
+                <dd>{{ p.account.faculty.name }}</dd>
+              </div>
+            }
+            @if (p.account.school) {
+              <div>
+                <dt>University</dt>
+                <dd>{{ p.account.school.name }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+
+        <div class="head__actions">
+          <app-button
+            type="outline"
+            label="Edit name"
+            (clickEvent)="editName()"
+          />
+          <app-button
+            type="clear"
+            label="Change password"
+            (clickEvent)="changePassword()"
+          />
+        </div>
+      </section>
+
+      <!-- HOW YOU SIGN -->
+      <section class="signs" aria-label="Your name on documents">
+        <p class="acva-caption muted">
+          @if (p.account.isOffice) {
+            Results and documents you approve as {{ p.account.office }} carry
+          } @else {
+            Documents that name you carry
+          }
+        </p>
+        <p class="acva-para-2 fw-500 signs__name">
+          {{ p.account.signature || 'No name yet — add your title and name' }}
+        </p>
+        @if (p.account.isOffice && p.account.holderSince) {
+          <p class="acva-caption muted">
+            In office since {{ p.account.holderSince | date: 'd MMM y' }}.
+            Anything signed before then keeps the name of whoever held the
+            office that day.
+          </p>
+        }
+      </section>
+
+      <div class="grid-2">
+        <div class="col">
+          <!-- WHAT YOU TEACH -->
+          <section class="card" aria-labelledby="teaching-title">
+            <header class="card__head">
+              <h3 id="teaching-title" class="acva-para-2 fw-500">
+                Courses you teach
+              </h3>
+              <span class="acva-caption muted"
+                >From the results you computed</span
+              >
+            </header>
+            @if (p.teaching.length) {
+              <ul class="rows">
+                @for (course of p.teaching; track course.courseId) {
+                  <li class="row">
+                    <div class="row__main">
+                      <span class="acva-para-1 fw-500">{{
+                        course.courseCode
+                      }}</span>
+                      <span class="acva-para-1 muted row__title">{{
+                        course.courseTitle
+                      }}</span>
+                    </div>
+                    <div class="row__aside acva-caption muted">
+                      {{ course.level }} Level ·
+                      {{ course.sessions.slice(0, 2).join(', ')
+                      }}{{ course.sessions.length > 2 ? ' …' : '' }}
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty acva-para-1 muted">
+                Courses appear here once you compute a result for one.
+              </p>
+            }
+          </section>
+
+          @if (p.coordinating.length) {
+            <section class="card" aria-labelledby="coordinating-title">
+              <header class="card__head">
+                <h3 id="coordinating-title" class="acva-para-2 fw-500">
+                  Courses you coordinate
+                </h3>
+              </header>
+              <ul class="rows">
+                @for (course of p.coordinating; track course._id) {
+                  <li class="row">
+                    <div class="row__main">
+                      <span class="acva-para-1 fw-500">{{
+                        course.courseCode
+                      }}</span>
+                      <span class="acva-para-1 muted row__title">{{
+                        course.courseTitle
+                      }}</span>
+                    </div>
+                    <div class="row__aside acva-caption muted">
+                      {{ course.level }} Level · {{ course.semester }}
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (p.advising; as advising) {
+            <section class="card" aria-labelledby="advising-title">
+              <header class="card__head">
+                <h3 id="advising-title" class="acva-para-2 fw-500">Your set</h3>
+                <a class="tap acva-para-1" routerLink="/students">Students</a>
+              </header>
+              @if (advising.admissionYear || advising.level) {
+                <p class="acva-para-1">
+                  {{
+                    advising.admissionYear
+                      ? advising.admissionYear + ' set'
+                      : ''
+                  }}
+                  @if (advising.level) {
+                    · now in {{ advising.level }} Level
+                  }
+                  · {{ advising.students }}
+                  {{ advising.students === 1 ? 'student' : 'students' }}
+                </p>
+              } @else {
+                <p class="acva-para-1 muted">You hold no set at the moment.</p>
+              }
+              @if (advising.extraYearSets.length) {
+                <p class="acva-caption muted mt-1">
+                  Extra-year students from the
+                  {{ advising.extraYearSets.join(', ') }}
+                  {{ advising.extraYearSets.length === 1 ? 'set' : 'sets' }}.
+                  <a class="tap" routerLink="/extra-year">Extra Year</a>
+                </p>
+              }
+            </section>
+          }
+
+          <!-- RECENT ACTIVITY -->
+          <section class="card" aria-labelledby="activity-title">
+            <header class="card__head">
+              <h3 id="activity-title" class="acva-para-2 fw-500">
+                Recent activity
+              </h3>
+              <a class="tap acva-para-1" routerLink="/history">View all</a>
+            </header>
+            @if (activity() === null) {
+              <app-skeleton height="6rem" />
+            } @else if (activity()!.length) {
+              <ul class="rows">
+                @for (item of activity(); track item.kind + item.id) {
+                  <li class="row">
+                    <div class="row__main">
+                      <span class="acva-para-1 fw-500">{{
+                        item.courseCode
+                      }}</span>
+                      <span class="acva-caption muted">
+                        {{
+                          item.kind === 'MODERATION' ? 'Moderation' : 'Result'
+                        }}
+                        · {{ item.session }}
+                      </span>
+                    </div>
+                    <div class="row__aside">
+                      <app-status-badge
+                        [status]="badge(item).label"
+                        [tone]="badge(item).tone"
+                      />
+                      <span class="acva-caption muted">{{
+                        item.date | date: 'd MMM y'
+                      }}</span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty acva-para-1 muted">
+                What you approve, reject or send on shows here.
+              </p>
+            }
+          </section>
+        </div>
+
+        <div class="col">
+          <!-- AT A GLANCE -->
+          <section class="card" aria-labelledby="glance-title">
+            <h3 id="glance-title" class="acva-para-2 fw-500">At a glance</h3>
+            <dl class="glance">
+              <div>
+                <dt class="acva-caption muted">Results computed</dt>
+                <dd class="acva-heading-6 fw-500">
+                  {{ p.counts.resultsUploaded }}
+                </dd>
+              </div>
+              <div>
+                <dt class="acva-caption muted">Results acted on</dt>
+                <dd class="acva-heading-6 fw-500">
+                  {{ p.counts.resultsActedOn }}
+                </dd>
+              </div>
+              @if (p.account.joinedAt) {
+                <div class="glance__wide">
+                  <dt class="acva-caption muted">On Acheva since</dt>
+                  <dd class="acva-para-1">
+                    {{ p.account.joinedAt | date: 'd MMMM y' }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+
+          @if (p.linkedOffices.length) {
+            <section class="card" aria-labelledby="linked-title">
+              <h3 id="linked-title" class="acva-para-2 fw-500">
+                Your other accounts
+              </h3>
+              <p class="acva-caption muted">
+                Offices you also hold. Switch to work in one of them.
+              </p>
+              <ul class="rows">
+                @for (office of p.linkedOffices; track office._id) {
+                  <li class="row">
+                    <div class="row__main">
+                      <span class="acva-para-1 fw-500">{{ office.label }}</span>
+                      <span class="acva-caption muted">{{
+                        office.unit || office.email
+                      }}</span>
+                    </div>
+                    <app-button
+                      type="outline"
+                      label="Switch"
+                      [loading]="switching() === office._id"
+                      [disabled]="switching() !== null"
+                      (clickEvent)="switchTo(office._id, office.label)"
+                    />
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (p.account.isOffice) {
+            <section class="card" aria-labelledby="holders-title">
+              <h3 id="holders-title" class="acva-para-2 fw-500">
+                The office before you
+              </h3>
+              @if (p.formerHolders.length) {
+                <ul class="rows">
+                  @for (term of p.formerHolders; track term.to) {
+                    <li class="row">
+                      <div class="row__main">
+                        <span class="acva-para-1">{{
+                          term.name || 'Name not recorded'
+                        }}</span>
+                        <span class="acva-caption muted">
+                          {{ term.from ? (term.from | date: 'MMM y') : '—' }}
+                          to {{ term.to | date: 'MMM y' }}
+                        </span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="empty acva-para-1 muted">
+                  No earlier holder recorded. When a new
+                  {{ p.account.office }} takes over, Acheva records it and the
+                  account asks them for their name.
+                </p>
+              }
+            </section>
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="empty acva-para-1 muted">Your profile could not be loaded.</p>
+    }
+  }
+</div>

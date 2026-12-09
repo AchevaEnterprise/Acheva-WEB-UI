@@ -1,0 +1,34 @@
+<h2 mat-dialog-title>Mark missing</h2>
+
+<mat-dialog-content>
+  <p class="acva-para-1 mm-who">
+    {{ data.fullName | titlecase }} · {{ data.registrationNumber }}
+  </p>
+  <p class="acva-caption mm-help">
+    Tick what is missing. Each part you tick counts as 0, and the row is tagged
+    Missing on every desk, for the Course Advisor and, once it is published, for
+    the student.
+  </p>
+
+  <div class="mm-options" role="group" aria-label="Missing parts">
+    @for (part of parts; track part) {
+      <mat-checkbox
+        color="primary"
+        [checked]="isTicked(part)"
+        (change)="toggle(part, $event.checked)"
+        [attr.data-part]="part"
+      >
+        Missing {{ names[part] }}
+      </mat-checkbox>
+    }
+  </div>
+
+  @if (effect()) {
+    <p class="acva-para-1 mm-effect">{{ effect() }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="gap-4">
+  <app-button label="Cancel" type="outline" (clickEvent)="cancel()" />
+  <app-button label="Save" [disabled]="!changed()" (clickEvent)="save()" />
+</mat-dialog-actions>

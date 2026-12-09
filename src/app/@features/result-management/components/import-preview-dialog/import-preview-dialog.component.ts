@@ -107,7 +107,8 @@ export class ImportPreviewDialogComponent {
         row.problem === 'DIFFERENT_DEPARTMENT' ||
         row.problem === 'MISSING_REGISTRATION_NUMBER' ||
         row.problem === 'NOT_YOUR_STUDENT' ||
-        row.problem === 'NOT_ON_YOUR_LIST'
+        row.problem === 'NOT_ON_YOUR_LIST' ||
+        row.problem === 'INVALID_REGISTRATION_NUMBER'
     )
   );
 

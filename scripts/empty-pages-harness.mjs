@@ -208,7 +208,8 @@ try {
   for (const office of offices) {
     const email = `empty.${office.role.toLowerCase()}.${stamp}@example.com`;
     await Lecturers.insertOne({
-      titles: [],
+      // A title too: a Head or Dean without one is held at sign-in (2026-12-08).
+      titles: ['Dr.'],
       firstname: 'Empty',
       lastname: office.role.replace('_', ' '),
       email,

@@ -1,0 +1,109 @@
+<div class="name-fields" [formGroup]="group()">
+  <div class="input-style-1 acheva-input w-full">
+    <label class="acva-para-2 fw-400 label-text" for="titles-input">
+      Title(s)
+    </label>
+    <mat-form-field
+      class="w-full"
+      appearance="outline"
+      subscriptSizing="dynamic"
+    >
+      <mat-chip-grid #chipGrid aria-label="Your titles">
+        @for (title of titles; track title) {
+          <mat-chip-row (removed)="remove(title)">
+            {{ title }}
+            <button
+              matChipRemove
+              type="button"
+              [attr.aria-label]="'Remove ' + title"
+            >
+              ×
+            </button>
+          </mat-chip-row>
+        }
+        <input
+          #titleBox
+          id="titles-input"
+          [placeholder]="
+            titles.length ? 'Add another' : 'Prof., Dr., Engr., Mr, Mrs …'
+          "
+          autocomplete="off"
+          [matChipInputFor]="chipGrid"
+          [matChipInputSeparatorKeyCodes]="separators"
+          [matChipInputAddOnBlur]="true"
+          [matAutocomplete]="titleOptions"
+          (matChipInputTokenEnd)="addTyped($event)"
+          (input)="typed.set(titleBox.value)"
+        />
+      </mat-chip-grid>
+      <mat-autocomplete
+        #titleOptions="matAutocomplete"
+        (optionSelected)="picked($event, titleBox)"
+      >
+        @for (title of suggestions(); track title) {
+          <mat-option [value]="title">{{ title }}</mat-option>
+        }
+      </mat-autocomplete>
+      @if (titlesInvalid()) {
+        <mat-error>Choose at least one title.</mat-error>
+      } @else {
+        <mat-hint>{{ titlesHint() }}</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="name-fields__row">
+    <div class="input-style-1 acheva-input w-full">
+      <label class="acva-para-2 fw-400 label-text" for="first-name"
+        >First name</label
+      >
+      <mat-form-field class="w-full" appearance="outline">
+        <input
+          matInput
+          id="first-name"
+          type="text"
+          formControlName="firstname"
+          autocomplete="given-name"
+          placeholder="Chinedu"
+        />
+      </mat-form-field>
+    </div>
+    <div class="input-style-1 acheva-input w-full">
+      <label class="acva-para-2 fw-400 label-text" for="middle-name">
+        Middle name <span class="name-fields__optional">(optional)</span>
+      </label>
+      <mat-form-field class="w-full" appearance="outline">
+        <input
+          matInput
+          id="middle-name"
+          type="text"
+          formControlName="middlename"
+          autocomplete="additional-name"
+          placeholder="Amaka"
+        />
+      </mat-form-field>
+    </div>
+    <div class="input-style-1 acheva-input w-full">
+      <label class="acva-para-2 fw-400 label-text" for="last-name"
+        >Surname</label
+      >
+      <mat-form-field class="w-full" appearance="outline">
+        <input
+          matInput
+          id="last-name"
+          type="text"
+          formControlName="lastname"
+          autocomplete="family-name"
+          placeholder="Okafor"
+        />
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (showSignature() && signature()) {
+    <p class="name-fields__signature acva-para-1">
+      Results and documents will be signed
+      <span class="name-fields__name">{{ signature() }}</span>
+    </p>
+  }
+</div>

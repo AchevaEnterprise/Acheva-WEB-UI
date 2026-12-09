@@ -1,0 +1,153 @@
+<div id="container">
+  <app-auth-banner
+    class="banner-section"
+    title="Your Name, Where You Sign"
+    description="Results, transcripts and the DVC's sheets carry the name of
+    the Head or Dean who signed them. Tell us yours once, and it goes on
+    everything you approve."
+  />
+
+  <form
+    class="login-wrapper md:w-full overflow-auto"
+    (submit)="$event.preventDefault(); save()"
+  >
+    <div class="acheva-logo-container logo-md">
+      <app-svg
+        src="icons/logos/acheva-letter.svg"
+        [svgWidth]="'3rem'"
+      ></app-svg>
+      <app-svg
+        class="company-logo-name"
+        src="icons/logos/company-name-logo.svg"
+      ></app-svg>
+    </div>
+
+    @if (held(); as held) {
+      <div class="form-section-wrapper">
+        <div class="text-center">
+          <p class="acva-heading-4 fw-500 m-0">
+            @if (isNewHolder()) {
+              Welcome to the office
+            } @else {
+              Add your name
+            }
+          </p>
+          <p class="acva-para-1 text-neutral-500 m-0 mt-1">
+            @if (isNewHolder()) {
+              Acheva has recorded a new holder for this account. Give your
+              details and choose a new password to finish signing in.
+            } @else {
+              This office signs results in its holder's name. Give yours to
+              finish signing in — you only do this once.
+            }
+          </p>
+        </div>
+
+        <section
+          class="office-card"
+          aria-label="The office you are signing in to"
+        >
+          <p class="office-card__office acva-para-2 fw-500 m-0">
+            {{ officeLine() }}
+          </p>
+          <p class="acva-para-1 text-neutral-500 m-0">
+            {{ held.account.email }}
+            @if (held.account.school; as school) {
+              · {{ school.acronym || school.name }}
+            }
+          </p>
+          @if (held.previousHolder) {
+            <p class="acva-para-1 m-0 mt-2">
+              You are taking over from {{ held.previousHolder }}. What they
+              signed keeps their name.
+            </p>
+          }
+        </section>
+
+        <div class="form-wrap">
+          <app-official-name-fields [group]="name" />
+
+          @if (isNewHolder()) {
+            <div class="input-style-1 acheva-input w-full mt-3">
+              <label class="acva-para-2 fw-400 label-text" for="new-password"
+                >New password</label
+              >
+              <mat-form-field class="w-full" appearance="outline">
+                <input
+                  matInput
+                  id="new-password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  [formControl]="password"
+                  autocomplete="new-password"
+                  placeholder="Not the office's old password"
+                />
+                <button
+                  type="button"
+                  class="cursor-pointer"
+                  matSuffix
+                  [attr.aria-label]="
+                    showPassword() ? 'Hide password' : 'Show password'
+                  "
+                  (click)="togglePassword()"
+                >
+                  <mat-icon>{{
+                    showPassword() ? 'visibility' : 'visibility_off'
+                  }}</mat-icon>
+                </button>
+                <mat-hint class="flex w-full">
+                  <app-password-validity [password]="password.value" />
+                </mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="input-style-1 acheva-input w-full mt-3">
+              <label
+                class="acva-para-2 fw-400 label-text"
+                for="confirm-password"
+                >Confirm new password</label
+              >
+              <mat-form-field
+                class="w-full"
+                appearance="outline"
+                subscriptSizing="dynamic"
+              >
+                <input
+                  matInput
+                  id="confirm-password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  [formControl]="confirm"
+                  autocomplete="new-password"
+                />
+                @if (mismatch()) {
+                  <mat-hint class="complete__bad"
+                    >The two passwords do not match.</mat-hint
+                  >
+                }
+              </mat-form-field>
+            </div>
+          }
+
+          @if (error(); as message) {
+            <p class="complete__bad acva-para-1 m-0 mt-2" role="alert">
+              {{ message }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="submit-section">
+        <app-button
+          class="w-full max-w-96"
+          label="Save and continue"
+          [disabled]="!canSave()"
+          [loading]="saving()"
+          (clickEvent)="save()"
+        />
+        <p class="acva-para-1 place-self-center m-0">
+          Not you?
+          <a class="text-blue-400" routerLink="/auth/login">Back to sign in</a>
+        </p>
+      </div>
+    }
+  </form>
+</div>

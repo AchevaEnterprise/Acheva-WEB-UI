@@ -188,13 +188,40 @@
                         {{ result.courseCode }}
                       </td>
                       <td>
-                        <span class="score-cell">{{ result.test }}</span>
+                        @if (partMissing(result, 'TEST')) {
+                          <span
+                            class="score-cell score-missing"
+                            title="Marked missing — counts as 0"
+                          >
+                            0<small>missing</small>
+                          </span>
+                        } @else {
+                          <span class="score-cell">{{ result.test }}</span>
+                        }
                       </td>
                       <td>
-                        <span class="score-cell">{{ result.lab }}</span>
+                        @if (partMissing(result, 'LAB')) {
+                          <span
+                            class="score-cell score-missing"
+                            title="Marked missing — counts as 0"
+                          >
+                            0<small>missing</small>
+                          </span>
+                        } @else {
+                          <span class="score-cell">{{ result.lab }}</span>
+                        }
                       </td>
                       <td>
-                        <span class="score-cell">{{ result.exam }}</span>
+                        @if (partMissing(result, 'EXAM')) {
+                          <span
+                            class="score-cell score-missing"
+                            title="Marked missing — counts as 0"
+                          >
+                            0<small>missing</small>
+                          </span>
+                        } @else {
+                          <span class="score-cell">{{ result.exam }}</span>
+                        }
                       </td>
                       <td>
                         <span class="score-cell">{{ result.total }}</span>
@@ -203,13 +230,35 @@
                       <td>
                         <div class="flex items-center gap-1.5">
                           <app-status-badge [status]="result.status" />
-                          @if (result.moderated) {
-                            <span
-                              class="moderated-chip"
-                              title="This score was replaced through the moderation workflow"
+                          @if (result.missingMarks?.length) {
+                            <button
+                              type="button"
+                              class="score-tag score-tag--missing"
+                              [title]="missingTitle(result)"
+                              (click)="openNotes(result)"
                             >
-                              MODERATED
-                            </span>
+                              Missing
+                            </button>
+                          }
+                          @if (result.moderated) {
+                            <button
+                              type="button"
+                              class="score-tag"
+                              title="This score was moderated — open for details"
+                              (click)="openNotes(result)"
+                            >
+                              Moderated
+                            </button>
+                          }
+                          @if (result.corrected) {
+                            <button
+                              type="button"
+                              class="score-tag score-tag--corrected"
+                              title="This score was corrected after it was published — open for details"
+                              (click)="openNotes(result)"
+                            >
+                              Corrected
+                            </button>
                           }
                         </div>
                       </td>

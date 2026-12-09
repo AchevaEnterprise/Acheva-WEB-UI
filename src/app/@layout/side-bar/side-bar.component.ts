@@ -25,6 +25,8 @@ import { ToastService } from '../../@core/utility/toast.service';
 import { UtilityService } from '../../@core/utility/utility.service';
 import { RoleEnum } from '../../@features/auth/model/auth.model';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
+import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
+import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
 import { SvgComponent } from '../../@shared/components/svg/svg.component';
@@ -50,6 +52,9 @@ export class SideBarComponent {
   private readonly utils = inject(UtilityService);
   private readonly toast = inject(ToastService);
   readonly moderationInbox = inject(ModerationInboxBadgeService);
+  /** DVC sheets on this office's desk — keeps itself current (see the service). */
+  readonly dvcInbox = inject(DvcResultsBadgeService);
+  readonly correctionInbox = inject(ResultCorrectionsBadgeService);
   /**
    * The unread count comes straight from the messaging service, which owns the
    * live stream for the whole session — so this badge moves the moment a

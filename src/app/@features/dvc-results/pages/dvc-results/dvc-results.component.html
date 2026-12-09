@@ -2,282 +2,258 @@
   <div class="dvc-head">
     <h3 class="page-title acva-heading-5 fw-500">DVC Results</h3>
     <p class="acva-para-1 text-neutral-500">
-      @if (isHod()) {
-        Send your department's published results to the Dean, for the DVC — one
-        class, one semester at a time. Once the DVC approves, the Dean sends the
-        sheet back to you and the Course Advisors as the official record.
+      @if (isAdvisor()) {
+        Generate your students' result sheet for a semester and send it to your
+        HOD. It goes on to the Dean and the DVC; once the DVC approves, it is
+        the official record and comes back to you.
+      } @else if (isHod()) {
+        Sheets your Course Advisors send come here. Approve one to send it to
+        the Dean, or return it to its advisor with a reason.
       } @else if (isDean()) {
-        Sheets your HODs send come here. Send them to the DVC, or return one to
-        its HOD with a reason. When the DVC approves, send the sheet out to the
-        HOD and the Course Advisors.
+        Sheets your HODs approve come here. Approve them to send them to the
+        DVC, or return one to its HOD with a reason.
       } @else {
-        Result sheets the DVC has approved for your students, sent to you by the
-        Dean. They are the official record.
+        Result sheets on their way to the DVC, and those it has approved.
       }
     </p>
   </div>
 
-  <!-- ── HOD ───────────────────────────────────────────────────────────── -->
-  @if (isHod()) {
-    @if (returnedToMe().length) {
-      <section class="dvc-returned">
-        <h4 class="acva-para-2 fw-500">
-          Returned to you ({{ returnedToMe().length }})
-        </h4>
-        @for (sheet of returnedToMe(); track sheet._id) {
-          <button
-            type="button"
-            class="dvc-returned__row"
-            (click)="open(sheet._id)"
+  <!-- ── Course Advisor: generate ──────────────────────────────────────── -->
+  @if (isAdvisor()) {
+    <section class="dvc-generate" aria-labelledby="generate-title">
+      <h4 id="generate-title" class="acva-para-2 fw-500">Generate a sheet</h4>
+      <div class="dvc-pickers">
+        <label class="dvc-picker">
+          <span class="acva-caption text-neutral-500">Session</span>
+          <select
+            [value]="session()"
+            (change)="setSession($any($event.target).value)"
+            aria-label="Session"
           >
-            <span class="acva-para-1 fw-500"
-              >{{ kindLabel(sheet.kind) }} · {{ whenLabel(sheet) }}</span
-            >
-            @if (sheet.lastReturn) {
-              <span class="acva-caption text-neutral-500">
-                {{ sheet.lastReturn.name }}: “{{ sheet.lastReturn.reason }}”
-              </span>
+            @for (each of overview()?.sessions ?? []; track each) {
+              <option [value]="each">{{ each }}</option>
             }
-          </button>
-        }
-      </section>
-    }
-
-    <div class="dvc-pickers">
-      <label class="dvc-picker">
-        <span class="acva-caption text-neutral-500">Session</span>
-        <select
-          [value]="session()"
-          (change)="setSession($any($event.target).value)"
-          aria-label="Session"
-        >
-          @for (each of overview()?.sessions ?? []; track each) {
-            <option [value]="each">{{ each }}</option>
-          }
-        </select>
-      </label>
-      <label class="dvc-picker">
-        <span class="acva-caption text-neutral-500">Semester</span>
-        <select
-          [value]="semester()"
-          (change)="setSemester($any($event.target).value)"
-          aria-label="Semester"
-        >
-          <option value="1ST SEMESTER">Harmattan</option>
-          <option value="2ND SEMESTER">Rain</option>
-        </select>
-      </label>
-    </div>
-
-    @if (!overview()) {
-      <app-skeleton-table [cols]="4" [rows]="4" />
-    } @else if (!overview()!.classes.length) {
-      <app-empty-state
-        description="No published results for this session yet. Sheets are built from published results."
-      />
-    } @else {
-      <div class="dvc-classes">
-        @for (item of overview()!.classes; track item.level) {
-          <article class="dvc-class">
-            <header class="dvc-class__head">
-              <h4 class="acva-para-2 fw-500">{{ item.year }}</h4>
-              @if (item.semesterSheet) {
-                <app-status-badge
-                  [status]="statusLabel(item.semesterSheet.status)"
-                  [tone]="tone(item.semesterSheet.status)"
-                />
-              }
-            </header>
-
-            <dl class="dvc-class__stats">
-              <div>
-                <dt>In the class</dt>
-                <dd>{{ item.members }}</dd>
-              </div>
-              <div>
-                <dt>Ready</dt>
-                <dd>{{ item.ready }}</dd>
-              </div>
-              <div>
-                <dt>On a sheet</dt>
-                <dd>{{ item.onSheet }}</dd>
-              </div>
-              <div>
-                <dt>Waiting on results</dt>
-                <dd>{{ item.waiting.length }}</dd>
-              </div>
-            </dl>
-
-            <div class="dvc-class__actions">
-              @if (!item.semesterSheet && item.ready > 0) {
-                <button
-                  type="button"
-                  class="dvc-btn"
-                  (click)="prepare(item, 'SEMESTER')"
-                >
-                  Prepare Semester Result
-                </button>
-              }
-              @if (item.omittedReady > 0) {
-                <button
-                  type="button"
-                  class="dvc-btn"
-                  (click)="prepare(item, 'OMITTED')"
-                >
-                  Prepare Omitted Result ({{ item.omittedReady }})
-                </button>
-              }
-              @if (item.degreeReady > 0) {
-                <button
-                  type="button"
-                  class="dvc-btn dvc-btn--outline"
-                  (click)="prepare(item, 'DEGREE')"
-                >
-                  Prepare Degree Result ({{ item.degreeReady }})
-                </button>
-              }
-              @if (
-                !item.semesterSheet && item.ready === 0 && item.members > 0
-              ) {
-                <p class="acva-caption text-neutral-500">
-                  Nobody's semester is complete yet.
-                </p>
-              }
-            </div>
-
-            @if (item.waiting.length) {
-              <button
-                type="button"
-                class="dvc-link tap acva-caption"
-                (click)="toggleWaiting(item.level)"
-              >
-                {{ openWaiting() === item.level ? 'Hide' : 'Show' }} who is
-                waiting
-              </button>
-              @if (openWaiting() === item.level) {
-                <ul class="dvc-waiting">
-                  @for (student of item.waiting; track student.studentId) {
-                    <li class="acva-caption">
-                      <span class="fw-500">{{ student.name }}</span>
-                      {{ student.registrationNumber }} —
-                      {{ student.waitingOn.join(', ') }}
-                    </li>
-                  }
-                </ul>
-              }
-            }
-
-            @if (item.sheets.length) {
-              <ul class="dvc-class__sheets">
-                @for (sheet of item.sheets; track sheet._id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="dvc-sheet"
-                      (click)="open(sheet._id)"
-                    >
-                      <span class="acva-para-1">
-                        {{ kindLabel(sheet.kind) }}
-                        @if (sheet.sequence > 1) {
-                          {{ ' ' + sheet.sequence }}
-                        }
-                        · {{ sheet.studentCount }} students
-                      </span>
-                      <app-status-badge
-                        [status]="statusLabel(sheet.status)"
-                        [tone]="tone(sheet.status)"
-                      />
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </article>
-        }
+          </select>
+        </label>
+        <label class="dvc-picker">
+          <span class="acva-caption text-neutral-500">Semester</span>
+          <select
+            [value]="semester()"
+            (change)="setSemester($any($event.target).value)"
+            aria-label="Semester"
+          >
+            <option value="1ST SEMESTER">Harmattan</option>
+            <option value="2ND SEMESTER">Rain</option>
+          </select>
+        </label>
       </div>
-    }
-  }
 
-  <!-- ── Dean ──────────────────────────────────────────────────────────── -->
-  @if (isDean()) {
-    <div class="dvc-tabs" role="tablist">
-      @for (tab of deanTabs; track tab.key) {
-        <button
-          type="button"
-          role="tab"
-          class="dvc-tab"
-          [class.dvc-tab--on]="deanTab() === tab.key"
-          [attr.aria-selected]="deanTab() === tab.key"
-          (click)="setDeanTab(tab.key)"
-        >
-          {{ tab.label }} <span class="dvc-tab__count">{{ count(tab) }}</span>
-        </button>
-      }
-    </div>
-
-    @if (selectable() && selected().size) {
-      <div class="dvc-bulk">
-        <span class="acva-para-1">{{ selected().size }} selected</span>
-        <button
-          type="button"
-          class="dvc-btn"
-          [disabled]="busy()"
-          (click)="actOnSelected()"
-        >
-          {{
-            busy()
-              ? 'Sending…'
-              : deanTab() === 'to-send'
-                ? 'Send to the DVC'
-                : 'Send out to HODs and advisors'
-          }}
-        </button>
-      </div>
-    }
-  }
-
-  @if (!isHod()) {
-    @if (sheets() === null) {
-      <app-skeleton-table [cols]="5" [rows]="4" />
-    } @else if ((isDean() ? deanRows() : sheets()!).length === 0) {
-      <app-empty-state
-        [description]="
-          isDean()
-            ? 'Nothing here.'
-            : 'No DVC-approved sheets have been sent to you yet.'
-        "
-      />
-    } @else {
-      <div class="dvc-table-wrap">
-        <table class="m-cards dvc-table">
-          <thead>
-            <tr>
-              @if (selectable()) {
-                <th class="dvc-check">
-                  <input
-                    type="checkbox"
-                    aria-label="Select every sheet"
-                    [checked]="allSelected()"
-                    (change)="toggleAll()"
+      @if (!overview()) {
+        <app-skeleton-table [cols]="4" [rows]="3" />
+      } @else if (!overview()!.classes.length) {
+        <app-empty-state
+          description="None of your students has a result or a course registration for this semester yet."
+        />
+      } @else {
+        <div class="dvc-classes">
+          @for (item of overview()!.classes; track item.level) {
+            <article class="dvc-class">
+              <header class="dvc-class__head">
+                <h5 class="acva-para-2 fw-500">{{ item.year }}</h5>
+                @if (item.semesterSheet) {
+                  <app-status-badge
+                    [status]="statusLabel(item.semesterSheet.status)"
+                    tone="neutral"
                   />
-                </th>
+                }
+              </header>
+
+              <dl class="dvc-class__stats">
+                <div>
+                  <dt>Your students</dt>
+                  <dd>{{ item.members }}</dd>
+                </div>
+                <div>
+                  <dt>All results out</dt>
+                  <dd>{{ item.complete }}</dd>
+                </div>
+                <div>
+                  <dt>Waiting on results</dt>
+                  <dd>{{ item.waiting.length }}</dd>
+                </div>
+                <div>
+                  <dt>On a sheet</dt>
+                  <dd>{{ item.onSheet }}</dd>
+                </div>
+              </dl>
+
+              <div class="dvc-class__actions">
+                @if (!item.semesterSheet && item.notOnSheet > 0) {
+                  <button
+                    type="button"
+                    class="dvc-btn"
+                    (click)="generate(item, 'SEMESTER')"
+                  >
+                    Generate Semester Result
+                  </button>
+                }
+                @if (item.omittedReady > 0) {
+                  <button
+                    type="button"
+                    class="dvc-btn"
+                    (click)="generate(item, 'OMITTED')"
+                  >
+                    Generate Omitted Result ({{ item.omittedReady }})
+                  </button>
+                }
+                @if (item.degreeReady > 0) {
+                  <button
+                    type="button"
+                    class="dvc-btn dvc-btn--outline"
+                    (click)="generate(item, 'DEGREE')"
+                  >
+                    Generate Degree Result ({{ item.degreeReady }})
+                  </button>
+                }
+                @if ((item.correctedReady ?? 0) > 0) {
+                  <button
+                    type="button"
+                    class="dvc-btn dvc-btn--outline"
+                    (click)="generate(item, 'CORRECTED')"
+                  >
+                    Generate Corrected Result ({{ item.correctedReady }})
+                  </button>
+                }
+                @if (
+                  item.semesterSheet &&
+                  item.omittedReady === 0 &&
+                  item.degreeReady === 0 &&
+                  !item.correctedReady
+                ) {
+                  <p class="acva-caption text-neutral-500">
+                    This semester's sheet has gone. Results that come out now go
+                    on an Omitted Result.
+                  </p>
+                }
+              </div>
+
+              @if (item.waiting.length) {
+                <button
+                  type="button"
+                  class="dvc-link tap acva-caption"
+                  (click)="toggleWaiting(item.level)"
+                >
+                  {{ openWaiting() === item.level ? 'Hide' : 'Show' }} whose
+                  results are not out
+                </button>
+                @if (openWaiting() === item.level) {
+                  <ul class="dvc-waiting">
+                    @for (student of item.waiting; track student.studentId) {
+                      <li class="acva-caption">
+                        <span class="fw-500">{{ student.name }}</span>
+                        {{ student.registrationNumber }} —
+                        {{ student.waitingOn.join(', ') }}
+                      </li>
+                    }
+                  </ul>
+                }
               }
-              <th>Sheet</th>
-              <th>Department</th>
-              <th>Students</th>
-              <th>Updated</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (sheet of isDean() ? deanRows() : sheets()!; track sheet._id) {
-              <tr
-                tabindex="0"
-                (click)="open(sheet._id)"
-                (keydown.enter)="open(sheet._id)"
-              >
-                @if (selectable()) {
-                  <td class="dvc-check" (click)="$event.stopPropagation()">
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ── Every office: In progress · Approved ──────────────────────────── -->
+  <div class="dvc-tabs" role="tablist" aria-label="Sheets">
+    <button
+      type="button"
+      role="tab"
+      class="dvc-tab"
+      [class.dvc-tab--on]="section() === 'in-progress'"
+      [attr.aria-selected]="section() === 'in-progress'"
+      (click)="setSection('in-progress')"
+    >
+      In progress
+      <span class="dvc-tab__count">{{ inProgress().length }}</span>
+      @if (waitingCount() > 0) {
+        <span
+          class="dvc-tab__waiting"
+          [attr.aria-label]="waitingCount() + ' waiting on you'"
+          >{{ waitingCount() }} waiting on you</span
+        >
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="dvc-tab"
+      [class.dvc-tab--on]="section() === 'approved'"
+      [attr.aria-selected]="section() === 'approved'"
+      (click)="setSection('approved')"
+    >
+      Approved <span class="dvc-tab__count">{{ approved().length }}</span>
+    </button>
+  </div>
+
+  @if (selectable() && selected().size) {
+    <div class="dvc-bulk m-action-bar m-action-bar--on">
+      <span class="acva-para-1">{{ selected().size }} selected</span>
+      <button
+        type="button"
+        class="dvc-btn"
+        [disabled]="busy()"
+        (click)="approveSelected()"
+      >
+        {{ busy() ? 'Approving…' : approveLabel() }}
+      </button>
+    </div>
+  }
+
+  @if (sheets() === null) {
+    <app-skeleton-table [cols]="5" [rows]="4" />
+  } @else if (rows().length === 0) {
+    <app-empty-state
+      [description]="
+        section() === 'approved'
+          ? 'No sheet has been approved by the DVC yet.'
+          : 'No sheet is on its way to the DVC.'
+      "
+    />
+  } @else {
+    <div class="dvc-table-wrap">
+      <table class="m-cards dvc-table">
+        <thead>
+          <tr>
+            @if (selectable()) {
+              <th class="dvc-check">
+                <input
+                  type="checkbox"
+                  aria-label="Select every sheet waiting on you"
+                  [checked]="allSelected()"
+                  (change)="toggleAll()"
+                />
+              </th>
+            }
+            <th>Sheet</th>
+            <th>Department</th>
+            <th>Students</th>
+            <th>Updated</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sheet of rows(); track sheet._id) {
+            <tr
+              tabindex="0"
+              [class.dvc-row--mine]="sheet.waitingOnMe"
+              (click)="open(sheet._id)"
+              (keydown.enter)="open(sheet._id)"
+            >
+              @if (selectable()) {
+                <td class="dvc-check" (click)="$event.stopPropagation()">
+                  @if (sheet.waitingOnMe) {
                     <input
                       type="checkbox"
                       [attr.aria-label]="
@@ -289,38 +265,46 @@
                       [checked]="selected().has(sheet._id)"
                       (change)="toggle(sheet._id)"
                     />
-                  </td>
+                  }
+                </td>
+              }
+              <td class="m-title">
+                <span class="fw-500">{{ kindLabel(sheet.kind) }}</span>
+                @if (sheet.pageNumber) {
+                  <span class="acva-caption text-neutral-500">
+                    · {{ pageCode(sheet.pageNumber) }}</span
+                  >
                 }
-                <td>
-                  <span class="fw-500">{{ kindLabel(sheet.kind) }}</span>
-                  @if (sheet.pageNumber) {
-                    <span class="acva-caption text-neutral-500">
-                      · {{ pageCode(sheet.pageNumber) }}</span
-                    >
-                  }
-                  <span class="dvc-sub">{{ whenLabel(sheet) }}</span>
-                </td>
-                <td>{{ titleCase(sheet.department.name) }}</td>
-                <td>{{ sheet.studentCount }}</td>
-                <td>{{ formatDate(sheet.updatedAt) }}</td>
-                <td>
-                  <app-status-badge
-                    [status]="statusLabel(sheet.status)"
-                    [tone]="tone(sheet.status)"
-                  />
-                  @if (
-                    sheet.status === 'RETURNED_TO_DEAN' && sheet.lastReturn
-                  ) {
-                    <span class="dvc-sub"
-                      >DVC: “{{ sheet.lastReturn.reason }}”</span
-                    >
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
+                @if (sheet.waitingOnMe) {
+                  <span class="dvc-new">Waiting on you</span>
+                }
+                <span class="dvc-sub">{{ whenLabel(sheet) }}</span>
+                @if (sheet.preparedByName && !isAdvisor()) {
+                  <span class="dvc-sub">From {{ sheet.preparedByName }}</span>
+                }
+              </td>
+              <td data-label="Department">
+                {{ titleCase(sheet.department.name) }}
+              </td>
+              <td data-label="Students">{{ sheet.studentCount }}</td>
+              <td data-label="Updated">{{ formatDate(sheet.updatedAt) }}</td>
+              <td data-label="Status">
+                <app-status-badge
+                  [status]="statusLabel(sheet.status)"
+                  [tone]="tone(sheet)"
+                />
+                @if (sheet.lastReturn && sheet.waitingOnMe) {
+                  <span class="dvc-sub"
+                    >{{ sheet.lastReturn.name }}: “{{
+                      sheet.lastReturn.reason
+                    }}”</span
+                  >
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 </div>

@@ -1,0 +1,22 @@
+.pdlg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  max-width: 640px;
+
+  @media (width <= 767px) {
+    padding: 16px;
+  }
+}
+
+.pdlg__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pdlg__bad {
+  color: #b91c1c;
+}

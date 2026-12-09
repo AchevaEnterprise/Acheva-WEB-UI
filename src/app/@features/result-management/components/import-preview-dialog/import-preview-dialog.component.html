@@ -72,6 +72,12 @@
                 Not in this cohort. Their own Course Advisor uploads their
                 record — recording it here would create a second copy of the
                 same result.
+              } @else if (row.problem === 'INVALID_REGISTRATION_NUMBER') {
+                {{
+                  row.problemDetail ||
+                    'This cannot be a registration number here.'
+                }}
+                Correct it in your file and import again.
               } @else if (row.problem === 'NOT_ON_YOUR_LIST') {
                 No student has this registration number. If they are yours, add
                 them on the <strong>Students</strong> page first, then import

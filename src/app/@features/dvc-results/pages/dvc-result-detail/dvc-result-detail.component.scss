@@ -56,7 +56,7 @@
   border: 1px solid rgb(119 187 255 / 60%);
   border-radius: 8px;
   background: rgb(119 187 255 / 14%);
-  color: #12508f;
+  color: #1f2937;
 
   p {
     margin: 0;
@@ -97,4 +97,42 @@
   display: block;
   margin-top: 4px;
   color: #4b5563;
+}
+
+/* On this viewer's desk: open it now. */
+
+.det-banner--mine {
+  border-color: #2793ff;
+  border-left-width: 4px;
+  background: #fff;
+
+  p + p {
+    margin-top: 8px;
+  }
+}
+
+.det-missing {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+
+  summary {
+    color: #2793ff;
+    cursor: pointer;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.det-hint {
+  margin: 0 0 8px;
 }

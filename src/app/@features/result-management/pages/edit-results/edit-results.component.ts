@@ -16,6 +16,8 @@ import { finalize, forkJoin, switchMap, throwError } from 'rxjs';
 import { CanComponentDeactivate } from '../../../../@core/guards/pending-changes.guard';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
+import { MissingMarksBannerComponent } from '../../../../@shared/components/missing-marks-banner/missing-marks-banner.component';
+import { IMissingMarksSummary } from '../../../../@core/models/entry-notes.model';
 import { CardComponent } from '../../../../@shared/components/card/card.component';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -65,6 +67,7 @@ import {
     SkeletonTableComponent,
     BackButtonComponent,
     MatMenuModule,
+    MissingMarksBannerComponent,
   ],
   templateUrl: './edit-results.component.html',
   styleUrl: './edit-results.component.scss',
@@ -93,6 +96,8 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
 
   /** Pass/fail rate — calculated on the backend, set from the entries response. */
   percentagePass = signal<number>(0);
+  /** Students on the whole result with missing marks (2026-12-09). */
+  missingMarks = signal<IMissingMarksSummary | null>(null);
   percentageFail = signal<number>(0);
 
   /** True while result + entries are loading; start true to avoid an empty first paint. */
@@ -285,6 +290,10 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
       entries: Partial<IStudentGrade>[];
       studentsWithoutEntries?: Partial<IStudentGrade>[];
     };
+    this.missingMarks.set(
+      (resultEntries as { missingMarks?: IMissingMarksSummary }).missingMarks ??
+        null
+    );
 
     const analyticsData = [
       analytics['A'] || 0,

@@ -60,6 +60,18 @@ export const routes: Routes = [
     },
   },
   {
+    // A Head's or Dean's sign-in held for the holder's details (2026-12-08).
+    path: 'complete-profile',
+    loadComponent: () =>
+      import('./pages/complete-profile/complete-profile.component').then(
+        (m) => m.CompleteProfileComponent
+      ),
+    data: {
+      title: 'Your details',
+      description: 'Give your name to finish signing in',
+    },
+  },
+  {
     path: 'create-password',
     loadComponent: () =>
       import('./pages/create-new-password/create-new-password.component').then(

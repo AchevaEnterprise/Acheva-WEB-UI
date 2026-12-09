@@ -1,3 +1,4 @@
+import { missingMarksLabel } from '../../../@core/utility/missing-marks';
 import { IResultSheet, IResultSheetEntry } from '../models/result-sheet.model';
 
 /**
@@ -57,6 +58,10 @@ export const SHEET_COLUMNS: readonly SheetColumn[] = [
 export function entryFootnote(entry: IResultSheetEntry): string | null {
   if (entry.voided) return 'Set aside — does not count toward GPA';
   if (entry.moderated) return 'Moderated';
+  // Result Correction (2026-12-09): the score printed is the corrected one.
+  if (entry.corrected) return 'Corrected after publication';
+  // "Missing exam script" — a lost script or score counts as 0 (2026-12-09).
+  if (entry.missingMarks?.length) return missingMarksLabel(entry.missingMarks);
   if (entry.awaitingRegistrationDecision)
     return 'Awaiting registration decision';
   return null;

@@ -196,6 +196,7 @@ export function buildResultSheetPdf(
         bold: true,
         color: '#888888',
       },
+      stampName: { fontSize: 8 },
       stampRole: { fontSize: 7.5, bold: true },
       stampDate: {
         fontSize: 6.5,
@@ -288,9 +289,13 @@ function metaLine(label: string, value: string): Record<string, unknown> {
  * "APPROVED" sits where the scrawl would go, above the same ruled line the
  * paper form uses, with the office and the date beneath it.
  *
- * NO NAMES. Heads and Deans change often, and a name printed here would be
- * stale the moment the post turns over — the office is what holds the
- * authority, not the person occupying it this year.
+ * The NAME of whoever held the office ON THE DAY they approved (2026-12-08).
+ * This block printed offices only, because a name read from the account would
+ * have gone stale the moment the post turned over. The server now resolves the
+ * holder at the approval's date (`holderAt` — a Head's account keeps its past
+ * holders), so a sheet the outgoing Head approved goes on naming them. A
+ * position with no recorded name prints the office alone; an email is never
+ * printed in its place.
  *
  * The office is named to its unit ("HOD MTH", "Dean of SOPS") rather than left
  * generic, so a sheet that crosses departments says exactly whose approval it
@@ -306,8 +311,14 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
   const unit = (org: { name: string; code: string }) =>
     org.code || org.name || '—';
 
-  const stamp = (title: string, who: { date: string } | null) => {
+  const stamp = (
+    title: string,
+    who: { date: string; name?: string | null } | null
+  ) => {
     const approved = Boolean(who?.date);
+    // The signer's name, never a contact address standing in for one.
+    const name =
+      approved && who?.name && !who.name.includes('@') ? who.name : '';
 
     return {
       width: '33%',
@@ -331,6 +342,7 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
           ],
           margin: [0, 2, 0, 3],
         },
+        ...(name ? [{ text: name, style: 'stampName' }] : []),
         { text: title, style: 'stampRole' },
         {
           text: approved ? formatSheetDate(who!.date) : 'Not yet approved',

@@ -1,9 +1,19 @@
-import { ISheet, ISignature } from '../models/dvc-result.model';
-import { formatDate, gpa, pageCode, totalsCells } from '../utils/sheet-format';
+import { ISheet, ISignature, ISignOff } from '../models/dvc-result.model';
+import {
+  formatDate,
+  gpa,
+  gradeCell,
+  hasMissingMarks,
+  MISSING_MARK_NOTE,
+  pageCode,
+  totalsCells,
+} from '../utils/sheet-format';
 
 /**
- * The DVC sheet as a pdfmake document — the user's paper, A4 landscape
- * (2026-11-13). Pure: the caller hands in `codeImage`, which draws a course
+ * The DVC sheet as a pdfmake document — the user's paper, A4 landscape (A3
+ * when the courses would not fit), with four sign lines — Course Advisor, HOD, Dean and DVC,
+ * each with its date — and, once the DVC approves, an APPROVED watermark
+ * (2026-12-08). Pure: the caller hands in `codeImage`, which draws a course
  * code standing on end (pdfmake cannot rotate text), so this stays free of
  * the browser and is tested directly.
  *
@@ -12,11 +22,9 @@ import { formatDate, gpa, pageCode, totalsCells } from '../utils/sheet-format';
 export interface SheetPdfInput {
   readonly sheet: ISheet;
   readonly pageNumber?: number | null;
-  readonly signOff?: {
-    hod: ISignature | null;
-    dean: ISignature | null;
-    dvc: ISignature | null;
-  } | null;
+  readonly signOff?: ISignOff | null;
+  /** Approved by the DVC: the official record, watermarked APPROVED. */
+  readonly official?: boolean;
   readonly generatedAt?: Date;
 }
 
@@ -28,7 +36,11 @@ export interface SheetPdfDocument {
 /** A PNG data URI of `code` written bottom-to-top. */
 export type CodeImage = (code: string) => string;
 
-const PAGE_WIDTH = 842 - 2 * 24;
+const MARGIN = 24;
+/** Landscape widths in points: A4, and A3 for a sheet with many courses. */
+const PAGE_WIDTHS = { A4: 842, A3: 1191 } as const;
+export type SheetPageSize = keyof typeof PAGE_WIDTHS;
+const PAGE_WIDTH = PAGE_WIDTHS.A4 - 2 * MARGIN;
 const CODE_HEIGHT = 46;
 const DOTS = '…………………………………';
 
@@ -45,13 +57,43 @@ const td = (text: unknown, extra: Record<string, unknown> = {}): Cell => ({
   ...extra,
 });
 
+// SN, REG. NO., the names (at least), CURRENT/PREVIOUS/CUMMULATIVE, REMARK.
+const FIXED_WIDTHS = 18 + 62 + 112 + 3 * (28 + 24 + 28) + 32;
+const FIXED_COLUMNS = 3 + 9 + 1;
+/** Every column costs 2 + 2 of padding and a 1 pt rule besides its width. */
+const PER_COLUMN = 5;
+const MIN_COURSE = 9;
+const MAX_COURSE = 24;
+
+const roomPerCourse = (size: SheetPageSize, columns: number): number =>
+  (PAGE_WIDTHS[size] -
+    2 * MARGIN -
+    FIXED_WIDTHS -
+    PER_COLUMN * (FIXED_COLUMNS + columns) -
+    1) /
+  columns;
+
+/**
+ * A4 landscape, like the paper — unless the class took so many courses that
+ * their columns would be too narrow to read; then A3 (2026-12-08: with every
+ * student on the sheet, a class of carry-overs reached 18 courses and the
+ * table ran off an A4 page).
+ */
+export function sheetPageSize(columns: number): SheetPageSize {
+  return columns === 0 || roomPerCourse('A4', columns) >= MIN_COURSE
+    ? 'A4'
+    : 'A3';
+}
+
 /** Course columns narrow as they multiply, so the sheet always fits the page. */
-export function courseWidth(columns: number): number {
-  const fixed = 18 + 62 + 112 + 3 * (28 + 24 + 28) + 32;
+export function courseWidth(
+  columns: number,
+  size: SheetPageSize = sheetPageSize(columns)
+): number {
   if (columns === 0) return 15;
   return Math.max(
-    9,
-    Math.min(24, Math.floor((PAGE_WIDTH - fixed - 2 * columns) / columns))
+    MIN_COURSE,
+    Math.min(MAX_COURSE, Math.floor(roomPerCourse(size, columns)))
   );
 }
 
@@ -107,7 +149,7 @@ function semesterTable(sheet: ISheet, codeImage: CodeImage) {
       td(row.registrationNumber),
       td(row.name, { alignment: 'left' }),
       ...(columns.length
-        ? columns.map((column) => td(row.grades[column.courseId] ?? ''))
+        ? columns.map((column) => td(gradeCell(row, column.courseId)))
         : [td('')]),
       ...totalsCells(row.current).map((cell) => td(cell)),
       ...totalsCells(row.previous).map((cell) => td(cell)),
@@ -199,6 +241,76 @@ function degreeTable(sheet: ISheet) {
   };
 }
 
+/**
+ * A CORRECTED RESULT (2026-12-09): one row per corrected score, the old and
+ * the new side by side — score, grade, the semester's GPA, the CGPA, and the
+ * CGPA today when the student has sat semesters since — then the reason.
+ */
+function correctionTable(sheet: ISheet) {
+  const rows = sheet.correctionRows ?? [];
+  const today = rows.some((row) => !!row.currentCgpa);
+  const groups = [
+    'SCORE',
+    'GRADE',
+    'GPA',
+    'CGPA',
+    ...(today ? ['CGPA TODAY'] : []),
+  ];
+  const low = { rowSpan: 2, margin: [0, 6, 0, 0] };
+  const first: Cell[] = [
+    th('SN', low),
+    th('REG. NO.', low),
+    th('NAMES OF STUDENTS', low),
+    th('COURSE', low),
+    th('UNITS', low),
+  ];
+  for (const group of groups) first.push(th(group, { colSpan: 2 }), '');
+  first.push(th('REASON', low));
+  const second: Cell[] = ['', '', '', '', ''];
+  for (let i = 0; i < groups.length; i += 1) second.push(th('WAS'), th('NOW'));
+  second.push('');
+
+  const body: Cell[][] = [first, second];
+  for (const row of rows) {
+    body.push([
+      td(row.sn),
+      td(row.registrationNumber),
+      td(row.name, { alignment: 'left' }),
+      td(row.code),
+      td(row.units ?? ''),
+      td(row.score.before ?? ''),
+      td(row.score.after ?? ''),
+      td(row.grade.before ?? ''),
+      td(row.grade.after ?? ''),
+      td(gpa(row.gpa.before)),
+      td(gpa(row.gpa.after)),
+      td(gpa(row.cgpa.before)),
+      td(gpa(row.cgpa.after)),
+      ...(today
+        ? [td(gpa(row.currentCgpa?.before)), td(gpa(row.currentCgpa?.after))]
+        : []),
+      td(row.reason, { alignment: 'left' }),
+    ]);
+  }
+  return {
+    table: {
+      headerRows: 2,
+      dontBreakRows: true,
+      widths: [
+        18,
+        62,
+        110,
+        44,
+        28,
+        ...Array.from({ length: groups.length * 2 }, () => 28),
+        '*',
+      ],
+      body,
+    },
+    layout: gridLayout,
+  };
+}
+
 /** Heavy black rules, as the paper prints them. */
 const gridLayout = {
   hLineWidth: () => 1,
@@ -211,10 +323,22 @@ const gridLayout = {
   paddingBottom: () => 2,
 };
 
-const signed = (signature: ISignature | null | undefined) =>
-  signature
-    ? { name: signature.name, date: formatDate(signature.at) }
-    : { name: DOTS, date: DOTS };
+/** "HOD: Dr. Ada Obi" over "DATE: 08/12/2026" — or the dotted lines, unsigned. */
+function signColumn(label: string, signature: ISignature | null | undefined) {
+  return {
+    width: '*',
+    stack: [
+      { text: [`${label}: `, { text: signature?.name ?? DOTS, bold: false }] },
+      {
+        text: [
+          `DATE: `,
+          { text: signature ? formatDate(signature.at) : DOTS, bold: false },
+        ],
+        margin: [0, 4, 0, 0],
+      },
+    ],
+  };
+}
 
 export function buildSheetPdf(
   input: SheetPdfInput,
@@ -224,9 +348,10 @@ export function buildSheetPdf(
   const header = sheet.header;
   const degree =
     sheet.degreeRows.length > 0 || header.title === 'DEGREE RESULT';
-  const hod = signed(input.signOff?.hod);
-  const dean = signed(input.signOff?.dean);
-  const dvc = input.signOff?.dvc ? signed(input.signOff.dvc) : null;
+  const corrected =
+    !degree &&
+    ((sheet.correctionRows?.length ?? 0) > 0 ||
+      header.title === 'CORRECTED RESULT');
   const code = pageCode(input.pageNumber);
   const generated = formatDate(input.generatedAt ?? new Date());
 
@@ -248,52 +373,51 @@ export function buildSheetPdf(
       ],
       style: 'meta',
     },
-    degree ? degreeTable(sheet) : semesterTable(sheet, codeImage),
+    degree
+      ? degreeTable(sheet)
+      : corrected
+        ? correctionTable(sheet)
+        : semesterTable(sheet, codeImage),
   ];
 
+  if (!degree && hasMissingMarks(sheet.rows))
+    content.push({ text: MISSING_MARK_NOTE, style: 'reason' });
   if (sheet.reason)
     content.push({ text: `REASON: ${sheet.reason}`, style: 'reason' });
 
+  const sign = input.signOff;
   content.push({
     columns: [
-      {
-        text: [
-          `HOD: `,
-          { text: hod.name, bold: false },
-          `   DATE: `,
-          { text: hod.date, bold: false },
-        ],
-        width: '*',
-      },
-      {
-        text: [
-          `DEAN, ${header.facultyCode}: `,
-          { text: dean.name, bold: false },
-          `   DATE: `,
-          { text: dean.date, bold: false },
-        ],
-        width: 'auto',
-      },
+      signColumn('COURSE ADVISOR', sign?.ca),
+      signColumn('HOD', sign?.hod),
+      signColumn(`DEAN, ${header.facultyCode}`, sign?.dean),
+      signColumn('DVC', sign?.dvc),
     ],
+    columnGap: 16,
     style: 'signs',
   });
-  if (dvc) {
+  if (input.official) {
     content.push({
-      text: [
-        `APPROVED BY THE DVC: `,
-        { text: dvc.name, bold: false },
-        `   DATE: `,
-        { text: dvc.date, bold: false },
-      ],
-      style: 'signs',
-      margin: [0, 10, 0, 0],
+      text: 'Approved by the DVC — this sheet is the official record of these results.',
+      style: 'official',
     });
   }
 
   return {
-    pageSize: 'A4',
+    pageSize: degree || corrected ? 'A4' : sheetPageSize(sheet.columns.length),
     pageOrientation: 'landscape',
-    pageMargins: [24, 34, 24, 30],
+    pageMargins: [MARGIN, 34, MARGIN, 30],
+    ...(input.official
+      ? {
+          watermark: {
+            text: 'APPROVED',
+            color: '#2793FF',
+            opacity: 0.1,
+            bold: false,
+            angle: -24,
+          },
+        }
+      : {}),
     info: {
       title: `${header.department} ${header.title} ${header.year} ${header.semester} ${header.session}`,
     },
@@ -342,6 +466,7 @@ export function buildSheetPdf(
       td: { fontSize: 8, alignment: 'center' },
       reason: { fontSize: 9, margin: [60, 14, 0, 0] },
       signs: { fontSize: 9, bold: true, margin: [0, 26, 0, 0] },
+      official: { fontSize: 8, color: '#2793FF', margin: [0, 10, 0, 0] },
     },
     content,
   };

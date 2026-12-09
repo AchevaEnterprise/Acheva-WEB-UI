@@ -10,13 +10,11 @@ import {
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatDialog } from '@angular/material/dialog';
-import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { filter, finalize } from 'rxjs';
+import { filter } from 'rxjs';
 import { ImageFallbackDirective } from '../../@core/directives/image-fallback.directive';
 import { RoleAccessDirective } from '../../@core/directives/role-access.directive';
 import { FacultyInitialPipe } from '../../@core/pipes/faculty-initial.pipe';
-import { ToastService } from '../../@core/utility/toast.service';
 import { UtilityService } from '../../@core/utility/utility.service';
 import { RoleEnum } from '../../@features/auth/model/auth.model';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
@@ -28,6 +26,7 @@ import { AppState } from '../../@core/store/app.state';
 import { loadNotification } from '../../@core/store/notification/notification.action';
 import { notificationSelector } from '../../@core/store/notification/notification.selector';
 import { ViewportService } from '../../@core/utility/viewport.service';
+import { displayName } from '../../@core/utility/official-name';
 import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
 
 @Component({
@@ -37,7 +36,6 @@ import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
     SvgComponent,
     ImageFallbackDirective,
     MatBadgeModule,
-    MatMenuModule,
     RoleAccessDirective,
     FacultyInitialPipe,
   ],
@@ -47,7 +45,6 @@ import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
 export class ToolBarComponent implements OnInit {
   private readonly authService = inject(AuthenticationService);
   private readonly utilityService = inject(UtilityService);
-  private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -66,6 +63,27 @@ export class ToolBarComponent implements OnInit {
       .toUpperCase();
   });
 
+  /**
+   * "Prof. Chinedu Okafor" — titles, first name, surname (2026-12-08). An
+   * office account not named yet falls back to its email.
+   */
+  readonly headerName = computed(() => {
+    const account = this.activeAccount();
+    return (
+      displayName({
+        titles: account?.titles ?? [],
+        firstname: account?.firstname ?? null,
+        lastname: account?.lastname ?? null,
+      }) ||
+      account?.email ||
+      ''
+    );
+  });
+
+  openProfile(): void {
+    void this.router.navigate(['/profile']);
+  }
+
   /** On a page beneath another (a breadcrumb trail), the way back to it. */
   readonly backLink = computed(() => {
     const trail = this.breadcrumbs();
@@ -80,36 +98,6 @@ export class ToolBarComponent implements OnInit {
   readonly canGoBack = computed(
     () => this.backLink() !== null || this.nested()
   );
-  activeRole = computed(() => this.activeAccount()?.role);
-
-  roles = computed(() => {
-    const account = this.activeAccount();
-    const currentRole = account?.role;
-    const otherRoles = account?.otherRoles ?? [];
-
-    return [
-      {
-        label: 'Dean',
-        role: RoleEnum.DEAN,
-        disabled:
-          currentRole !== RoleEnum.DEAN && !otherRoles.includes(RoleEnum.DEAN),
-      },
-      {
-        label: 'HOD',
-        role: RoleEnum.HOD,
-        disabled:
-          currentRole !== RoleEnum.HOD && !otherRoles.includes(RoleEnum.HOD),
-      },
-      {
-        label: 'Lecturer',
-        role: RoleEnum.LECTURER,
-        disabled:
-          currentRole !== RoleEnum.LECTURER &&
-          !otherRoles.includes(RoleEnum.LECTURER),
-      },
-    ];
-  });
-
   RoleEnum = RoleEnum;
 
   pageTitle = signal<string>('');
@@ -148,49 +136,6 @@ export class ToolBarComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadNotifications();
-  }
-
-  beforeOpen(trigger: MatMenuTrigger) {
-    const account = this.activeAccount();
-    const currentRole = account?.role;
-    const otherRoles = account?.otherRoles ?? [];
-
-    const allowed =
-      currentRole === RoleEnum.DEAN ||
-      currentRole === RoleEnum.HOD ||
-      otherRoles.some((r) => r === RoleEnum.HOD || r === RoleEnum.DEAN);
-
-    if (!allowed) return;
-
-    trigger.openMenu();
-  }
-
-  switchAccount(role: RoleEnum) {
-    if (this.activeRole() === role) {
-      this.toast.showNotification(
-        'error',
-        'Active role',
-        `You are already operating as a ${role}`
-      );
-
-      return;
-    }
-
-    this.utilityService.showLoader();
-    this.authService
-      .switchAccount(role)
-      .pipe(finalize(() => this.utilityService.hideLoader()))
-      .subscribe({
-        next: (response) => {
-          if (response.status) {
-            this.toast.showNotification(
-              'success',
-              'Account Switched Successfully',
-              `You are operating as a ${role}`
-            );
-          }
-        },
-      });
   }
 
   openNotification() {

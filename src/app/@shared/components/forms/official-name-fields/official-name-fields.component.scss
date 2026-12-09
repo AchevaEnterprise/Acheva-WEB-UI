@@ -1,0 +1,52 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.name-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// Three across on a wide form, stacked on a phone.
+
+.name-fields__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 16px;
+
+  @media (width >= 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.name-fields__optional {
+  color: #6b7280;
+}
+
+// The name as documents will print it — brand tint, never bold.
+
+.name-fields__signature {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #eef6ff;
+  color: #374151;
+}
+
+.name-fields__name {
+  display: block;
+  margin-top: 4px;
+  color: #1d6fc7;
+  font-weight: 500;
+}
+
+button[matChipRemove] {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}

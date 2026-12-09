@@ -17,15 +17,16 @@ import {
   StatusBadgeComponent,
   StatusBadgeTone,
 } from '../../../../@shared/components/status-badge/status-badge.component';
+import { MessagingService } from '../../../messaging/services/messaging.service';
 import { RoleEnum } from '../../../auth/model/auth.model';
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import {
+  IAdvisorOverview,
   IClassOverview,
-  IDepartmentOverview,
   ISheetSummary,
   SheetKind,
-  SheetStatus,
 } from '../../models/dvc-result.model';
+import { DvcResultsBadgeService } from '../../services/dvc-results-badge.service';
 import { DvcResultsService } from '../../services/dvc-results.service';
 import {
   formatDate,
@@ -36,41 +37,30 @@ import {
   whenLabel,
 } from '../../utils/sheet-format';
 
-type DeanTab = 'to-send' | 'with-dvc' | 'approved' | 'released' | 'returned';
-
-interface IDeanTab {
-  readonly key: DeanTab;
-  readonly label: string;
-  readonly statuses: readonly SheetStatus[];
-}
-
-const DEAN_TABS: readonly IDeanTab[] = [
-  {
-    key: 'to-send',
-    label: 'To send to the DVC',
-    statuses: ['PENDING_DEAN', 'RETURNED_TO_DEAN'],
-  },
-  { key: 'with-dvc', label: 'With the DVC', statuses: ['PENDING_DVC'] },
-  { key: 'approved', label: 'Approved — send out', statuses: ['APPROVED'] },
-  { key: 'released', label: 'Sent out', statuses: ['RELEASED'] },
-  { key: 'returned', label: 'Returned to HODs', statuses: ['RETURNED_TO_HOD'] },
-];
+/** The two sections of every office's list (the user, 2026-12-08). */
+type Section = 'in-progress' | 'approved';
 
 const messageOf = (err: unknown, fallback: string): string => {
   const message = (err as { error?: { message?: unknown } })?.error?.message;
   return typeof message === 'string' ? message : fallback;
 };
 
+/** What waits on the viewer first, then the newest. */
+const byUrgency = (a: ISheetSummary, b: ISheetSummary) =>
+  Number(b.waitingOnMe) - Number(a.waitingOnMe) ||
+  String(b.updatedAt).localeCompare(String(a.updatedAt));
+
 /**
- * DVC Results (the user, 2026-11-13). Published results go to the DVC as
+ * DVC Results (the user, 2026-12-08). Published results go to the DVC as
  * sheets — one class, one semester — along a chain of command: the
- * students' HOD prepares and sends to their Dean, the Dean sends on to the
- * DVC, and once the DVC approves, the Dean sends the sheet out to the HOD
- * and the Course Advisors as the official record.
+ * students' Course Advisor generates the sheet and sends it to the HOD, the
+ * HOD approves it to the Dean, the Dean to the DVC, and the DVC's approval
+ * makes it the official record, sent to all of them and to Exams & Records.
+ * Every decline goes one step back.
  *
- * One page, three offices: the HOD sees their department's classes and what
- * is ready; the Dean sees their boxes; a Course Advisor sees what was sent
- * to them.
+ * One page, three offices, two sections each — In progress and Approved.
+ * What waits on the viewer is marked and listed first; the menu badge
+ * counts it.
  */
 @Component({
   selector: 'app-dvc-results',
@@ -84,44 +74,58 @@ export class DvcResultsComponent implements OnInit {
   private readonly auth = inject(AuthenticationService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly badge = inject(DvcResultsBadgeService);
+  private readonly messaging = inject(MessagingService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly role = computed(() => this.auth.activeAccount()?.role);
+  readonly isAdvisor = computed(() => this.role() === RoleEnum.COURSE_ADVISOR);
   readonly isHod = computed(() => this.role() === RoleEnum.HOD);
   readonly isDean = computed(() => this.role() === RoleEnum.DEAN);
 
-  // The HOD's classes.
-  readonly overview = signal<IDepartmentOverview | null>(null);
+  // The Course Advisor's classes.
+  readonly overview = signal<IAdvisorOverview | null>(null);
   readonly session = signal('');
   readonly semester = signal('1ST SEMESTER');
   readonly openWaiting = signal<string | null>(null);
 
-  // Everyone's list.
+  // Everyone's sheets.
   readonly sheets = signal<ISheetSummary[] | null>(null);
-  readonly deanTab = signal<DeanTab>('to-send');
+  readonly section = signal<Section>('in-progress');
   readonly selected = signal<Set<string>>(new Set());
   readonly busy = signal(false);
 
-  readonly deanTabs = DEAN_TABS;
-  readonly returnedToMe = computed(() =>
-    (this.sheets() ?? []).filter((sheet) => sheet.status === 'RETURNED_TO_HOD')
+  readonly inProgress = computed(() =>
+    (this.sheets() ?? []).filter((sheet) => !sheet.official).sort(byUrgency)
   );
-  readonly deanRows = computed(() => {
-    const tab =
-      DEAN_TABS.find((each) => each.key === this.deanTab()) ?? DEAN_TABS[0];
-    return (this.sheets() ?? []).filter((sheet) =>
-      tab.statuses.includes(sheet.status)
-    );
-  });
+  readonly approved = computed(() =>
+    (this.sheets() ?? []).filter((sheet) => sheet.official).sort(byUrgency)
+  );
+  readonly rows = computed(() =>
+    this.section() === 'approved' ? this.approved() : this.inProgress()
+  );
+  readonly waitingCount = computed(
+    () => this.inProgress().filter((sheet) => sheet.waitingOnMe).length
+  );
+  /** The HOD and the Dean approve in bulk; only what waits on them can be ticked. */
   readonly selectable = computed(
     () =>
-      this.isDean() &&
-      (this.deanTab() === 'to-send' || this.deanTab() === 'approved')
+      (this.isHod() || this.isDean()) &&
+      this.section() === 'in-progress' &&
+      this.waitingCount() > 0
+  );
+  readonly selectableRows = computed(() =>
+    this.rows().filter((sheet) => sheet.waitingOnMe)
   );
   readonly allSelected = computed(
     () =>
-      this.deanRows().length > 0 &&
-      this.deanRows().every((sheet) => this.selected().has(sheet._id))
+      this.selectableRows().length > 0 &&
+      this.selectableRows().every((sheet) => this.selected().has(sheet._id))
+  );
+  readonly approveLabel = computed(() =>
+    this.isDean()
+      ? 'Approve and send to the DVC'
+      : 'Approve and send to the Dean'
   );
 
   readonly kindLabel = kindLabel;
@@ -131,25 +135,28 @@ export class DvcResultsComponent implements OnInit {
   readonly pageCode = pageCode;
   readonly titleCase = titleCase;
 
+  constructor() {
+    // A sheet reaching this desk while the page is open shows at once.
+    this.messaging.dvcChanged$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.loadSheets());
+  }
+
   ngOnInit(): void {
-    if (this.isHod()) this.loadOverview();
+    if (this.isAdvisor()) this.loadOverview();
     this.loadSheets();
   }
 
-  count(tab: IDeanTab): number {
-    return (this.sheets() ?? []).filter((sheet) =>
-      tab.statuses.includes(sheet.status)
-    ).length;
+  /** Brand blue for what waits on the viewer; neutral for the rest — never green. */
+  tone(
+    sheet: Pick<ISheetSummary, 'waitingOnMe' | 'official'>
+  ): StatusBadgeTone {
+    return sheet.waitingOnMe || sheet.official ? 'brand' : 'neutral';
   }
 
-  /** Brand blue for what waits on the viewer; neutral for the rest — never green. */
-  tone(status: SheetStatus): StatusBadgeTone {
-    const mine: SheetStatus[] = this.isDean()
-      ? ['PENDING_DEAN', 'RETURNED_TO_DEAN', 'APPROVED']
-      : this.isHod()
-        ? ['RETURNED_TO_HOD']
-        : [];
-    return mine.includes(status) || status === 'RELEASED' ? 'brand' : 'neutral';
+  setSection(section: Section): void {
+    this.section.set(section);
+    this.selected.set(new Set());
   }
 
   setSession(session: string): void {
@@ -166,7 +173,8 @@ export class DvcResultsComponent implements OnInit {
     this.openWaiting.update((open) => (open === level ? null : level));
   }
 
-  prepare(item: IClassOverview, kind: SheetKind): void {
+  /** "Generate": the sheet, and its warning, on the prepare page. */
+  generate(item: IClassOverview, kind: SheetKind): void {
     void this.router.navigate(['/dvc-results/prepare'], {
       queryParams: {
         session: this.session(),
@@ -179,11 +187,6 @@ export class DvcResultsComponent implements OnInit {
 
   open(id: string): void {
     void this.router.navigate(['/dvc-results', id]);
-  }
-
-  setDeanTab(tab: DeanTab): void {
-    this.deanTab.set(tab);
-    this.selected.set(new Set());
   }
 
   toggle(id: string): void {
@@ -199,17 +202,18 @@ export class DvcResultsComponent implements OnInit {
     this.selected.set(
       this.allSelected()
         ? new Set()
-        : new Set(this.deanRows().map((sheet) => sheet._id))
+        : new Set(this.selectableRows().map((sheet) => sheet._id))
     );
   }
 
-  /** The Dean's bulk action for the tab: send to the DVC, or send out. */
-  actOnSelected(): void {
+  /** The HOD's approval goes to the Dean; the Dean's to the DVC, numbered IG 1…n. */
+  approveSelected(): void {
     const ids = [...this.selected()];
     if (!ids.length) return;
-    const sending = this.deanTab() === 'to-send';
+    const dean = this.isDean();
     this.busy.set(true);
-    (sending ? this.api.sendToDvc(ids) : this.api.release(ids))
+    this.api
+      .approve(ids)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (moved) => {
@@ -217,21 +221,22 @@ export class DvcResultsComponent implements OnInit {
           this.selected.set(new Set());
           this.toast.showNotification(
             'success',
-            sending ? 'Sent to the DVC' : 'Sent out',
-            sending
+            dean ? 'Sent to the DVC' : 'Sent to the Dean',
+            dean
               ? moved.length === 1
                 ? '1 sheet is with the DVC, numbered IG 1.'
                 : `${moved.length} sheets are with the DVC, numbered IG 1–${moved.length}.`
-              : `${moved.length} ${moved.length === 1 ? 'sheet was' : 'sheets were'} sent to the HODs and the Course Advisors.`
+              : `${moved.length} ${moved.length === 1 ? 'sheet is' : 'sheets are'} with the Dean.`
           );
           this.loadSheets();
+          this.badge.refresh();
         },
         error: (err) => {
           this.busy.set(false);
           this.toast.showNotification(
             'error',
-            'Not sent',
-            messageOf(err, 'The sheets could not be sent.')
+            'Not approved',
+            messageOf(err, 'The sheets could not be approved.')
           );
           this.loadSheets();
         },
@@ -265,7 +270,10 @@ export class DvcResultsComponent implements OnInit {
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (list) => this.sheets.set(list.sheets),
+        next: (list) => {
+          this.sheets.set(list.sheets);
+          this.badge.count.set(list.waiting);
+        },
         error: () => this.sheets.set([]),
       });
   }

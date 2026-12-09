@@ -37,6 +37,12 @@ export interface ILocalResultEntry {
   grade: string | null;
   status: string | null;
 
+  /**
+   * Parts marked missing (a lost script or score), counted as 0. Undefined on
+   * a copy saved before 2026-12-09 — the server then keeps what it has.
+   */
+  missingMarks?: string[];
+
   syncStatus: SyncStatus;
   syncError?: string | null;
 
@@ -56,4 +62,5 @@ export interface IServerResultEntry {
   total: number;
   grade: string;
   status: string;
+  missingMarks?: string[];
 }

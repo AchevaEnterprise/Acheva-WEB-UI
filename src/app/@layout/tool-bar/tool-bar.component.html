@@ -83,14 +83,14 @@
         ></app-svg>
       </button>
 
-      <!-- FOR HOD AND DEAN AVATAR -->
+      <!-- FOR HOD AND DEAN AVATAR: one click opens My profile, no menu
+           (the user, 2026-12-08). Linked accounts switch on the profile page. -->
       <div *appRoleAccess="[RoleEnum.HOD, RoleEnum.DEAN]">
-        <div
-          class="flex items-center gap-3 cursor-pointer"
-          #menuTrigger="matMenuTrigger"
-          [matMenuTriggerFor]="roleMenu"
-          (click)="beforeOpen(menuTrigger)"
-          (keydown)="beforeOpen(menuTrigger)"
+        <button
+          type="button"
+          class="profile-link flex items-center gap-3 cursor-pointer text-left"
+          aria-label="My profile"
+          (click)="openProfile()"
         >
           <img
             src=""
@@ -100,53 +100,16 @@
           />
 
           <div>
-            <p class="font-medium">
-              {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
-            </p>
+            <p class="font-medium">{{ headerName() }}</p>
             <p class="text-neutral-500 text-sm">
-              @switch (activeAccount()?.role) {
-                @case (RoleEnum.DEAN) {
-                  Dean
-                }
-                @case (RoleEnum.HOD) {
-                  HOD
-                }
-                <!-- @case (RoleEnum.LECTURER) {
-                  Lecturer
-                } -->
-              }
-
               @if (activeAccount()?.role === RoleEnum.DEAN) {
-                ({{ activeAccount()?.faculty?.name | facultyInitial }})
+                Dean ({{ activeAccount()?.faculty?.name | facultyInitial }})
               } @else {
-                ({{ activeAccount()?.department?.name }})
+                HOD ({{ activeAccount()?.department?.name }})
               }
             </p>
           </div>
-        </div>
-        <mat-menu #roleMenu="matMenu">
-          <div
-            *appRoleAccess="[RoleEnum.DEAN, RoleEnum.HOD, RoleEnum.LECTURER]"
-          >
-            @for (role of roles(); track role) {
-              @if (role.role !== RoleEnum.LECTURER) {
-                <button
-                  mat-menu-item
-                  [disabled]="role.disabled"
-                  (click)="switchAccount(role.role)"
-                >
-                  <span>
-                    {{ role.label }}
-                  </span>
-
-                  @if (activeRole() === role.role) {
-                    <span class="checkmark">✓</span>
-                  }
-                </button>
-              }
-            }
-          </div>
-        </mat-menu>
+        </button>
       </div>
 
       <!-- FOR LECTURER, CC AND CA AVATAR -->
@@ -157,7 +120,12 @@
           RoleEnum.COURSE_ADVISOR,
         ]"
       >
-        <div class="flex items-center gap-3 cursor-pointer">
+        <button
+          type="button"
+          class="profile-link flex items-center gap-3 cursor-pointer text-left"
+          aria-label="My profile"
+          (click)="openProfile()"
+        >
           <img
             src=""
             [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
@@ -167,7 +135,7 @@
 
           <div>
             <p class="font-medium">
-              {{ activeAccount()?.firstname }} {{ activeAccount()?.lastname }}
+              {{ headerName() }}
               @if (
                 activeAccount()?.role === RoleEnum.COURSE_ADVISOR &&
                 activeAccount()?.assignedLevel &&
@@ -197,7 +165,7 @@
               ({{ activeAccount()?.department?.name }})
             </p>
           </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>

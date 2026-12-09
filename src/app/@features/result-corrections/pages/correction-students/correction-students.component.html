@@ -1,0 +1,202 @@
+<div id="container">
+  <div class="rc-head">
+    <div class="rc-head__text">
+      <h3 class="page-title acva-heading-5 fw-500">Choose the student</h3>
+      <p class="acva-para-1 text-neutral-500">
+        Find the student whose score you are correcting and open it. These are
+        the scores as published.
+      </p>
+    </div>
+  </div>
+
+  <ol class="rc-steps acva-caption" aria-label="Steps">
+    <li>1 · Result</li>
+    <li class="rc-steps__on" aria-current="step">2 · Student</li>
+    <li>3 · Correction</li>
+  </ol>
+
+  @if (failure()) {
+    <app-empty-state [description]="failure()!" />
+    <a class="rc-back tap acva-para-1" routerLink="/result-corrections/start"
+      >Back to your published results</a
+    >
+  } @else if (!data()) {
+    <app-skeleton-table [cols]="7" [rows]="6" />
+  } @else {
+    <section class="rc-card rc-result" aria-label="The result">
+      <div>
+        <h4 class="acva-para-2 fw-500">
+          {{ data()!.result.courseCode }} ·
+          {{ titleCase(data()!.result.courseTitle) }}
+        </h4>
+        <dl class="rc-result__facts acva-para-1">
+          <div>
+            <dt class="acva-caption">Session</dt>
+            <dd>{{ data()!.result.session }}</dd>
+          </div>
+          <div>
+            <dt class="acva-caption">Semester</dt>
+            <dd>{{ semesterLabel(data()!.result.semester) }}</dd>
+          </div>
+          @if (data()!.result.level) {
+            <div>
+              <dt class="acva-caption">Level</dt>
+              <dd>{{ data()!.result.level }}</dd>
+            </div>
+          }
+          <div>
+            <dt class="acva-caption">Students</dt>
+            <dd>{{ data()!.students.length }}</dd>
+          </div>
+        </dl>
+      </div>
+      <a class="rc-btn rc-btn--quiet tap" routerLink="/result-corrections/start"
+        >Choose another result</a
+      >
+    </section>
+
+    <label class="rc-search">
+      <img src="icons/general/search-icon.svg" alt="" aria-hidden="true" />
+      <input
+        type="search"
+        placeholder="Search by name or registration number"
+        aria-label="Search this result's students"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+
+    @if (students().length === 0) {
+      <app-empty-state
+        [description]="
+          search()
+            ? 'No student on this result matches your search.'
+            : 'This result has no scores.'
+        "
+      />
+    } @else {
+      <div class="rc-table-wrap">
+        <table class="m-cards rc-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              @if (!practicalOnly()) {
+                <th>Test</th>
+              }
+              <th>Lab</th>
+              @if (!practicalOnly()) {
+                <th>Exam</th>
+              }
+              <th>Total</th>
+              <th>Grade</th>
+              <th><span class="rc-vh">Action</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (student of students(); track student.entryId) {
+              <tr
+                class="rc-row"
+                [class.rc-row--off]="
+                  !!student.blocked && !student.openCorrection
+                "
+                [attr.tabindex]="
+                  student.blocked && !student.openCorrection ? null : 0
+                "
+                (click)="choose(student)"
+                (keydown.enter)="choose(student)"
+              >
+                <td class="m-title">
+                  <span class="fw-500">{{ titleCase(student.fullName) }}</span>
+                  <span class="rc-tags">
+                    @if (student.missingMarks.length) {
+                      <button
+                        type="button"
+                        class="score-tag score-tag--missing"
+                        [title]="
+                          missingMarksLabel(student.missingMarks) +
+                          ' — open for details'
+                        "
+                        (click)="openNotes(student, $event)"
+                      >
+                        Missing
+                      </button>
+                    }
+                    @if (student.moderated) {
+                      <button
+                        type="button"
+                        class="score-tag"
+                        title="This score was moderated — open for details"
+                        (click)="openNotes(student, $event)"
+                      >
+                        Moderated
+                      </button>
+                    }
+                    @if (student.corrected) {
+                      <button
+                        type="button"
+                        class="score-tag score-tag--corrected"
+                        title="This score was corrected after it was published — open for details"
+                        (click)="openNotes(student, $event)"
+                      >
+                        Corrected
+                      </button>
+                    }
+                  </span>
+                  <span class="rc-sub">{{ student.registrationNumber }}</span>
+                </td>
+                @if (!practicalOnly()) {
+                  <td class="rc-score mat-column-test" data-label="Test">
+                    {{ student.test }}
+                  </td>
+                }
+                <td class="rc-score mat-column-lab" data-label="Lab">
+                  {{ student.lab }}
+                </td>
+                @if (!practicalOnly()) {
+                  <td class="rc-score mat-column-exam" data-label="Exam">
+                    {{ student.exam }}
+                  </td>
+                }
+                <td class="rc-score mat-column-total" data-label="Total">
+                  {{ student.total }}
+                </td>
+                <td class="mat-column-grade" data-label="Grade">
+                  {{ student.grade ?? '—' }}
+                </td>
+                <td class="rc-action">
+                  @if (student.openCorrection) {
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--outline"
+                      (click)="$event.stopPropagation(); choose(student)"
+                    >
+                      Open correction
+                    </button>
+                    <span class="rc-sub">{{
+                      statusLabel(student.openCorrection.status)
+                    }}</span>
+                  } @else if (student.blocked) {
+                    <span class="rc-blocked acva-caption">{{
+                      student.blocked
+                    }}</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="rc-btn"
+                      [attr.aria-label]="
+                        'Correct ' + titleCase(student.fullName) + '\'s score'
+                      "
+                      (click)="$event.stopPropagation(); choose(student)"
+                    >
+                      Correct
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

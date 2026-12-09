@@ -1,0 +1,218 @@
+<div id="container">
+  <div class="rc-head">
+    <div class="rc-head__text">
+      <h3 class="page-title acva-heading-5 fw-500">Result Correction</h3>
+      <p class="acva-para-1 text-neutral-500">
+        Correct a score on a published result — a missing script that turns up,
+        or a mistake. It goes up the same chain a result does, and the student's
+        Course Advisor publishes it.
+      </p>
+    </div>
+    <a class="rc-btn tap" routerLink="/result-corrections/start">
+      Start a correction
+    </a>
+  </div>
+
+  <div class="rc-tabs" role="tablist" aria-label="Corrections">
+    <button
+      type="button"
+      role="tab"
+      class="rc-tab"
+      [class.rc-tab--on]="box() === 'action'"
+      [attr.aria-selected]="box() === 'action'"
+      (click)="setBox('action')"
+    >
+      On your desk
+      @if (waiting() > 0) {
+        <span
+          class="rc-tab__waiting"
+          [attr.aria-label]="waiting() + ' waiting on you'"
+          >{{ waiting()
+          }}<span class="rc-tab__waiting-word"> waiting</span></span
+        >
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="rc-tab"
+      [class.rc-tab--on]="box() === 'progress'"
+      [attr.aria-selected]="box() === 'progress'"
+      (click)="setBox('progress')"
+    >
+      In progress
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="rc-tab"
+      [class.rc-tab--on]="box() === 'done'"
+      [attr.aria-selected]="box() === 'done'"
+      (click)="setBox('done')"
+    >
+      Finished
+    </button>
+  </div>
+
+  <label class="rc-search">
+    <img src="icons/general/search-icon.svg" alt="" aria-hidden="true" />
+    <input
+      type="search"
+      placeholder="Search by student, registration number or course"
+      aria-label="Search corrections"
+      [value]="search()"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </label>
+
+  @if (selected().size) {
+    <div class="rc-bulk m-action-bar m-action-bar--on">
+      <span class="acva-para-1">{{ selected().size }} selected</span>
+      <div class="rc-bulk__actions">
+        @if (toApprove().length) {
+          <button
+            type="button"
+            class="rc-btn"
+            [disabled]="busy() !== null"
+            (click)="approveSelected()"
+          >
+            {{
+              busy() === 'approve'
+                ? 'Approving…'
+                : 'Approve (' + toApprove().length + ')'
+            }}
+          </button>
+        }
+        @if (toPublish().length) {
+          <button
+            type="button"
+            class="rc-btn"
+            [disabled]="busy() !== null"
+            (click)="publishSelected()"
+          >
+            {{
+              busy() === 'publish'
+                ? 'Publishing…'
+                : 'Publish (' + toPublish().length + ')'
+            }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (rows() === null) {
+    <app-skeleton-table [cols]="6" [rows]="4" />
+  } @else if (rows()!.length === 0) {
+    <app-empty-state
+      [description]="
+        search()
+          ? 'No correction matches your search.'
+          : box() === 'action'
+            ? 'No correction is waiting on you.'
+            : box() === 'progress'
+              ? 'None of your corrections is on another desk right now.'
+              : 'No correction you took part in has been published or withdrawn yet.'
+      "
+    />
+  } @else {
+    <div class="rc-table-wrap">
+      <table class="m-cards rc-table">
+        <thead>
+          <tr>
+            @if (selectable().length) {
+              <th class="rc-check">
+                <input
+                  type="checkbox"
+                  aria-label="Select every correction you can approve or publish"
+                  [checked]="allSelected()"
+                  (change)="toggleAll()"
+                />
+              </th>
+            }
+            <th>Student</th>
+            <th>Course</th>
+            <th>Change</th>
+            <th>Kind</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row._id) {
+            <tr
+              class="rc-row"
+              tabindex="0"
+              [class.rc-row--mine]="row.mine"
+              (click)="open(row)"
+              (keydown.enter)="open(row)"
+            >
+              @if (selectable().length) {
+                <td class="rc-check" (click)="$event.stopPropagation()">
+                  @if (isSelectable(row)) {
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="
+                        'Select ' + row.student.name + ', ' + row.courseCode
+                      "
+                      [checked]="selected().has(row._id)"
+                      (change)="toggle(row._id)"
+                    />
+                  }
+                </td>
+              }
+              <td class="m-title">
+                <span class="fw-500">{{ row.student.name }}</span>
+                @if (row.mine) {
+                  <span class="rc-pill">{{
+                    row.returned ? 'Returned to you' : 'Waiting on you'
+                  }}</span>
+                }
+                <span class="rc-sub">{{ row.student.registrationNumber }}</span>
+              </td>
+              <td data-label="Course">
+                {{ row.courseCode }}
+                <span class="rc-sub"
+                  >{{ row.session }} · {{ semesterLabel(row.semester) }}</span
+                >
+              </td>
+              <td data-label="Change">
+                <span class="rc-change">
+                  <span class="rc-change__was"
+                    >{{ row.before.total }} {{ row.before.grade }}</span
+                  >
+                  <span aria-hidden="true">→</span>
+                  <span class="rc-vh">changed to</span>
+                  <span class="rc-change__now"
+                    >{{ row.after.total }} {{ row.after.grade }}</span
+                  >
+                </span>
+              </td>
+              <td data-label="Kind">{{ kindLabels[row.kind] }}</td>
+              <td class="mat-column-status" data-label="Status">
+                <app-status-badge
+                  [status]="statusLabel(row.status, row.returned)"
+                  [tone]="tone(row)"
+                />
+                @if (row.holder && !row.mine) {
+                  <span class="rc-sub">{{ row.holder }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hasMore()) {
+      <div class="rc-more">
+        <button
+          type="button"
+          class="rc-btn rc-btn--outline"
+          [disabled]="loadingMore()"
+          (click)="more()"
+        >
+          {{ loadingMore() ? 'Loading…' : 'Show more' }}
+        </button>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,392 @@
+// Result Correction's shared look (2026-12-09). Brand blue and its tints
+// only, nothing heavier than 500, an 8 px grid — as the DVC Results pages.
+
+.rc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h3,
+  p {
+    margin: 0 0 8px;
+  }
+
+  &__text {
+    max-width: 720px;
+  }
+}
+
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #2793ff;
+  border-radius: 8px;
+  background: #2793ff;
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    background: #1f84ea;
+  }
+
+  &--outline {
+    background: #fff;
+    color: #2793ff;
+
+    &:hover:not(:disabled) {
+      background: #eaf4ff;
+    }
+  }
+
+  &--quiet {
+    border-color: #e5e7eb;
+    background: #fff;
+    color: #374151;
+
+    &:hover:not(:disabled) {
+      background: #f9fafb;
+    }
+  }
+}
+
+.rc-card {
+  padding: 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+
+.rc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 16px;
+  padding: 0 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+
+  &:focus-within {
+    border-color: #2793ff;
+    outline: 2px solid rgb(39 147 255 / 25%);
+  }
+
+  img {
+    width: 16px;
+    height: 16px;
+    opacity: 0.6;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+  }
+}
+
+.rc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.rc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &__count {
+    min-width: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+
+  &__waiting {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgb(119 187 255 / 24%);
+    color: #2793ff;
+    font-size: 0.75rem;
+  }
+
+  &--on {
+    border-color: #2793ff;
+    background: #2793ff;
+    color: #fff;
+
+    .rc-tab__count,
+    .rc-tab__waiting {
+      background: rgb(255 255 255 / 22%);
+      color: #fff;
+    }
+  }
+}
+
+.rc-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 16px;
+    background: #f3f4f6;
+    color: #6b7280;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 16px;
+    border-top: 1px solid #f3f4f6;
+    vertical-align: middle;
+  }
+
+  tbody tr.rc-row {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #2793ff;
+      outline-offset: -2px;
+    }
+  }
+
+  tbody tr.rc-row--off {
+    cursor: default;
+
+    td {
+      color: #6b7280;
+    }
+  }
+
+  tbody tr.rc-row--mine td {
+    background: rgb(119 187 255 / 10%);
+  }
+
+  tbody tr.rc-row--mine td:first-child {
+    box-shadow: inset 3px 0 0 #2793ff;
+  }
+
+  // After the row variants: a hovered row's tint wins over them anyway.
+
+  tbody tr.rc-row:hover td {
+    background: rgb(119 187 255 / 8%);
+  }
+}
+
+.rc-check {
+  width: 40px;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: #2793ff;
+  }
+}
+
+.rc-sub {
+  display: block;
+  margin-top: 4px;
+  color: #6b7280;
+}
+
+.rc-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #2793ff;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+// "38 F → 54 C"
+
+.rc-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  &__was {
+    color: #6b7280;
+    text-decoration: line-through;
+    text-decoration-color: rgb(107 114 128 / 50%);
+  }
+
+  &__now {
+    color: #1f6fc4;
+    font-weight: 500;
+  }
+}
+
+.rc-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgb(119 187 255 / 16%);
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.rc-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.rc-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+// Read aloud, never drawn.
+
+.rc-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// "1 · Result — 2 · Student — 3 · Correction"
+
+.rc-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  color: #6b7280;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  li + li::before {
+    content: '';
+    width: 16px;
+    height: 1px;
+    background: #d1d5db;
+  }
+
+  .rc-steps__on {
+    color: #2793ff;
+    font-weight: 500;
+  }
+}
+
+// On a phone (≤ 999 px) the tables are cards (`m-cards`, global): the cells
+// lose the desktop padding and rules, and the tabs share one row.
+@media (width <= 999px) {
+  .rc-table-wrap:has(> .m-cards) {
+    border: 0;
+    background: transparent;
+  }
+
+  .rc-table.m-cards {
+    tbody tr.rc-row td {
+      padding: 0;
+      border-top: 0;
+      background: transparent;
+    }
+
+    tbody tr.rc-row--mine {
+      border-color: #7bf;
+      background: rgb(119 187 255 / 10%);
+
+      td:first-child {
+        box-shadow: none;
+      }
+    }
+
+    tbody tr.rc-row:hover td {
+      background: transparent;
+    }
+  }
+
+  .rc-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rc-tab {
+    justify-content: center;
+    padding: 8px;
+    font-size: 0.875rem;
+  }
+
+  .rc-tab__waiting-word {
+    display: none;
+  }
+
+  .rc-head .rc-btn {
+    width: 100%;
+  }
+}
+
+.rc-phone-only {
+  display: none;
+
+  @media (width <= 999px) {
+    display: inline;
+  }
+}

@@ -14,7 +14,12 @@ export type ImportRowProblem =
   /** Backfill only — a student of this department, but another cohort. */
   | 'NOT_YOUR_STUDENT'
   /** Backfill only — nobody holds this number; enrol them first. */
-  | 'NOT_ON_YOUR_LIST';
+  | 'NOT_ON_YOUR_LIST'
+  /**
+   * Nobody holds this number and it breaks the school's rule (FUTO: 11
+   * digits) — a typo. `problemDetail` says what is wrong (2026-12-08).
+   */
+  | 'INVALID_REGISTRATION_NUMBER';
 
 export type ImportCategory = 'REGULAR' | 'REFERENCE' | 'UNREGISTERED';
 
@@ -43,6 +48,8 @@ export interface IImportRowVerdict {
   readonly belongsToDepartment: string | null;
   /** For DUPLICATE_IN_FILE — the other rows carrying this same number. */
   readonly duplicateOf: readonly number[];
+  /** For INVALID_REGISTRATION_NUMBER — the server's sentence, shown as is. */
+  readonly problemDetail?: string | null;
 }
 
 export interface IClassListMember {

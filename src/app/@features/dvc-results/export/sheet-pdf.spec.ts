@@ -1,5 +1,5 @@
 import { ISheet } from '../models/dvc-result.model';
-import { buildSheetPdf, courseWidth, sheetFileName } from './sheet-pdf';
+import { buildSheetPdf, courseWidth, sheetFileName, sheetPageSize } from './sheet-pdf';
 
 const header = {
   institution: 'FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI',
@@ -90,18 +90,44 @@ describe('buildSheetPdf', () => {
     expect(cells.slice(0, 12)).toEqual(['1', '20161131315', 'IFEANYI U. C.', 'D', 'F', '8', '5', '1.60', '', '', '', '8']);
   });
 
-  it('leaves the dotted line where nobody has signed, and adds the DVC once they have', () => {
+  it('prints four sign lines — Course Advisor, HOD, Dean, DVC — dotted until each signs', () => {
     const unsigned = texts(buildSheetPdf({ sheet }, codeImage).content);
-    expect(unsigned.some((text) => text.startsWith('…'))).toBeTrue();
-    expect(unsigned).not.toContain('APPROVED BY THE DVC: ');
-    const approved = texts(
+    for (const label of ['COURSE ADVISOR: ', 'HOD: ', 'DEAN, SOPS: ', 'DVC: ']) expect(unsigned).toContain(label);
+    expect(unsigned.filter((text) => text.startsWith('…')).length).toBe(8);
+    const signed = texts(
       buildSheetPdf(
-        { sheet, signOff: { hod: null, dean: null, dvc: { name: 'Prof. Ada Obi', at: '2026-11-14T09:00:00' } } },
+        {
+          sheet,
+          signOff: {
+            ca: { name: 'Dr. Ada Obi', at: '2026-12-08T09:00:00' },
+            hod: { name: 'HOD MTH', at: '2026-12-09T09:00:00' },
+            dean: null,
+            dvc: null,
+          },
+        },
         codeImage,
       ).content,
     );
-    expect(approved).toContain('APPROVED BY THE DVC: ');
-    expect(approved).toContain('Prof. Ada Obi');
+    expect(signed).toContain('Dr. Ada Obi');
+    expect(signed).toContain('08/12/2026');
+    expect(signed).toContain('09/12/2026');
+  });
+
+  it('watermarks an approved sheet APPROVED, in brand blue, with the DVC on the last line', () => {
+    expect(buildSheetPdf({ sheet }, codeImage)['watermark']).toBeUndefined();
+    const doc = buildSheetPdf(
+      {
+        sheet,
+        official: true,
+        signOff: { ca: null, hod: null, dean: null, dvc: { name: 'Prof. Ada Obi', at: '2026-12-10T09:00:00' } },
+      },
+      codeImage,
+    );
+    expect(doc['watermark']).toEqual(jasmine.objectContaining({ text: 'APPROVED', color: '#2793FF' }));
+    const all = texts(doc.content);
+    expect(all).toContain('Prof. Ada Obi');
+    expect(all).toContain('10/12/2026');
+    expect(all).toContain('Approved by the DVC — this sheet is the official record of these results.');
   });
 
   it('prints a Degree Result with each year\'s TGP and TNU and the class', () => {
@@ -142,6 +168,100 @@ describe('buildSheetPdf', () => {
     expect(courseWidth(9)).toBe(24);
     expect(courseWidth(30)).toBeLessThan(24);
     expect(courseWidth(80)).toBe(9);
+  });
+
+  // Found 2026-12-08: with every student on the sheet a class reached 18
+  // courses and REMARK ran off an A4 page — padding and rules were not counted.
+  it('fits the whole table on the page it is printed on, padding and rules counted', () => {
+    const pageWidth = { A4: 842, A3: 1191 };
+    for (const columns of [1, 9, 14, 18, 24, 30, 40]) {
+      const size = sheetPageSize(columns);
+      const widths = 18 + 62 + 112 + columns * courseWidth(columns) + 3 * (28 + 24 + 28) + 32;
+      const extras = 5 * (13 + columns) + 1;
+      expect(widths + extras).toBeLessThanOrEqual(pageWidth[size] - 48);
+    }
+  });
+
+  it('prints on A4 like the paper, and on A3 only when the courses would not fit', () => {
+    expect(sheetPageSize(9)).toBe('A4');
+    expect(sheetPageSize(18)).toBe('A4');
+    expect(sheetPageSize(19)).toBe('A3');
+    expect(courseWidth(18)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('marks a grade from a lost script with * and says what it means', () => {
+    const marked: ISheet = {
+      ...sheet,
+      rows: [{ ...sheet.rows[0], missingMarks: { c2: ['EXAM'] } }],
+    };
+    const all = texts(buildSheetPdf({ sheet: marked, pageNumber: 1 }, codeImage).content);
+    expect(all).toContain('F*');
+    expect(all).toContain('D');
+    expect(all.some((text) => text.startsWith('* A score recorded as missing'))).toBeTrue();
+    // Nothing missing, no note.
+    const plain = texts(buildSheetPdf({ sheet, pageNumber: 1 }, codeImage).content);
+    expect(plain.some((text) => text.startsWith('* A score recorded as missing'))).toBeFalse();
+  });
+
+  it('prints a Corrected Result: each corrected score old and new, GPA and CGPA, and why', () => {
+    const corrected: ISheet = {
+      header: { ...header, title: 'CORRECTED RESULT' },
+      columns: [],
+      rows: [],
+      degreeColumns: [],
+      degreeRows: [],
+      reason: null,
+      correctionRows: [
+        {
+          sn: 1,
+          correctionId: 'k1',
+          studentId: 's1',
+          registrationNumber: '20161131315',
+          name: 'IFEANYI U. C.',
+          courseId: 'c2',
+          code: 'CHM 102',
+          units: 3,
+          score: { before: 38, after: 54 },
+          grade: { before: 'F', after: 'C' },
+          reason: 'MISSING SCRIPT OR SCORE FOUND — THE EXAM SCRIPT WAS FOUND',
+          gpa: { before: 2.45, after: 3.05 },
+          cgpa: { before: 2.51, after: 2.8 },
+          currentCgpa: { before: 2.16, after: 2.36 },
+        },
+      ],
+    };
+    const doc = buildSheetPdf({ sheet: corrected, pageNumber: 4 }, codeImage);
+    const all = texts(doc.content);
+    for (const expected of [
+      'CORRECTED RESULT',
+      'CHM 102',
+      'WAS',
+      'NOW',
+      'CGPA TODAY',
+      '38',
+      '54',
+      'F',
+      'C',
+      '2.45',
+      '3.05',
+      '2.80',
+      '2.36',
+      'MISSING SCRIPT OR SCORE FOUND — THE EXAM SCRIPT WAS FOUND',
+    ]) {
+      expect(all).toContain(expected);
+    }
+    // No course codes on end, no semester blocks: a row per corrected score.
+    expect(codes.length).toBe(0);
+    expect(all).not.toContain('COURSES AND UNITS OFFERED');
+    expect(doc['pageSize']).toBe('A4');
+    const table = (doc.content as Array<{ table?: { body: unknown[][]; widths: unknown[] } }>).find((node) => node.table)!.table!;
+    for (const row of table.body) expect(row.length).toBe(table.widths.length);
+    // Without later semesters, there is no CGPA TODAY column.
+    const earlier = buildSheetPdf(
+      { sheet: { ...corrected, correctionRows: [{ ...corrected.correctionRows![0], currentCgpa: null }] }, pageNumber: 4 },
+      codeImage,
+    );
+    expect(texts(earlier.content)).not.toContain('CGPA TODAY');
   });
 
   it('names the file after the sheet', () => {

@@ -19,12 +19,14 @@
   border: 1px solid rgb(119 187 255 / 60%);
   border-radius: 8px;
   background: rgb(119 187 255 / 14%);
-  color: #12508f;
+  color: #1f2937;
 
   p {
     margin: 0;
   }
 }
+
+/* "These students do not have all their results yet" — read before sending. */
 
 .prep-link {
   padding: 0;
@@ -34,6 +36,36 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+.prep-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #2793ff;
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+
+  h4 {
+    margin: 0;
+    color: #2793ff;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .prep-link {
+    align-self: flex-start;
+  }
+}
+
+.prep-hint {
+  margin: 0 0 8px;
 }
 
 .prep-waiting {

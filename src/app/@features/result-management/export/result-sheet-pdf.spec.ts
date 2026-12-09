@@ -111,13 +111,31 @@ describe('result sheet PDF — FUTO Official Grade Report', () => {
     expect(rows[2][5].text).toBe('');
   });
 
-  it('prints no personal names — offices change hands, the office does not', () => {
+  it('names whoever held each office the day they approved (2026-12-08)', () => {
+    // The server resolves the holder at the approval's date, so the name a
+    // stamp carries never goes stale when the office changes hands.
     const text = textOf(buildResultSheetPdf(sheet()).content).join(' | ');
-    expect(text).not.toContain('PROF H O D');
-    expect(text).not.toContain('PROF D EAN');
-    expect(text).not.toContain('Dr Nnamdi Araka');
-    // The date of approval is still there — that is the part that matters.
+    expect(text).toContain('Prof H O D');
+    expect(text).toContain('Prof D Ean');
+    expect(text).toContain('Dr Nnamdi Araka');
     expect(text).toContain(formatSheetDate('2025-12-12T09:00:00.000Z'));
+  });
+
+  it('prints the office alone when no name was recorded', () => {
+    const nameless = sheet({
+      approvals: sheet().approvals.map((a) => ({ ...a, name: '' })),
+    });
+    const text = textOf(buildResultSheetPdf(nameless).content).join(' | ');
+    expect(text).toContain('HOD MTH');
+    expect(text).not.toContain('Prof H O D');
+  });
+
+  it('prints no name on a position nobody has approved yet', () => {
+    const noDean = sheet({
+      approvals: sheet().approvals.filter((a) => a.role !== 'DEAN'),
+    });
+    const text = textOf(buildResultSheetPdf(noDean).content).join(' | ');
+    expect(text).not.toContain('Prof D Ean');
   });
 
   it('names each office to its own unit, never generically', () => {
@@ -218,11 +236,15 @@ describe('result sheet PDF — FUTO Official Grade Report', () => {
       entries: [
         { ...base.entries[0], moderated: true },
         { ...base.entries[1], voided: true },
+        { ...base.entries[1], missingMarks: ['EXAM'] },
+        { ...base.entries[0], corrected: true },
       ],
     });
     const text = textOf(buildResultSheetPdf(withFlags).content).join(' | ');
     expect(text).toContain('Moderated');
+    expect(text).toContain('Corrected after publication');
     expect(text).toContain('Set aside — does not count toward GPA');
+    expect(text).toContain('Missing exam script');
   });
 });
 

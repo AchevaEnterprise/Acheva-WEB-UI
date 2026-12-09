@@ -57,6 +57,8 @@ import { IStudentGrade } from '../../../students/models/student.model';
 import { ResultSyncService } from '../../sync/result-sync.service';
 import { AnalyticsChartComponent } from '../../components/analytics-chart/analytics-chart.component';
 import { ReferenceTableResultUploadComponent } from '../../components/reference-table-result-upload/reference-table-result-upload.component';
+import { IMissingMarksSummary } from '../../../../@core/models/entry-notes.model';
+import { MissingMarksBannerComponent } from '../../../../@shared/components/missing-marks-banner/missing-marks-banner.component';
 import { RegularTableResultUploadComponent } from '../../components/regular-table-result-upload/regular-table-result-upload.component';
 import { UnregisteredTableResultUploadComponent } from '../../components/unregistered-table-result-upload/unregistered-table-result-upload.component';
 
@@ -82,6 +84,7 @@ import { UnregisteredTableResultUploadComponent } from '../../components/unregis
     RoleAccessDirective,
     BackButtonComponent,
     UnregisteredTableResultUploadComponent,
+    MissingMarksBannerComponent,
   ],
   templateUrl: './result-upload.component.html',
   styleUrl: './result-upload.component.scss',
@@ -171,6 +174,8 @@ export class ResultUploadComponent implements OnInit, CanComponentDeactivate {
 
   /** Pass/fail rate — calculated on the backend, set from the entries response. */
   percentagePass = signal<number>(0);
+  /** Students on the whole result with missing marks (2026-12-09). */
+  missingMarks = signal<IMissingMarksSummary | null>(null);
   percentageFail = signal<number>(0);
 
   loadingResult = signal<boolean>(false);
@@ -348,7 +353,12 @@ export class ResultUploadComponent implements OnInit, CanComponentDeactivate {
       percentageFail: number;
       entries: Partial<IStudentGrade>[];
       studentsWithoutEntries?: Partial<IStudentGrade>[];
+      missingMarks?: IMissingMarksSummary;
     };
+    this.missingMarks.set(
+      (resultEntries as { missingMarks?: IMissingMarksSummary }).missingMarks ??
+        null
+    );
 
     const analyticsData = [
       analytics['A'] || 0,

@@ -26,7 +26,11 @@
           class="text-center"
           [formGroup]="row"
         >
-          @if (row.get('test').disabled) {
+          @if (isMissing(row, 'test')) {
+            <span class="score-missing" title="Marked missing — counts as 0">
+              0<small>missing</small>
+            </span>
+          } @else if (row.get('test').disabled) {
             {{ row.getRawValue().test ?? '—' }}
           } @else {
             <input
@@ -53,7 +57,11 @@
       <ng-container matColumnDef="lab">
         <th mat-header-cell *matHeaderCellDef>LAB</th>
         <td mat-cell *matCellDef="let row; let i = index" [formGroup]="row">
-          @if (row.get('lab').disabled) {
+          @if (isMissing(row, 'lab')) {
+            <span class="score-missing" title="Marked missing — counts as 0">
+              0<small>missing</small>
+            </span>
+          } @else if (row.get('lab').disabled) {
             {{ row.getRawValue().lab ?? '—' }}
           } @else {
             <input
@@ -80,7 +88,11 @@
       <ng-container matColumnDef="exam">
         <th mat-header-cell *matHeaderCellDef>EXAM</th>
         <td mat-cell *matCellDef="let row; let i = index" [formGroup]="row">
-          @if (row.get('exam').disabled) {
+          @if (isMissing(row, 'exam')) {
+            <span class="score-missing" title="Marked missing — counts as 0">
+              0<small>missing</small>
+            </span>
+          } @else if (row.get('exam').disabled) {
             {{ row.getRawValue().exam ?? '—' }}
           } @else {
             <input
@@ -136,13 +148,35 @@
             } @else {
               <app-status-badge [status]="row.value.status" />
             }
-            @if (row.value.moderated) {
-              <span
-                class="moderated-chip"
-                title="This score was replaced through the moderation workflow"
+            @if (row.value.missingMarks?.length) {
+              <button
+                type="button"
+                class="score-tag score-tag--missing"
+                [title]="missingTitle(row)"
+                (click)="openNotes(row)"
               >
-                MODERATED
-              </span>
+                Missing
+              </button>
+            }
+            @if (row.value.moderated) {
+              <button
+                type="button"
+                class="score-tag"
+                title="This score was moderated — open for details"
+                (click)="openNotes(row)"
+              >
+                Moderated
+              </button>
+            }
+            @if (row.value.corrected) {
+              <button
+                type="button"
+                class="score-tag score-tag--corrected"
+                title="This score was corrected after it was published — open for details"
+                (click)="openNotes(row)"
+              >
+                Corrected
+              </button>
             }
             @if (row.value.voided) {
               <span
@@ -159,10 +193,36 @@
         </td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>
+          <span class="sr-only">Row options</span>
+        </th>
+        <td mat-cell *matCellDef="let row; let i = index" class="row-menu-cell">
+          @if (!row.value.unregistered) {
+            <button
+              type="button"
+              class="row-menu"
+              [matMenuTriggerFor]="rowMenu"
+              [attr.aria-label]="'Options for ' + row.value.fullName"
+            >
+              <img src="icons/general/option-icon.svg" alt="" />
+            </button>
+            <mat-menu #rowMenu="matMenu" xPosition="before">
+              <button mat-menu-item type="button" (click)="openMarkMissing(i)">
+                Mark missing…
+              </button>
+            </mat-menu>
+          }
+        </td>
+      </ng-container>
+
+      <tr
+        mat-header-row
+        *matHeaderRowDef="displayedColumns(); sticky: true"
+      ></tr>
       <tr
         mat-row
-        *matRowDef="let row; let i = index; columns: displayedColumns"
+        *matRowDef="let row; let i = index; columns: displayedColumns()"
         [class.edited]="row.value.isEdited === true"
       ></tr>
     </table>

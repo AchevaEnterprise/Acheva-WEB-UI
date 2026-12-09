@@ -40,6 +40,8 @@ export interface IStudentGrade {
   isEdited?: boolean;
   /** Set when the score was replaced through the moderation workflow. */
   moderated?: boolean;
+  /** Corrected through Result Correction after it was published (2026-12-09). */
+  corrected?: boolean;
   /**
    * Set when a CA unregistered this elective during post-publish
    * reconciliation. The entry is excluded from GPA, transcripts and the
@@ -48,6 +50,11 @@ export interface IStudentGrade {
    */
   voided?: boolean;
   voidedReason?: string | null;
+  /**
+   * Parts recorded as missing — a lost exam script, test or lab score,
+   * counted as 0 (2026-12-09). A missing exam makes the grade F.
+   */
+  missingMarks?: string[];
 }
 
 export interface IStudentQuery {
@@ -90,6 +97,10 @@ export interface StudentResultType {
   courseCode: string;
   /** Set when the score was replaced through the moderation workflow. */
   moderated?: boolean;
+  /** Corrected through Result Correction after it was published (2026-12-09). */
+  corrected?: boolean;
+  /** Parts recorded as missing (a lost script or score), counted as 0. */
+  missingMarks?: string[];
 }
 
 export interface IStudentResult {

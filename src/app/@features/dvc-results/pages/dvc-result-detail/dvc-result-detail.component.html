@@ -54,43 +54,48 @@
             Rebuild and send again
           </button>
         }
-        @if (canReturn()) {
+        @if (canHodReturn() || canDeanReturn()) {
           <button
             type="button"
             class="det-btn det-btn--outline"
             [disabled]="busy()"
-            (click)="returnToHod()"
+            (click)="returnSheet()"
           >
-            Return to the HOD
+            {{
+              canHodReturn()
+                ? 'Return to the Course Advisor'
+                : 'Return to the HOD'
+            }}
           </button>
         }
-        @if (canSend()) {
+        @if (canHodApprove() || canDeanApprove()) {
           <button
             type="button"
             class="det-btn"
             [disabled]="busy()"
-            (click)="sendToDvc()"
+            (click)="approve()"
           >
-            Send to the DVC
-          </button>
-        }
-        @if (canRelease()) {
-          <button
-            type="button"
-            class="det-btn"
-            [disabled]="busy()"
-            (click)="release()"
-          >
-            Send out to the HOD and advisors
+            {{
+              canHodApprove()
+                ? 'Approve and send to the Dean'
+                : 'Approve and send to the DVC'
+            }}
           </button>
         }
       </div>
     </header>
 
-    @if (
-      d.lastReturn &&
-      (d.status === 'RETURNED_TO_HOD' || d.status === 'RETURNED_TO_DEAN')
-    ) {
+    @if (d.waitingOnMe) {
+      <div class="det-banner det-banner--mine" role="status">
+        <p class="acva-para-1 fw-500">This sheet is waiting on you.</p>
+        @if (d.lastReturn) {
+          <p class="acva-para-1">
+            Returned by {{ d.lastReturn.name }} on
+            {{ formatDate(d.lastReturn.at) }}: “{{ d.lastReturn.reason }}”
+          </p>
+        }
+      </div>
+    } @else if (d.lastReturn && d.status.startsWith('RETURNED')) {
       <div class="det-banner">
         <p class="acva-para-1">
           Returned by {{ d.lastReturn.name }} on
@@ -98,7 +103,7 @@
         </p>
       </div>
     }
-    @if (d.status === 'RELEASED') {
+    @if (d.official) {
       <div class="det-banner">
         <p class="acva-para-1">
           Approved by the DVC on {{ formatDate(d.approvedAt) }} — this sheet is
@@ -106,11 +111,33 @@
         </p>
       </div>
     }
+    @if (notOut().length) {
+      <details class="det-missing">
+        <summary class="acva-para-1">
+          {{ notOut().length }}
+          {{ notOut().length === 1 ? 'student' : 'students' }} had results not
+          yet out when this sheet was generated — blank on the sheet
+        </summary>
+        <ul>
+          @for (student of notOut(); track student.studentId) {
+            <li class="acva-caption">
+              <span class="fw-500">{{ student.name }}</span>
+              {{ student.registrationNumber }} —
+              {{ student.courses.join(', ') }}
+            </li>
+          }
+        </ul>
+      </details>
+    }
 
+    <p class="det-hint acva-caption text-neutral-500">
+      Swipe the sheet sideways to see every course.
+    </p>
     <app-sheet-view
       [sheet]="d.sheet"
       [pageNumber]="d.pageNumber"
       [signOff]="d.signOff"
+      [official]="d.official"
     />
 
     <section class="det-trail" aria-label="Trail">
@@ -122,7 +149,7 @@
               formatDateTime(event.at)
             }}</time>
             <div class="acva-para-1">
-              {{ actionLabel(event.action) }} · {{ event.name }}
+              {{ actionLabel(event.action, event.desk) }} · {{ event.name }}
               @if (event.comment) {
                 <span class="det-comment">“{{ event.comment }}”</span>
               }

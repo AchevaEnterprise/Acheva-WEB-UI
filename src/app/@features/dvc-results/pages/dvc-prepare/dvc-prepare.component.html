@@ -12,36 +12,56 @@
     <app-skeleton-table [cols]="8" [rows]="6" />
   } @else {
     @let p = preview()!;
-    <div class="prep-banner">
-      <p class="acva-para-1">
-        {{ p.studentCount }}
-        {{ p.studentCount === 1 ? 'student is' : 'students are' }} on this
-        sheet. Their results are taken as published today; what you send is what
-        the Dean and the DVC will read.
-        @if (p.waiting.length) {
+    @if (p.waiting.length) {
+      <!-- The warning the user asked for: generated anyway, but the advisor must know. -->
+      <section class="prep-warning" role="alert" aria-labelledby="warn-title">
+        <h4 id="warn-title" class="acva-para-2 fw-500">
           {{ p.waiting.length }}
-          {{ p.waiting.length === 1 ? 'student is' : 'students are' }} still
-          waiting on results and will go on an Omitted Result once those are
-          out.
-          <button
-            type="button"
-            class="prep-link"
-            (click)="showWaiting.set(!showWaiting())"
-          >
-            {{ showWaiting() ? 'Hide' : 'Show' }} who
-          </button>
+          {{ p.waiting.length === 1 ? 'student does' : 'students do' }} not have
+          all their results yet
+        </h4>
+        <p class="acva-para-1">
+          They registered for or wrote these courses, but the results are not
+          published. Their cells are blank on the sheet. You can still send it —
+          results that come out later go on an Omitted Result.
+        </p>
+        <button
+          type="button"
+          class="prep-link"
+          (click)="showWaiting.set(!showWaiting())"
+        >
+          {{ showWaiting() ? 'Hide' : 'Show' }} who
+        </button>
+        @if (showWaiting()) {
+          <ul class="prep-waiting">
+            @for (student of p.waiting; track student.studentId) {
+              <li class="acva-caption">
+                <span class="fw-500">{{ student.name }}</span>
+                {{ student.registrationNumber }} — waiting on
+                {{ student.waitingOn.join(', ') }}
+              </li>
+            }
+          </ul>
         }
-      </p>
-      @if (showWaiting()) {
-        <ul class="prep-waiting">
-          @for (student of p.waiting; track student.studentId) {
-            <li class="acva-caption">
-              <span class="fw-500">{{ student.name }}</span>
-              {{ student.registrationNumber }} — waiting on
-              {{ student.waitingOn.join(', ') }}
-            </li>
-          }
-        </ul>
+      </section>
+    }
+
+    <div class="prep-banner">
+      @if (isCorrected) {
+        <p class="acva-para-1">
+          {{ p.sheet.correctionRows?.length ?? 0 }} corrected
+          {{ (p.sheet.correctionRows?.length ?? 0) === 1 ? 'score' : 'scores' }}
+          — each beside the grade the DVC's earlier sheet carried, with the
+          semester's GPA and the CGPA before and after. What you send is what
+          your HOD, the Dean and the DVC will read.
+        </p>
+      } @else {
+        <p class="acva-para-1">
+          {{ p.studentCount }}
+          {{ p.studentCount === 1 ? 'student is' : 'students are' }} on this
+          sheet. Results are taken as published today; what you send is what
+          your HOD, the Dean and the DVC will read.
+        </p>
       }
     </div>
 
@@ -78,13 +98,14 @@
       </section>
     }
 
+    <p class="prep-hint acva-caption text-neutral-500">
+      Swipe the sheet sideways to see every course.
+    </p>
     <app-sheet-view [sheet]="p.sheet" />
 
-    <div class="prep-actions">
+    <div class="prep-actions m-action-bar m-action-bar--on">
       <span class="acva-para-1 text-neutral-500">
-        {{ p.advisorCount }} Course
-        {{ p.advisorCount === 1 ? 'Advisor' : 'Advisors' }} will receive it once
-        the DVC approves.
+        Your HOD approves it to the Dean, and the Dean to the DVC.
       </span>
       <button
         type="button"
@@ -92,7 +113,7 @@
         [disabled]="!canSend()"
         (click)="send()"
       >
-        {{ sending() ? 'Sending…' : 'Send to the Dean' }}
+        {{ sending() ? 'Sending…' : 'Send to the HOD' }}
       </button>
     </div>
   }

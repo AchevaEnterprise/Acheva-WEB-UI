@@ -1,0 +1,106 @@
+<div id="container">
+  <div class="rc-head">
+    <div class="rc-head__text">
+      <h3 class="page-title acva-heading-5 fw-500">Start a correction</h3>
+      <p class="acva-para-1 text-neutral-500">
+        These are the published results you uploaded, or handled as the course
+        coordinator. Open the one the score is on.
+      </p>
+    </div>
+  </div>
+
+  <ol class="rc-steps acva-caption" aria-label="Steps">
+    <li class="rc-steps__on" aria-current="step">1 · Result</li>
+    <li>2 · Student</li>
+    <li>3 · Correction</li>
+  </ol>
+
+  <label class="rc-search">
+    <img src="icons/general/search-icon.svg" alt="" aria-hidden="true" />
+    <input
+      type="search"
+      placeholder="Search by course code, title or session"
+      aria-label="Search your published results"
+      [value]="search()"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </label>
+
+  @if (results() === null) {
+    <app-skeleton-table [cols]="5" [rows]="5" />
+  } @else if (results()!.length === 0) {
+    <app-empty-state
+      [description]="
+        search()
+          ? 'None of your published results matches your search.'
+          : 'You have no published result to correct. Only results you uploaded, or handled as the course coordinator, can be corrected here.'
+      "
+    />
+  } @else {
+    <div class="rc-table-wrap">
+      <table class="m-cards rc-table">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Session</th>
+            <th>Level</th>
+            <th>Students</th>
+            <th>Published</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (result of results(); track result._id) {
+            <tr
+              class="rc-row"
+              tabindex="0"
+              (click)="open(result)"
+              (keydown.enter)="open(result)"
+            >
+              <td class="m-title">
+                <span class="fw-500">{{ result.courseCode }}</span>
+                @if (result.openCorrections > 0) {
+                  <span class="rc-pill">{{ result.openCorrections }} open</span>
+                }
+                <span class="rc-sub">{{ titleCase(result.courseTitle) }}</span>
+                <span class="rc-sub">{{
+                  result.uploadedByMe ? 'You uploaded it' : 'You coordinated it'
+                }}</span>
+              </td>
+              <td class="mat-column-session" data-label="Session">
+                {{ result.session }}
+                <span class="rc-sub">{{ semesterLabel(result.semester) }}</span>
+              </td>
+              <td class="mat-column-level" data-label="Level">
+                {{ result.level ?? '—' }}
+              </td>
+              <td data-label="Students">
+                {{ result.students }}
+                {{ result.students === 1 ? 'student' : 'students' }}
+              </td>
+              <td data-label="Published">
+                @if (result.publishedAt) {
+                  <span class="rc-phone-only">Published </span
+                  >{{ formatDate(result.publishedAt) }}
+                } @else {
+                  —
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hasMore()) {
+      <div class="rc-more">
+        <button
+          type="button"
+          class="rc-btn rc-btn--outline"
+          [disabled]="loadingMore()"
+          (click)="more()"
+        >
+          {{ loadingMore() ? 'Loading…' : 'Show more' }}
+        </button>
+      </div>
+    }
+  }
+</div>

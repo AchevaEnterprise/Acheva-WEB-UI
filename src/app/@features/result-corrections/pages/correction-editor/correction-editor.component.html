@@ -1,0 +1,563 @@
+<div id="container">
+  @if (failure()) {
+    <div class="rc-head">
+      <div class="rc-head__text">
+        <h3 class="page-title acva-heading-5 fw-500">Result correction</h3>
+      </div>
+    </div>
+    <app-empty-state [description]="failure()!" />
+    <a class="ce-back tap acva-para-1" routerLink="/result-corrections"
+      >Back to Result Correction</a
+    >
+  } @else if (!context()) {
+    <app-skeleton-table [cols]="4" [rows]="6" />
+  } @else {
+    <!-- ── Heading ─────────────────────────────────────────────────────── -->
+    <div class="rc-head">
+      <div class="rc-head__text">
+        <h3 class="page-title acva-heading-5 fw-500">
+          {{
+            isNew()
+              ? 'Correct a score'
+              : editable()
+                ? 'Your correction'
+                : 'Result correction'
+          }}
+        </h3>
+        <p class="acva-para-1 text-neutral-500">
+          {{ context()!.studentName }} · {{ context()!.registrationNumber }} ·
+          {{ context()!.courseCode }}
+        </p>
+      </div>
+      @if (detail(); as d) {
+        <app-status-badge
+          [status]="statusLabel(d.status, d.returned)"
+          [tone]="tone()"
+        />
+      }
+    </div>
+
+    @if (isNew()) {
+      <ol class="rc-steps acva-caption" aria-label="Steps">
+        <li>1 · Result</li>
+        <li>2 · Student</li>
+        <li class="rc-steps__on" aria-current="step">3 · Correction</li>
+      </ol>
+    }
+
+    @if (detail()?.lastReturn && detail()?.mine) {
+      <div class="ce-callout" role="status">
+        <p class="acva-para-1 fw-500">
+          Returned by {{ detail()!.lastReturn!.name }} ·
+          {{ formatDateTime(detail()!.lastReturn!.at) }}
+        </p>
+        <p class="acva-para-1">“{{ detail()!.lastReturn!.reason }}”</p>
+      </div>
+    }
+
+    <div class="ce-grid">
+      <div class="ce-main">
+        <!-- ── The published score ────────────────────────────────────── -->
+        <section class="rc-card ce-card" aria-labelledby="published-title">
+          <header class="ce-card__head">
+            <h4 id="published-title" class="acva-para-2 fw-500">
+              The published score
+            </h4>
+            <span class="acva-caption text-neutral-500"
+              >{{ context()!.session }} ·
+              {{ semesterLabel(context()!.semester) }}</span
+            >
+          </header>
+          <p class="acva-para-1 ce-course">
+            {{ context()!.courseCode }} ·
+            {{ titleCase(context()!.courseTitle) }}
+          </p>
+          <dl class="ce-scores">
+            @for (part of parts(); track part) {
+              <div class="ce-scores__cell">
+                <dt class="acva-caption">{{ partNames[part] }}</dt>
+                <dd class="acva-para-2">
+                  {{ context()!.original[part] }}
+                  @if (wasMissing(part)) {
+                    <span class="ce-missing acva-caption">Missing</span>
+                  }
+                </dd>
+              </div>
+            }
+            <div class="ce-scores__cell">
+              <dt class="acva-caption">Total</dt>
+              <dd class="acva-para-2">{{ context()!.original.total }}</dd>
+            </div>
+            <div class="ce-scores__cell ce-scores__cell--grade">
+              <dt class="acva-caption">Grade</dt>
+              <dd class="acva-para-2">
+                {{ context()!.original.grade ?? '—' }}
+              </dd>
+            </div>
+          </dl>
+          @if (context()!.original.missingMarks?.length) {
+            <p class="acva-caption text-neutral-500 ce-note">
+              {{ missingMarksLabel(context()!.original.missingMarks) }}.
+              {{
+                detail()?.status === 'PUBLISHED'
+                  ? 'Publishing this correction took the Missing tag off the score.'
+                  : 'The Missing tag comes off this score when the correction is published.'
+              }}
+            </p>
+          }
+        </section>
+
+        <!-- ── Kind ───────────────────────────────────────────────────── -->
+        <section class="rc-card ce-card" aria-labelledby="kind-title">
+          <header class="ce-card__head">
+            <h4 id="kind-title" class="acva-para-2 fw-500">
+              What is being corrected?
+            </h4>
+          </header>
+          @if (editable()) {
+            <div
+              class="ce-kinds"
+              role="radiogroup"
+              aria-labelledby="kind-title"
+            >
+              <label class="ce-kind" [class.ce-kind--on]="kind() === 'MISSING'">
+                <input
+                  type="radio"
+                  name="kind"
+                  value="MISSING"
+                  [checked]="kind() === 'MISSING'"
+                  (change)="kind.set('MISSING')"
+                />
+                <span class="ce-kind__text">
+                  <span class="acva-para-1 fw-500">Missing</span>
+                  <span class="acva-caption text-neutral-500"
+                    >A missing script or score has turned up. Enter the score it
+                    carries.</span
+                  >
+                </span>
+              </label>
+              <label class="ce-kind" [class.ce-kind--on]="kind() === 'OTHER'">
+                <input
+                  type="radio"
+                  name="kind"
+                  value="OTHER"
+                  [checked]="kind() === 'OTHER'"
+                  (change)="kind.set('OTHER')"
+                />
+                <span class="ce-kind__text">
+                  <span class="acva-para-1 fw-500">Other</span>
+                  <span class="acva-caption text-neutral-500"
+                    >A mistake in the published score — a wrong entry, a sum, a
+                    copying error.</span
+                  >
+                </span>
+              </label>
+            </div>
+            @if (attempted() && kindProblem()) {
+              <p class="ce-problem acva-caption" role="alert">
+                {{ kindProblem() }}
+              </p>
+            }
+          } @else {
+            <p class="acva-para-1">{{ kindLabels[detail()!.kind] }}</p>
+          }
+        </section>
+
+        <!-- ── Description ────────────────────────────────────────────── -->
+        <section class="rc-card ce-card" aria-labelledby="description-title">
+          <header class="ce-card__head">
+            <h4 id="description-title" class="acva-para-2 fw-500">
+              Description
+            </h4>
+            @if (editable()) {
+              <span class="acva-caption text-neutral-500"
+                >{{ description().length }} / {{ descriptionMax }}</span
+              >
+            }
+          </header>
+          @if (editable()) {
+            <p class="acva-caption text-neutral-500 ce-hint">
+              What happened, and how you know the new score is right. Every
+              office reads this before approving it.
+            </p>
+            <textarea
+              class="ce-textarea"
+              rows="5"
+              aria-labelledby="description-title"
+              [attr.maxlength]="descriptionMax"
+              placeholder="For example: the exam script was found in the faculty store on 4 December. It is marked 41 out of 70."
+              [value]="description()"
+              (input)="description.set($any($event.target).value)"
+            ></textarea>
+            @if (attempted() && descriptionProblem()) {
+              <p class="ce-problem acva-caption" role="alert">
+                {{ descriptionProblem() }}
+              </p>
+            }
+          } @else {
+            <p class="acva-para-1 ce-description">
+              {{ detail()!.description }}
+            </p>
+          }
+        </section>
+
+        <!-- ── New scores ─────────────────────────────────────────────── -->
+        <section class="rc-card ce-card" aria-labelledby="scores-title">
+          <header class="ce-card__head">
+            <h4 id="scores-title" class="acva-para-2 fw-500">
+              {{ editable() ? 'The new scores' : 'The change' }}
+            </h4>
+          </header>
+
+          @if (editable()) {
+            <div class="ce-inputs">
+              @for (part of parts(); track part) {
+                <label class="ce-input">
+                  <span class="acva-para-1 fw-500">{{ partNames[part] }}</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    [attr.aria-label]="'New ' + part + ' score'"
+                    [value]="scores()[part]"
+                    (input)="setScore(part, $any($event.target).value)"
+                  />
+                  <span class="acva-caption text-neutral-500"
+                    >Published: {{ context()!.original[part] }}</span
+                  >
+                </label>
+              }
+            </div>
+            @if (preview(); as p) {
+              @if (!p.problem || !attempted()) {
+                <div class="ce-result" aria-live="polite">
+                  <span class="acva-para-1 text-neutral-500">New total</span>
+                  <span class="rc-change acva-para-2">
+                    <span class="rc-change__was"
+                      >{{ context()!.original.total }}
+                      {{ context()!.original.grade }}</span
+                    >
+                    <span aria-hidden="true">→</span>
+                    <span class="rc-vh">changes to</span>
+                    <span class="rc-change__now"
+                      >{{ p.total }} {{ p.grade ?? '' }}</span
+                    >
+                  </span>
+                  @if (p.status) {
+                    <span class="ce-verdict acva-caption">{{
+                      p.status === 'PASS' ? 'Pass' : 'Fail'
+                    }}</span>
+                  }
+                </div>
+              }
+            }
+            @if (attempted() && scoresProblem()) {
+              <p class="ce-problem acva-caption" role="alert">
+                {{ scoresProblem() }}
+              </p>
+            }
+          } @else {
+            <div class="rc-table-wrap">
+              <table class="rc-table ce-compare">
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="rc-vh">Part</span></th>
+                    <th scope="col">Published</th>
+                    <th scope="col">Corrected</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (part of parts(); track part) {
+                    <tr [class.ce-compare--changed]="partChanged(part)">
+                      <th scope="row">{{ partNames[part] }}</th>
+                      <td>{{ detail()!.original[part] }}</td>
+                      <td>{{ detail()!.corrected[part] }}</td>
+                    </tr>
+                  }
+                  <tr class="ce-compare--total">
+                    <th scope="row">Total</th>
+                    <td>{{ detail()!.original.total }}</td>
+                    <td>{{ detail()!.corrected.total }}</td>
+                  </tr>
+                  <tr class="ce-compare--total">
+                    <th scope="row">Grade</th>
+                    <td>{{ detail()!.original.grade ?? '—' }}</td>
+                    <td>{{ detail()!.corrected.grade ?? '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <!-- ── Script ─────────────────────────────────────────────────── -->
+        <section class="rc-card ce-card" aria-labelledby="script-title">
+          <header class="ce-card__head">
+            <h4 id="script-title" class="acva-para-2 fw-500">
+              The student's answer script
+              <span class="acva-caption text-neutral-500 fw-400"
+                >(optional)</span
+              >
+            </h4>
+            @if (scriptCount() > 0) {
+              <span class="acva-caption text-neutral-500"
+                >{{ scriptCount() }} / {{ maxScripts }}</span
+              >
+            }
+          </header>
+
+          @if (editable()) {
+            <p class="acva-caption text-neutral-500 ce-hint">
+              A photo or scan of the marked script, so every office can see the
+              score the student was given. Only the offices that handle this
+              correction can open it — never the student.
+            </p>
+            @if (canAddScript()) {
+              <label
+                class="ce-drop"
+                [class.ce-drop--over]="dragOver()"
+                (dragover)="onDragOver($event)"
+                (dragleave)="dragOver.set(false)"
+                (drop)="onDrop($event)"
+              >
+                <input
+                  type="file"
+                  class="rc-vh"
+                  multiple
+                  [accept]="scriptAccept"
+                  [disabled]="busy() === 'upload'"
+                  (change)="onPick($event)"
+                />
+                <img
+                  src="icons/general/result-upload-icon.svg"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <span class="acva-para-1">
+                  <span class="ce-drop__link">Choose files</span> or drop them
+                  here
+                </span>
+                <span class="acva-caption text-neutral-500"
+                  >JPEG, PNG, WebP or PDF · up to 5 MB each</span
+                >
+              </label>
+            }
+          }
+
+          @if (scriptCount() > 0) {
+            <ul class="ce-files">
+              @for (script of detail()?.scripts ?? []; track script._id) {
+                <li class="ce-file">
+                  <img
+                    src="icons/general/file-icon.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <span class="ce-file__name">
+                    <span class="acva-para-1">{{ script.fileName }}</span>
+                    <span class="acva-caption text-neutral-500"
+                      >{{ fileSize(script.size) }} · added
+                      {{ formatDateTime(script.uploadedAt) }}</span
+                    >
+                  </span>
+                  <button
+                    type="button"
+                    class="ce-file__btn tap"
+                    [attr.aria-label]="'Open ' + script.fileName"
+                    (click)="viewScript(script)"
+                  >
+                    Open
+                  </button>
+                  @if (editable()) {
+                    <button
+                      type="button"
+                      class="ce-file__btn tap"
+                      [attr.aria-label]="'Remove ' + script.fileName"
+                      [disabled]="busy() !== null"
+                      (click)="removeScript(script)"
+                    >
+                      Remove
+                    </button>
+                  }
+                </li>
+              }
+              @for (item of queued(); track item.key) {
+                <li class="ce-file">
+                  <img
+                    src="icons/general/file-icon.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <span class="ce-file__name">
+                    <span class="acva-para-1">{{ item.file.name }}</span>
+                    <span class="acva-caption text-neutral-500"
+                      >{{ fileSize(item.file.size) }} ·
+                      {{
+                        busy() === 'upload'
+                          ? 'attaching…'
+                          : 'attached when you save'
+                      }}</span
+                    >
+                  </span>
+                  <button
+                    type="button"
+                    class="ce-file__btn tap"
+                    [attr.aria-label]="'Open ' + item.file.name"
+                    (click)="viewQueued(item)"
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    class="ce-file__btn tap"
+                    [attr.aria-label]="'Remove ' + item.file.name"
+                    [disabled]="busy() !== null"
+                    (click)="removeQueued(item)"
+                  >
+                    Remove
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (!editable()) {
+            <p class="acva-para-1 text-neutral-500">No script was attached.</p>
+          }
+        </section>
+
+        <!-- ── Actions ────────────────────────────────────────────────── -->
+        @if (editable()) {
+          <div class="ce-actions m-action-bar m-action-bar--on">
+            @if (!isNew()) {
+              <button
+                type="button"
+                class="rc-btn rc-btn--quiet"
+                [disabled]="busy() !== null"
+                (click)="withdraw()"
+              >
+                {{ busy() === 'cancel' ? 'Withdrawing…' : 'Withdraw' }}
+              </button>
+            }
+            <button
+              type="button"
+              class="rc-btn rc-btn--outline"
+              [disabled]="
+                busy() !== null || (!isNew() && !dirty() && !queued().length)
+              "
+              (click)="save()"
+            >
+              {{ busy() === 'save' ? 'Saving…' : 'Save draft' }}
+            </button>
+            <button
+              type="button"
+              class="rc-btn"
+              [disabled]="busy() !== null"
+              (click)="send()"
+            >
+              {{ busy() === 'send' ? 'Sending…' : 'Send for approval' }}
+            </button>
+          </div>
+        } @else if (detail()?.actions?.length) {
+          <div class="ce-actions m-action-bar m-action-bar--on">
+            @if (detail()!.actions.includes('RETURN')) {
+              <button
+                type="button"
+                class="rc-btn rc-btn--outline"
+                [disabled]="busy() !== null"
+                (click)="returnIt()"
+              >
+                {{ busy() === 'return' ? 'Returning…' : 'Return' }}
+              </button>
+            }
+            @if (detail()!.actions.includes('APPROVE')) {
+              <button
+                type="button"
+                class="rc-btn"
+                [disabled]="busy() !== null"
+                (click)="approve()"
+              >
+                {{ busy() === 'approve' ? 'Approving…' : 'Approve' }}
+              </button>
+            }
+            @if (detail()!.actions.includes('PUBLISH')) {
+              <button
+                type="button"
+                class="rc-btn"
+                [disabled]="busy() !== null"
+                (click)="publish()"
+              >
+                {{ busy() === 'publish' ? 'Publishing…' : 'Publish' }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- ── Aside: the route and the trail ────────────────────────────── -->
+      <aside class="ce-aside" aria-label="Where it goes">
+        <section class="rc-card ce-card">
+          <h4 class="acva-para-2 fw-500 ce-aside__title">Approval route</h4>
+          @if (detail(); as d) {
+            <ol class="ce-route">
+              @for (step of d.route; track step.status) {
+                <li
+                  class="ce-route__step"
+                  [class.ce-route__step--done]="step.state === 'done'"
+                  [class.ce-route__step--current]="step.state === 'current'"
+                  [attr.aria-current]="step.state === 'current' ? 'step' : null"
+                >
+                  <span class="ce-route__dot" aria-hidden="true"></span>
+                  <span class="acva-para-1">{{ stepLabel(step) }}</span>
+                </li>
+              }
+              @if (d.status === 'PUBLISHED') {
+                <li class="ce-route__step ce-route__step--done">
+                  <span class="ce-route__dot" aria-hidden="true"></span>
+                  <span class="acva-para-1">Published</span>
+                </li>
+              }
+            </ol>
+            @if (d.holder && d.status !== 'DRAFT') {
+              <p class="acva-caption text-neutral-500 ce-holder">
+                {{
+                  d.mine
+                    ? 'It is on your desk.'
+                    : 'With ' + d.holder.name + ' now.'
+                }}
+              </p>
+            }
+          } @else {
+            <p class="acva-para-1 text-neutral-500">
+              Once sent, it climbs the chain a result climbs: the course
+              coordinator, the HOD, the Dean, the HOD again, the students' HOD
+              if they are in another department — and the student's Course
+              Advisor publishes it.
+            </p>
+          }
+        </section>
+
+        @if (detail()?.history?.length) {
+          <section class="rc-card ce-card">
+            <h4 class="acva-para-2 fw-500 ce-aside__title">History</h4>
+            <ol class="ce-trail">
+              @for (event of detail()!.history; track $index) {
+                <li class="ce-trail__event">
+                  <span class="acva-para-1">{{ eventLabel(event) }}</span>
+                  <span class="acva-caption text-neutral-500">{{
+                    formatDateTime(event.at)
+                  }}</span>
+                  @if (event.comment) {
+                    <span class="acva-caption ce-trail__comment"
+                      >“{{ event.comment }}”</span
+                    >
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </aside>
+    </div>
+  }
+</div>
