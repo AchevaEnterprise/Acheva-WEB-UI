@@ -62,7 +62,7 @@ export const MENU: IMenu[] = [
     // The chain of command for official results (2026-11-13): the students'
     // HOD prepares a class's sheet, their Dean sends it to the DVC, and the
     // approved sheet comes back to the HOD and the Course Advisors.
-    label: 'DVC Results',
+    label: 'Semester Results',
     active_icon: 'icons/menu/result-chart-active.svg',
     inactive_icon: 'icons/menu/result-chart-inactive.svg',
     route: 'dvc-results',

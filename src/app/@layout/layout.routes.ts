@@ -214,7 +214,7 @@ export const routes: Routes = [
         path: 'dvc-results',
         canActivate: [menuAccessGuard],
         data: {
-          title: 'DVC Results',
+          title: 'Semester Results',
         },
         loadChildren: () =>
           import('../@features/dvc-results/dvc-results.routes').then(

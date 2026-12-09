@@ -12,14 +12,14 @@ import {
 } from './sheet-format';
 
 describe('sheet-format', () => {
-  it('names each stage of the chain, from the Course Advisor to the DVC', () => {
+  it('names each stage of the chain, from the Course Advisor to the DVC (Acad)', () => {
     expect(statusLabel('PENDING_HOD')).toBe('With the HOD');
     expect(statusLabel('RETURNED_TO_CA')).toBe('Returned to the Course Advisor');
-    expect(statusLabel('PENDING_DVC')).toBe('With the DVC');
+    expect(statusLabel('PENDING_DVC')).toBe('With the DVC (Acad)');
     expect(statusLabel('RETURNED_TO_DEAN')).toBe('Returned to the Dean');
-    expect(statusLabel('APPROVED')).toBe('Approved by the DVC');
+    expect(statusLabel('APPROVED')).toBe('Approved by the DVC (Acad)');
     // An old sheet the Dean "sent out" is simply approved.
-    expect(statusLabel('RELEASED')).toBe('Approved by the DVC');
+    expect(statusLabel('RELEASED')).toBe('Approved by the DVC (Acad)');
   });
 
   it('marks in solid blue what waits on the viewer', () => {
@@ -32,8 +32,8 @@ describe('sheet-format', () => {
   it('words the trail by who acted', () => {
     expect(actionLabel('SENT', 'CA')).toBe('Sent to the HOD');
     expect(actionLabel('APPROVED', 'HOD')).toBe('Approved and sent to the Dean');
-    expect(actionLabel('SENT_TO_DVC', 'DEAN')).toBe('Approved and sent to the DVC');
-    expect(actionLabel('APPROVED', 'DVC')).toBe('Approved by the DVC — the official record');
+    expect(actionLabel('SENT_TO_DVC', 'DEAN')).toBe('Approved and sent to the DVC (Acad)');
+    expect(actionLabel('APPROVED', 'DVC')).toBe('Approved by the DVC (Acad) — the official record');
     expect(actionLabel('RETURNED', 'HOD')).toBe('Returned to the Course Advisor');
     expect(actionLabel('SENT', 'HOD')).toBe('Sent to the Dean');
   });

@@ -18,7 +18,9 @@ import {
   StatusBadgeComponent,
   StatusBadgeTone,
 } from '../../../../@shared/components/status-badge/status-badge.component';
+import { AuthenticationService } from '../../../auth/service/auth.service';
 import { MessagingService } from '../../../messaging/services/messaging.service';
+import { mayStartCorrection } from '../../correction-start.guard';
 import {
   CorrectionBox,
   ICorrectionRow,
@@ -84,6 +86,10 @@ export class CorrectionsHomeComponent implements OnInit {
 
   /** What waits on you: the badge's own count. */
   readonly waiting = this.badge.count;
+  /** Only the Lecturer and Course Coordinator offices start one (2026-12-09). */
+  readonly canStart = mayStartCorrection(
+    inject(AuthenticationService).activeAccount()?.role
+  );
 
   readonly hasMore = computed(() => (this.rows()?.length ?? 0) < this.total());
   readonly selectable = computed(() =>

@@ -17,11 +17,11 @@ const STATUS_LABELS: Record<SheetStatus, string> = {
   RETURNED_TO_CA: 'Returned to the Course Advisor',
   PENDING_DEAN: 'With the Dean',
   RETURNED_TO_HOD: 'Returned to the HOD',
-  PENDING_DVC: 'With the DVC',
+  PENDING_DVC: 'With the DVC (Acad)',
   RETURNED_TO_DEAN: 'Returned to the Dean',
-  APPROVED: 'Approved by the DVC',
+  APPROVED: 'Approved by the DVC (Acad)',
   // Sheets from before 2026-12-08, which the Dean "sent out".
-  RELEASED: 'Approved by the DVC',
+  RELEASED: 'Approved by the DVC (Acad)',
   WITHDRAWN: 'Withdrawn',
 };
 
@@ -168,10 +168,10 @@ const ACTIONS: Record<string, string> = {
   'HOD:SENT': 'Sent to the Dean',
   'HOD:RESENT': 'Sent to the Dean again',
   'HOD:WITHDRAWN': 'Withdrawn by the HOD',
-  'DEAN:SENT_TO_DVC': 'Approved and sent to the DVC',
+  'DEAN:SENT_TO_DVC': 'Approved and sent to the DVC (Acad)',
   'DEAN:RETURNED': 'Returned to the HOD',
   'DEAN:RELEASED': 'Sent out to the HOD and Course Advisors',
-  'DVC:APPROVED': 'Approved by the DVC — the official record',
+  'DVC:APPROVED': 'Approved by the DVC (Acad) — the official record',
   'DVC:RETURNED': 'Returned to the Dean',
   'EXAMS_RECORDS:FILED': 'Filed by Exams & Records',
 };
@@ -180,7 +180,7 @@ const PLAIN: Record<string, string> = {
   SENT: 'Sent',
   RESENT: 'Sent again',
   RETURNED: 'Returned',
-  SENT_TO_DVC: 'Sent to the DVC',
+  SENT_TO_DVC: 'Sent to the DVC (Acad)',
   APPROVED: 'Approved',
   RELEASED: 'Sent out',
   FILED: 'Filed',

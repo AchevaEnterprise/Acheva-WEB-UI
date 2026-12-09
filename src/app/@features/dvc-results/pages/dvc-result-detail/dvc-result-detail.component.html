@@ -1,6 +1,6 @@
 <div id="container">
   <a routerLink="/dvc-results" class="det-back acva-para-1 fw-500"
-    >← DVC Results</a
+    >← Semester Results</a
   >
 
   @if (missing()) {
@@ -78,7 +78,7 @@
             {{
               canHodApprove()
                 ? 'Approve and send to the Dean'
-                : 'Approve and send to the DVC'
+                : 'Approve and send to the DVC (Acad)'
             }}
           </button>
         }
@@ -106,8 +106,8 @@
     @if (d.official) {
       <div class="det-banner">
         <p class="acva-para-1">
-          Approved by the DVC on {{ formatDate(d.approvedAt) }} — this sheet is
-          the official record of these results.
+          Approved by the DVC (Acad) on {{ formatDate(d.approvedAt) }} — this
+          sheet is the official record of these results.
         </p>
       </div>
     }

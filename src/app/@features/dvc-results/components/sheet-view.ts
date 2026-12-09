@@ -244,8 +244,8 @@ import {
       </div>
       @if (official()) {
         <p class="paper__official">
-          Approved by the DVC — this sheet is the official record of these
-          results.
+          Approved by the DVC (Acad) — this sheet is the official record of
+          these results.
         </p>
       }
     </article>
@@ -422,7 +422,7 @@ export class SheetView {
     return [
       line('HOD', sign?.hod),
       line(`DEAN, ${this.sheet().header.facultyCode}`, sign?.dean),
-      line('DVC', sign?.dvc),
+      line('DVC (Acad)', sign?.dvc),
     ];
   });
 
