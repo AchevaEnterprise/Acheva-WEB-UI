@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    data: { title: 'DVC Results' },
+    data: { title: 'Semester Results' },
     loadComponent: () =>
       import('./pages/dvc-results/dvc-results.component').then(
         (m) => m.DvcResultsComponent
@@ -15,7 +15,7 @@ export const routes: Routes = [
     data: {
       title: 'Prepare a sheet',
       breadcrumbs: [
-        { label: 'DVC Results', link: '/dvc-results' },
+        { label: 'Semester Results', link: '/dvc-results' },
         { label: 'Prepare' },
       ],
     },
@@ -29,7 +29,7 @@ export const routes: Routes = [
     data: {
       title: 'Result sheet',
       breadcrumbs: [
-        { label: 'DVC Results', link: '/dvc-results' },
+        { label: 'Semester Results', link: '/dvc-results' },
         { label: 'Sheet' },
       ],
     },

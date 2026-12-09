@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { correctionStartGuard } from './correction-start.guard';
+
 /**
  * Result Correction (2026-12-09) — its own pages, apart from Result
  * Management: pick a published result, pick the student, correct the score,
@@ -16,6 +18,7 @@ export const routes: Routes = [
   },
   {
     path: 'start',
+    canActivate: [correctionStartGuard],
     data: {
       title: 'Start a correction',
       breadcrumbs: [
@@ -30,6 +33,7 @@ export const routes: Routes = [
   },
   {
     path: 'start/:resultId',
+    canActivate: [correctionStartGuard],
     data: {
       title: 'Choose the student',
       breadcrumbs: [
@@ -46,6 +50,7 @@ export const routes: Routes = [
   /** Before `:id`, or "new" would be read as a correction id. */
   {
     path: 'new',
+    canActivate: [correctionStartGuard],
     data: {
       title: 'Correct a score',
       breadcrumbs: [

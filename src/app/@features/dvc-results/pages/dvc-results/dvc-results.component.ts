@@ -139,7 +139,7 @@ export class DvcResultsComponent implements OnInit {
   );
   readonly approveLabel = computed(() =>
     this.isDean()
-      ? 'Approve and send to the DVC'
+      ? 'Approve and send to the DVC (Acad)'
       : 'Approve and send to the Dean'
   );
 
@@ -236,11 +236,11 @@ export class DvcResultsComponent implements OnInit {
           this.selected.set(new Set());
           this.toast.showNotification(
             'success',
-            dean ? 'Sent to the DVC' : 'Sent to the Dean',
+            dean ? 'Sent to the DVC (Acad)' : 'Sent to the Dean',
             dean
               ? moved.length === 1
-                ? '1 sheet is with the DVC, numbered IG 1.'
-                : `${moved.length} sheets are with the DVC, numbered IG 1–${moved.length}.`
+                ? '1 sheet is with the DVC (Acad), numbered IG 1.'
+                : `${moved.length} sheets are with the DVC (Acad), numbered IG 1–${moved.length}.`
               : `${moved.length} ${moved.length === 1 ? 'sheet is' : 'sheets are'} with the Dean.`
           );
           this.loadSheets();

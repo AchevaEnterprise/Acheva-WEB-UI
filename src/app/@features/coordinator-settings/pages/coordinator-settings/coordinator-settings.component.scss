@@ -110,6 +110,11 @@ $tint: rgb(119 187 255 / 18%);
     font: inherit;
     font-size: 1rem;
 
+    &:disabled {
+      background: #f5f7fa;
+      color: #374151;
+    }
+
     &:focus {
       border-color: $brand;
       outline: 2px solid rgb(39 147 255 / 25%);
@@ -206,4 +211,10 @@ $tint: rgb(119 187 255 / 18%);
   .cs-card__foot .cs-btn {
     width: 100%;
   }
+}
+
+.cs-card__locked {
+  display: block;
+  margin-top: 4px;
+  color: #12508f;
 }

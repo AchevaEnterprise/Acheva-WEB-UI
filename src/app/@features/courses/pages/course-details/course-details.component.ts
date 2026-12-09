@@ -32,6 +32,7 @@ import {
   departmentsSelector,
   facultiesSelector,
 } from '../../../../@core/store/school/school.selector';
+import { readPattern } from '../../../../@core/utility/scoring-pattern';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { UtilityService } from '../../../../@core/utility/utility.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
@@ -87,6 +88,13 @@ export class CourseDetailsComponent implements OnInit {
   readonly destroyRef = inject(DestroyRef);
 
   isLoading = signal<boolean>(false);
+  /**
+   * Why the chosen course cannot take a result yet: it has no scoring
+   * weight (the user, 2026-12-09: "if the scoring weight of a course has not
+   * been set, do not allow the result to be created"). The server refuses
+   * it too; this says so before the lecturer fills in the rest.
+   */
+  readonly noWeight = signal<string | null>(null);
   searchingCourseCodes = signal<boolean>(false);
 
   // A Course Advisor reaches this page to IMPORT a result that already
@@ -223,6 +231,7 @@ export class CourseDetailsComponent implements OnInit {
         next: (selectedCourse: ICourse | string | null) => {
           const { courseTitle, courseLoad, assignedTo, _id, level, semester } =
             selectedCourse! as ICourse;
+          this.noWeight.set(this.weightProblem(selectedCourse as ICourse));
 
           const courseCordinator = assignedTo
             ? `${assignedTo?.firstname} ${assignedTo?.lastname}`
@@ -264,6 +273,7 @@ export class CourseDetailsComponent implements OnInit {
             level,
             semester,
           } = res.data;
+          this.noWeight.set(this.weightProblem(res.data));
 
           const courseCordinator = assignedTo
             ? `${assignedTo?.firstname} ${assignedTo?.lastname}`
@@ -350,10 +360,31 @@ export class CourseDetailsComponent implements OnInit {
       : department1 === department2;
   }
 
+  /** The course has no scoring weight: what to say, and who sets it. */
+  private weightProblem(course: ICourse | null | undefined): string | null {
+    if (!course || typeof course !== 'object') return null;
+    if (readPattern(course.scoringPattern)) return null;
+    const code = course.courseCode || 'This course';
+    const coordinator = course.assignedTo
+      ? [course.assignedTo.firstname, course.assignedTo.lastname]
+          .filter(Boolean)
+          .join(' ')
+      : '';
+    return coordinator
+      ? `${code} has no scoring weight yet, so its result cannot be created. ${coordinator}, its course coordinator, sets it under Settings.`
+      : `${code} has no scoring weight yet, so its result cannot be created. Ask your Head of Department to assign it a course coordinator, who sets it.`;
+  }
+
   submit(): void {
     // A double-click lands both clicks before the button re-renders as
     // disabled; the second POST then 409s beside the success toast.
     if (this.isLoading()) return;
+
+    const noWeight = this.noWeight();
+    if (noWeight) {
+      this.toast.showNotification('error', 'No scoring weight', noWeight);
+      return;
+    }
 
     const {
       session,

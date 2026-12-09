@@ -7,10 +7,18 @@
         or a mistake. It goes up the same chain a result does, and the student's
         Course Advisor publishes it.
       </p>
+      @if (!canStart) {
+        <p class="acva-para-1 text-neutral-500">
+          The lecturer who uploaded the result, or its course coordinator,
+          starts a correction. You approve the ones that reach your desk.
+        </p>
+      }
     </div>
-    <a class="rc-btn tap" routerLink="/result-corrections/start">
-      Start a correction
-    </a>
+    @if (canStart) {
+      <a class="rc-btn tap" routerLink="/result-corrections/start">
+        Start a correction
+      </a>
+    }
   </div>
 
   <div class="rc-tabs" role="tablist" aria-label="Corrections">

@@ -16,6 +16,10 @@
 
   <div class="grid lg:grid-cols-[1fr_340px] md:grid-cols-1 gap-6">
     <form [formGroup]="form" class="flex flex-col gap-6">
+      @if (noWeight(); as reason) {
+        <p class="no-weight acva-para-1 m-0" role="alert">{{ reason }}</p>
+      }
+
       <!-- Course Details section -->
       <app-card
         label="Course Details"
@@ -217,7 +221,7 @@
         <app-button
           label="Create Result"
           [loading]="isLoading()"
-          [disabled]="form.invalid"
+          [disabled]="form.invalid || !!noWeight()"
           (clickEvent)="submit()"
         />
       </div>

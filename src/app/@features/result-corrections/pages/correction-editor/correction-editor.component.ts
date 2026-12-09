@@ -513,7 +513,7 @@ export class CorrectionEditorComponent implements OnInit {
         'publish',
         this.api.publish([id]).pipe(switchMap(() => this.api.detail(id))),
         'Published',
-        'The corrected score is on the student’s record. If the class’s DVC sheet has gone, send a Corrected Result from DVC Results.'
+        'The corrected score is on the student’s record. If the class’s sheet has gone to the DVC (Acad), send a Corrected Result from Semester Results.'
       );
     });
   }

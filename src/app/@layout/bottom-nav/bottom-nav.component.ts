@@ -55,7 +55,7 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   'my-result': 'My results',
   courses: 'Courses',
   'result-management': 'Results',
-  'dvc-results': 'DVC',
+  'dvc-results': 'Semester',
   students: 'Students',
   messages: 'Messages',
   history: 'History',

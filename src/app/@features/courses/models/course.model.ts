@@ -23,6 +23,8 @@ export interface ICourse {
    * existed, which the backend treats as THEORY.
    */
   assessmentShape?: 'THEORY' | 'PRACTICAL_ONLY';
+  /** Test / Lab / Exam out of 100, set by the coordinator (2026-12-09). */
+  scoringPattern?: { test: number; lab: number; exam: number } | null;
   lecturer: string;
   assignedTo?: {
     _id: string;

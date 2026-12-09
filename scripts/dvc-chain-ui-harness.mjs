@@ -14,7 +14,7 @@
  *                    Records file it; the head invites a teammate
  *   staff portal   — the Course Advisor reads the official sheet
  *
- * At each step the office the sheet reaches gets a badge on its DVC Results /
+ * At each step the office the sheet reaches gets a badge on its Semester Results /
  * Results menu item — on the staff portal live, without a reload (the
  * user: "add an indicator so that the involved staff will know to open it
  * immediately"). Plus the house rules on every new page: brand blue only,
@@ -201,7 +201,7 @@ try {
     { timeout: 30_000 },
   );
   check('the admin console has a Management page', await admin.locator('nav >> text=Management').isVisible());
-  await admin.locator('input[aria-label="DVC email"]').fill(DVC_EMAIL);
+  await admin.locator('input[aria-label="DVC (Acad) email"]').fill(DVC_EMAIL);
   await admin.locator('.mgmt-office').first().locator('button[type=submit]').click();
   await admin.locator('.mgmt-created code').waitFor({ timeout: 30_000 });
   const dvcLink = (await admin.locator('.mgmt-created code').textContent()).trim();
@@ -268,7 +268,7 @@ try {
   await ca.locator('app-sheet-view .paper').waitFor({ timeout: 60_000 });
   const paper = await ca.locator('app-sheet-view .paper').innerText();
   check('Generate shows the paper\'s sheet', /SEMESTER RESULT/.test(paper) && /DEPT: MATHEMATICS/.test(paper) && /CUMMULATIVE/.test(paper) && /YEAR: ONE/.test(paper), paper.slice(0, 80).replace(/\s+/g, ' '));
-  check('…three sign lines (HOD, Dean, DVC), dotted until signed — no Course Advisor line', !/COURSE ADVISOR/.test(paper) && /HOD:/.test(paper) && /DEAN, SOPS:/.test(paper) && /DVC:/.test(paper));
+  check('…three sign lines (HOD, Dean, DVC), dotted until signed — no Course Advisor line', !/COURSE ADVISOR/.test(paper) && /HOD:/.test(paper) && /DEAN, SOPS:/.test(paper) && /DVC \(Acad\):/.test(paper));
   const warning = ca.locator('.prep-warning');
   check('…and a warning that names whose results are not out', (await warning.count()) === 1 && /do not have all their results/.test(await warning.innerText()), (await warning.innerText().catch(() => '')).slice(0, 100));
   await ca.screenshot({ path: `${OUT}/04-advisor-generate.png`, fullPage: true });
@@ -294,9 +294,9 @@ try {
   await ca.locator('app-status-badge', { hasText: 'With the HOD' }).waitFor({ timeout: 30_000 });
   check('the advisor sends it to the HOD', true, sheetId);
 
-  const badge = (page) => page.locator('a[href="/dvc-results"] .side-nav__menu-badge, [aria-label*="DVC Results"] .side-nav__menu-badge').first();
+  const badge = (page) => page.locator('a[href="/dvc-results"] .side-nav__menu-badge, [aria-label*="Semester Results"] .side-nav__menu-badge').first();
   await badge(hod).waitFor({ timeout: 30_000 });
-  check('the HOD\'s DVC Results menu shows a badge at once, without a reload', (await badge(hod).innerText()).trim() === '1', await badge(hod).innerText());
+  check('the HOD\'s Semester Results menu shows a badge at once, without a reload', (await badge(hod).innerText()).trim() === '1', await badge(hod).innerText());
   await hod.screenshot({ path: `${OUT}/05-hod-badge.png`, fullPage: true });
 
   // ── The HOD approves it to the Dean ────────────────────────────────────
@@ -383,7 +383,7 @@ try {
   await dvc.page.locator('.mg-chip', { hasText: 'Approved' }).waitFor({ timeout: 30_000 });
   check('the DVC approves it', true);
   const approvedView = await dvc.page.locator('app-sheet-view').innerText();
-  check('…it is the official record: watermarked APPROVED, signed by the DVC', (await dvc.page.locator('app-sheet-view .paper__watermark').count()) === 1 && /DVC: Prof\. Harness Vice/.test(approvedView), approvedView.slice(-200).replace(/\s+/g, ' '));
+  check('…it is the official record: watermarked APPROVED, signed by the DVC', (await dvc.page.locator('app-sheet-view .paper__watermark').count()) === 1 && /DVC \(Acad\): Prof\. Harness Vice/.test(approvedView), approvedView.slice(-200).replace(/\s+/g, ' '));
   await dvc.page.screenshot({ path: `${OUT}/10-dvc-approved.png` });
   const { download: approvedDownload, serial: approvedSerial } = await downloadIssued(dvc.page, `/management/submissions/${sheetId}/issue`, () =>
     dvc.page.locator('button', { hasText: 'Download PDF' }).click(),
@@ -393,7 +393,7 @@ try {
   {
     const seen = await verifiedSheet(approvedSerial);
     const names = (seen?.document?.signOff ?? []).map((line) => `${line.office}: ${line.name ?? '—'}`).join(' | ');
-    check('…its serial verifies as APPROVED, signed by the HOD, the Dean and the DVC', seen?.document?.stage === 'APPROVED' && (seen?.document?.signOff ?? []).length === 3 && seen.document.signOff.every((line) => !!line.name) && /DVC: Prof\. Harness Vice/.test(names), names);
+    check('…its serial verifies as APPROVED, signed by the HOD, the Dean and the DVC', seen?.document?.stage === 'APPROVED' && (seen?.document?.signOff ?? []).length === 3 && seen.document.signOff.every((line) => !!line.name) && /DVC \(Acad\): Prof\. Harness Vice/.test(names), names);
     const earlier = await verifiedSheet(dvcSerial);
     check('…and the copy downloaded before approval now says a newer one exists', earlier?.supersededByNewerRecord === true, `${earlier?.supersededByNewerRecord}`);
   }

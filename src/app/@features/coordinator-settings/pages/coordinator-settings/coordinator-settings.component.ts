@@ -123,6 +123,7 @@ export class CoordinatorSettingsComponent implements OnInit {
   canSave(course: ICoordinatedCourse): boolean {
     return (
       !course.fixedPattern &&
+      !course.locked &&
       this.saving() === null &&
       this.changed(course) &&
       this.problemOf(course) === null
@@ -144,7 +145,7 @@ export class CoordinatorSettingsComponent implements OnInit {
           this.apply(data.courses);
           this.toast.showNotification(
             'success',
-            'Scoring pattern saved',
+            'Scoring weight saved',
             `${course.courseCode}: ${describePattern(draft)}.`
           );
         },

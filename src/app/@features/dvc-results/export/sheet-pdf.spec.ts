@@ -116,9 +116,9 @@ describe('buildSheetPdf', () => {
   });
 
   // The user's supervisor, 2026-12-09: the Course Advisor does not sign.
-  it('prints three sign lines — HOD, Dean, DVC — dotted until each signs, and none for the Course Advisor', () => {
+  it('prints three sign lines — HOD, Dean, DVC (Acad) — dotted until each signs, and none for the Course Advisor', () => {
     const unsigned = texts(buildSheetPdf({ sheet }, codeImage).content);
-    for (const label of ['HOD: ', 'DEAN, SOPS: ', 'DVC: ']) expect(unsigned).toContain(label);
+    for (const label of ['HOD: ', 'DEAN, SOPS: ', 'DVC (Acad): ']) expect(unsigned).toContain(label);
     expect(unsigned).not.toContain('COURSE ADVISOR: ');
     expect(unsigned.filter((text) => text.startsWith('…')).length).toBe(6);
     const signed = texts(
@@ -146,7 +146,7 @@ describe('buildSheetPdf', () => {
     expect(tables.map((node) => node.table.body.length - node.table.headerRows)).toEqual([20, 20, 14]);
     const all = texts(doc.content);
     expect(all.filter((text) => text === 'FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI').length).toBe(3);
-    expect(all.filter((text) => text === 'DVC: ').length).toBe(3);
+    expect(all.filter((text) => text === 'DVC (Acad): ').length).toBe(3);
     expect(all.filter((text) => text === verification.serial).length).toBe(3);
     expect(all.filter((text) => text === verification.qrDataUrl).length).toBe(3);
     // Each list after the first begins a new page; S/N carries on.
@@ -189,7 +189,7 @@ describe('buildSheetPdf', () => {
     expect(linesFor('', 50)).toBe(1);
   });
 
-  it('watermarks an approved sheet APPROVED, in brand blue, with the DVC on the last line', () => {
+  it('watermarks an approved sheet APPROVED, in brand blue, with the DVC (Acad) on the last line', () => {
     expect(buildSheetPdf({ sheet }, codeImage)['watermark']).toBeUndefined();
     const doc = buildSheetPdf(
       {
@@ -205,7 +205,7 @@ describe('buildSheetPdf', () => {
     expect(all).toContain('10/12/2026');
     // Said in the top margin of every page, where it costs the rows nothing.
     expect(texts((doc['header'] as () => unknown)())).toContain(
-      'Approved by the DVC — this sheet is the official record of these results.',
+      'Approved by the DVC (Acad) — this sheet is the official record of these results.',
     );
   });
 

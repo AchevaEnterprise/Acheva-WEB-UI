@@ -1,10 +1,11 @@
 <div class="cs">
   <header class="cs__head">
-    <h3 class="page-title acva-heading-5 fw-500 m-0">Settings</h3>
+    <h3 class="page-title acva-heading-5 fw-500 m-0">Scoring Weight</h3>
     <p class="acva-para-1 text-neutral-500 m-0">
-      The scoring pattern of each course you coordinate: how its 100 marks split
+      The scoring weight of each course you coordinate: how its 100 marks split
       between the test, the lab and the exam. Lecturers' scores are held to it,
-      and a result cannot be started for a course until it has one.
+      and a result cannot be started for a course until it has one. Once a
+      course has a result, its weight cannot change.
     </p>
   </header>
 
@@ -13,12 +14,12 @@
   } @else if (courses().length === 0) {
     <app-empty-state
       iconSrc="images/general/empty-doc.svg"
-      description="No courses are assigned to you as coordinator yet. When your Head of Department assigns you one, set its scoring pattern here."
+      description="No courses are assigned to you as coordinator yet. When your Head of Department assigns you one, set its scoring weight here."
     />
   } @else {
     @if (required() > 0) {
       <p class="cs__notice acva-para-1 m-0" role="status">
-        Set the scoring pattern for
+        Set the scoring weight for
         {{
           required() === 1
             ? 'your course below'
@@ -30,7 +31,7 @@
     } @else if (wasHeld()) {
       <div class="cs__done" role="status">
         <p class="acva-para-1 m-0">
-          Every course you coordinate has a scoring pattern.
+          Every course you coordinate has a scoring weight.
         </p>
         <button type="button" class="cs-btn" (click)="carryOn()">
           Go to dashboard
@@ -62,6 +63,8 @@
             </div>
             @if (course.fixedPattern) {
               <span class="cs-chip">Practical only</span>
+            } @else if (course.locked) {
+              <span class="cs-chip cs-chip--set">Locked</span>
             } @else if (course.scoringPattern) {
               <span class="cs-chip cs-chip--set">Set</span>
             } @else {
@@ -71,7 +74,7 @@
 
           @if (course.fixedPattern) {
             <p class="acva-para-1 text-neutral-500 m-0">
-              Assessed by practical work only, so its pattern is Lab 100.
+              Assessed by practical work only, so its weight is Lab 100.
             </p>
           } @else {
             <div class="cs-card__parts">
@@ -92,6 +95,7 @@
                       label(part) + ' marks for ' + course.courseCode
                     "
                     [value]="draftOf(course)[part] ?? ''"
+                    [disabled]="course.locked"
                     (input)="onInput(course, part, $event)"
                   />
                 </label>
@@ -108,25 +112,40 @@
 
             <div class="cs-card__foot">
               <p class="acva-caption m-0 cs-card__note">
-                @if (changed(course) && problemOf(course); as problem) {
-                  <span class="cs-card__problem">{{ problem }}</span>
-                } @else if (course.scoringPattern && !changed(course)) {
+                @if (course.locked && course.scoringPattern) {
                   {{ describe(course.scoringPattern) }}
                   @if (setOn(course); as date) {
                     · set on {{ date }}
                   }
+                  <span class="cs-card__locked">
+                    Locked: {{ course.resultCount }}
+                    {{ course.resultCount === 1 ? 'result has' : 'results have' }}
+                    been created for this course, so its weight can no longer
+                    change.
+                  </span>
                 } @else {
-                  Adds up to 100.
+                  @if (changed(course) && problemOf(course); as problem) {
+                    <span class="cs-card__problem">{{ problem }}</span>
+                  } @else if (course.scoringPattern && !changed(course)) {
+                    {{ describe(course.scoringPattern) }}
+                    @if (setOn(course); as date) {
+                      · set on {{ date }}
+                    }
+                  } @else {
+                    Adds up to 100.
+                  }
                 }
               </p>
-              <button
-                type="button"
-                class="cs-btn"
-                [disabled]="!canSave(course)"
-                (click)="save(course)"
-              >
-                {{ saving() === course._id ? 'Saving…' : 'Save' }}
-              </button>
+              @if (!course.locked) {
+                <button
+                  type="button"
+                  class="cs-btn"
+                  [disabled]="!canSave(course)"
+                  (click)="save(course)"
+                >
+                  {{ saving() === course._id ? 'Saving…' : 'Save' }}
+                </button>
+              }
             </div>
           }
         </li>

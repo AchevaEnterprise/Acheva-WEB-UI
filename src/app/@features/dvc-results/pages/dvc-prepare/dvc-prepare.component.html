@@ -1,6 +1,6 @@
 <div id="container">
   <a routerLink="/dvc-results" class="prep-back acva-para-1 fw-500"
-    >← DVC Results</a
+    >← Semester Results</a
   >
   <h3 class="acva-heading-5 fw-500 prep-title">{{ title }}</h3>
 
@@ -51,16 +51,16 @@
         <p class="acva-para-1">
           {{ p.sheet.correctionRows?.length ?? 0 }} corrected
           {{ (p.sheet.correctionRows?.length ?? 0) === 1 ? 'score' : 'scores' }}
-          — each beside the grade the DVC's earlier sheet carried, with the
+          — each beside the grade the class's earlier sheet carried, with the
           semester's GPA and the CGPA before and after. What you send is what
-          your HOD, the Dean and the DVC will read.
+          your HOD, the Dean and the DVC (Acad) will read.
         </p>
       } @else {
         <p class="acva-para-1">
           {{ p.studentCount }}
           {{ p.studentCount === 1 ? 'student is' : 'students are' }} on this
           sheet. Results are taken as published today; what you send is what
-          your HOD, the Dean and the DVC will read.
+          your HOD, the Dean and the DVC (Acad) will read.
         </p>
       }
     </div>
@@ -105,7 +105,7 @@
 
     <div class="prep-actions m-action-bar m-action-bar--on">
       <span class="acva-para-1 text-neutral-500">
-        Your HOD approves it to the Dean, and the Dean to the DVC.
+        Your HOD approves it to the Dean, and the Dean to the DVC (Acad).
       </span>
       <button
         type="button"

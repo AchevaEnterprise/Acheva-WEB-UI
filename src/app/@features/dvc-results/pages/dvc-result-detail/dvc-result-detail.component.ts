@@ -169,7 +169,7 @@ export class DvcResultDetailComponent {
         data: {
           message: 'Withdraw this sheet?',
           subTitle:
-            'It will not go to the DVC, and its results become free to go on a new sheet',
+            'It will not go to the DVC (Acad), and its results become free to go on a new sheet',
         },
       })
       .afterClosed()
@@ -184,7 +184,7 @@ export class DvcResultDetailComponent {
     const toDvc = this.canDeanApprove();
     this.run(
       this.api.approve([this.id()]),
-      toDvc ? 'Approved and sent to the DVC.' : 'Approved and sent to the Dean.'
+      toDvc ? 'Approved and sent to the DVC (Acad).' : 'Approved and sent to the Dean.'
     );
   }
 

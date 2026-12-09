@@ -704,7 +704,7 @@ export function buildSheetPdf(
       columns: [
         signColumn('HOD', sign?.hod),
         signColumn(`DEAN, ${header.facultyCode}`, sign?.dean),
-        signColumn('DVC', sign?.dvc),
+        signColumn('DVC (Acad)', sign?.dvc),
       ],
       columnGap: 16,
       style: 'signs',
@@ -714,7 +714,7 @@ export function buildSheetPdf(
   // Said in the top margin of every page, where it costs the rows nothing.
   const standing = input.official
     ? {
-        text: 'Approved by the DVC — this sheet is the official record of these results.',
+        text: 'Approved by the DVC (Acad) — this sheet is the official record of these results.',
         color: '#2793FF',
       }
     : input.draft
