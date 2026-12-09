@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ISheet, ISignature } from '../models/dvc-result.model';
+import { ISheet, ISignOff } from '../models/dvc-result.model';
 import { buildSheetPdf, sheetFileName } from './sheet-pdf';
 
 interface PdfMakeStatic {
@@ -13,11 +13,9 @@ interface PdfMakeStatic {
 export interface ISheetForPdf {
   sheet: ISheet;
   pageNumber?: number | null;
-  signOff?: {
-    hod: ISignature | null;
-    dean: ISignature | null;
-    dvc: ISignature | null;
-  } | null;
+  signOff?: ISignOff | null;
+  /** Approved by the DVC: watermarked APPROVED. */
+  official?: boolean;
 }
 
 /**

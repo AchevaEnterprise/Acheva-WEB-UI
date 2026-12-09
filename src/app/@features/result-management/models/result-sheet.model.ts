@@ -66,6 +66,10 @@ export interface IResultSheetEntry {
   readonly moderated: boolean;
   readonly voided: boolean;
   readonly awaitingRegistrationDecision: boolean;
+  /** Parts recorded as missing — printed as a footnote (2026-12-09). */
+  readonly missingMarks?: readonly string[];
+  /** Corrected through Result Correction after it was published (2026-12-09). */
+  readonly corrected?: boolean;
 }
 
 export interface IResultSheetSummary {

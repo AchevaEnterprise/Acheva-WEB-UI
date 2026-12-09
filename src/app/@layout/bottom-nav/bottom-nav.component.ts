@@ -14,6 +14,8 @@ import { MENU } from '../../@core/constant/menu';
 import { RoleEnum } from '../../@features/auth/model/auth.model';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
+import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
+import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
 
@@ -88,6 +90,16 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
                 messaging.unreadLabel()
               }}</span>
             }
+            @if (tab.route === 'dvc-results' && dvc.count() > 0) {
+              <span class="bnav__badge acva-caption">{{ dvc.label() }}</span>
+            }
+            @if (
+              tab.route === 'result-corrections' && corrections.count() > 0
+            ) {
+              <span class="bnav__badge acva-caption">{{
+                corrections.label()
+              }}</span>
+            }
           </span>
           <span class="bnav__label acva-caption">{{ tab.label }}</span>
         </a>
@@ -124,6 +136,8 @@ export class BottomNavComponent {
   private readonly auth = inject(AuthenticationService);
   private readonly moderation = inject(ModerationInboxBadgeService);
   readonly messaging = inject(MessagingService);
+  readonly dvc = inject(DvcResultsBadgeService);
+  readonly corrections = inject(ResultCorrectionsBadgeService);
 
   private readonly url = signal(this.router.url);
 
@@ -147,10 +161,18 @@ export class BottomNavComponent {
     return !this.tabs().some((tab) => this.matches(path, tab.route));
   });
 
-  /** Work waiting under More — a moderation to act on, a support reply. */
+  /**
+   * Work waiting under More — a moderation, a support reply, a DVC sheet or
+   * a result correction not on a tab.
+   */
   readonly moreWaiting = computed(
     () =>
-      this.moderation.pendingCount() > 0 || this.messaging.supportUnread() > 0
+      this.moderation.pendingCount() > 0 ||
+      this.messaging.supportUnread() > 0 ||
+      (this.dvc.count() > 0 &&
+        !this.tabs().some((tab) => tab.route === 'dvc-results')) ||
+      (this.corrections.count() > 0 &&
+        !this.tabs().some((tab) => tab.route === 'result-corrections'))
   );
 
   constructor() {

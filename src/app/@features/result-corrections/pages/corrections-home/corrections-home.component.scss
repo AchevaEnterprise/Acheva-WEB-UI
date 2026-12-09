@@ -1,0 +1,10 @@
+@use '../../styles/rc';
+
+:host {
+  display: block;
+}
+
+.rc-empty-start {
+  margin-top: 8px;
+  text-align: center;
+}

@@ -1,6 +1,7 @@
 import { TitleCasePipe } from '@angular/common';
 import {
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -20,6 +21,8 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, EMPTY, finalize } from 'rxjs';
@@ -34,6 +37,19 @@ import {
 } from '../../sync/models/local-entry.model';
 import { ResultEntryStore } from '../../sync/result-entry-store.service';
 import { ResultSyncService } from '../../sync/result-sync.service';
+import {
+  cleanMissingMarks,
+  gradeWithMissingMarks,
+  MarkComponent,
+} from '../../../../@core/utility/missing-marks';
+import {
+  applyMarksToRow,
+  askMissingMarks,
+  entryIdFor,
+  isPartMissing,
+  missingTagTitle,
+  openEntryNotes,
+} from '../../utils/row-missing-marks';
 import { ResultsService } from '../../../result-management/services/results.service';
 import { ToastService } from '../../../../@core/utility/toast.service';
 
@@ -44,6 +60,7 @@ type GradeColumn = 'test' | 'lab' | 'exam';
   imports: [
     ReactiveFormsModule,
     MatTableModule,
+    MatMenuModule,
     StatusBadgeComponent,
     SearchSelectComponent,
     ButtonComponent,
@@ -61,6 +78,7 @@ export class ReferenceTableResultUploadComponent {
   private readonly host = inject(ElementRef);
   private readonly store = inject(ResultEntryStore);
   private readonly sync = inject(ResultSyncService);
+  private readonly dialog = inject(MatDialog);
   private readonly resultsService = inject(ResultsService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -94,7 +112,13 @@ export class ReferenceTableResultUploadComponent {
   referenceNotice = signal<string | null>(null);
 
   readonly status: string = this.route.snapshot.queryParamMap.get('status')!;
-  readonly displayedColumns = [
+  /** Scores can be typed (and parts marked missing) only on an own first draft. */
+  readonly editable = computed(
+    () => !this.readonly() && (!this.status || this.status === 'DRAFT')
+  );
+
+  /** The row menu ("Mark missing…") exists only where scores can be typed. */
+  readonly displayedColumns = computed(() => [
     'sn',
     'registrationNumber',
     'fullName',
@@ -104,7 +128,8 @@ export class ReferenceTableResultUploadComponent {
     'total',
     'grade',
     'status',
-  ];
+    ...(this.editable() ? ['actions'] : []),
+  ]);
 
   form = this.fb.group({
     rows: this.fb.array<FormGroup>([]),
@@ -226,6 +251,10 @@ export class ReferenceTableResultUploadComponent {
       this.readonly() || (!!this.status && this.status !== 'DRAFT');
 
     const practicalOnly = this.assessmentShape() === 'PRACTICAL_ONLY';
+    const missing = cleanMissingMarks(
+      student?.missingMarks,
+      this.assessmentShape()
+    );
 
     const createNumberControl = (
       value: number | null | undefined,
@@ -245,14 +274,29 @@ export class ReferenceTableResultUploadComponent {
 
       // Disabled, not removed, on a practical-only course: the lecturer keeps
       // the familiar layout and can see the course simply has no test or exam.
-      test: createNumberControl(student?.test, isDisabled || practicalOnly),
-      lab: createNumberControl(student?.lab),
-      exam: createNumberControl(student?.exam, isDisabled || practicalOnly),
+      test: createNumberControl(
+        student?.test,
+        isDisabled || practicalOnly || missing.includes('TEST')
+      ),
+      lab: createNumberControl(
+        student?.lab,
+        isDisabled || missing.includes('LAB')
+      ),
+      exam: createNumberControl(
+        student?.exam,
+        isDisabled || practicalOnly || missing.includes('EXAM')
+      ),
 
       total: [student?.total, numberValidator],
       grade: [student?.grade],
       status: [student?.status],
       isEdited: [student?.isEdited || false],
+      moderated: [student?.moderated || false],
+      corrected: [student?.corrected || false],
+      // Parts recorded as missing — a lost script or score, counted as 0
+      // (the user, 2026-12-09) — and the saved entry's id for its tag.
+      missingMarks: [missing],
+      entryId: [entryIdFor(student)],
     });
   }
 
@@ -327,14 +371,13 @@ export class ReferenceTableResultUploadComponent {
     row.get('total')?.setValue(allEmpty ? null : total);
 
     if (row.valid) {
-      if (total >= 70) row.get('grade')?.setValue('A');
-      else if (total >= 60) row.get('grade')?.setValue('B');
-      else if (total >= 50) row.get('grade')?.setValue('C');
-      else if (total >= 45) row.get('grade')?.setValue('D');
-      else if (total >= 40) row.get('grade')?.setValue('E');
-      else row.get('grade')?.setValue('F');
-
-      row.get('status')?.setValue(total >= 40 ? 'PASS' : 'FAIL');
+      // A missing exam is an F whatever the rest adds up to (2026-12-09).
+      const { grade, status } = gradeWithMissingMarks(
+        total,
+        row.get('missingMarks')?.value
+      );
+      row.get('grade')?.setValue(grade);
+      row.get('status')?.setValue(status);
       this.hasChangesEvent.emit(true);
     } else {
       row.get('grade')?.setValue(null);
@@ -365,6 +408,7 @@ export class ReferenceTableResultUploadComponent {
       total: raw.total ?? null,
       grade: raw.grade ?? null,
       status: raw.status ?? null,
+      missingMarks: cleanMissingMarks(raw.missingMarks),
       syncStatus,
       updatedAt: Date.now(),
     };
@@ -423,6 +467,9 @@ export class ReferenceTableResultUploadComponent {
           },
           { emitEvent: false }
         );
+        // An older local copy carries no marks: the server's stand.
+        if (local.missingMarks)
+          this.applyMarks(row, cleanMissingMarks(local.missingMarks), false);
       } else if (
         local &&
         !local.serverId &&
@@ -447,6 +494,7 @@ export class ReferenceTableResultUploadComponent {
           total: raw.total ?? null,
           grade: raw.grade ?? null,
           status: raw.status ?? null,
+          missingMarks: cleanMissingMarks(raw.missingMarks),
           serverId: raw._id ?? null,
           syncStatus: 'synced',
           updatedAt: Date.now(),
@@ -457,6 +505,44 @@ export class ReferenceTableResultUploadComponent {
     if (toSeed.length) await this.store.bulkPut(toSeed);
     this.dataSource.set([...this.rows.controls]);
     this.sync.setActiveResult(rid);
+  }
+
+  readonly missingTitle = missingTagTitle;
+  readonly isMissing = isPartMissing;
+
+  /**
+   * The row menu's "Mark missing…": tick the lost parts. Ticked parts become
+   * 0 and cannot be typed; a part unticked opens again, empty, for its score.
+   */
+  openMarkMissing(index: number): void {
+    const row = this.dataSource()[index];
+    if (!row || !this.editable()) return;
+    askMissingMarks(this.dialog, row, this.assessmentShape()).subscribe(
+      (marks) => {
+        if (!marks) return;
+        this.applyMarks(row, marks, true);
+        this.handleRowInput(this.dataSource().indexOf(row));
+      }
+    );
+  }
+
+  private applyMarks(
+    row: FormGroup,
+    marks: readonly MarkComponent[],
+    reopen: boolean
+  ): void {
+    const practicalOnly = this.assessmentShape() === 'PRACTICAL_ONLY';
+    applyMarksToRow(row, marks, {
+      shape: this.assessmentShape(),
+      reopen,
+      mayEnable: (column) =>
+        this.editable() && (!practicalOnly || column === 'lab'),
+    });
+  }
+
+  /** A Missing or Moderated tag was clicked: what it means, in full. */
+  openNotes(row: FormGroup): void {
+    void openEntryNotes(this.dialog, this.store, this.resultId(), row);
   }
 
   onGradeKeydown(

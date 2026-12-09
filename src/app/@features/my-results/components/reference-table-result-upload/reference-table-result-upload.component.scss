@@ -35,3 +35,34 @@
   padding: 12px 16px;
   color: #7a5b00;
 }
+
+// The row menu ("Mark missing…") — only on an own first draft.
+
+.mat-column-actions {
+  width: 48px;
+}
+
+.row-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #eaf4ff;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

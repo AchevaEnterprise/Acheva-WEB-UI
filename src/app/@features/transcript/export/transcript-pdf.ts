@@ -70,6 +70,8 @@ const COURSE_WIDTHS = [52, '*', 36, 38, 62, 52];
 
 /** Footnote markers, matched to the notices the server builds. */
 const MODERATED_MARK = '†';
+/** A score recorded with a missing script or score (2026-12-09). */
+const MISSING_MARK = '*';
 const HELD_MARK = '‡';
 
 const BORDER = '#000000';
@@ -368,6 +370,7 @@ function headingRow(heading: string): unknown[] {
 function courseRow(course: ITranscriptCourse): unknown[] {
   const marks = [
     course.moderated ? MODERATED_MARK : '',
+    course.missing ? MISSING_MARK : '',
     course.counted ? '' : HELD_MARK,
   ].join('');
 

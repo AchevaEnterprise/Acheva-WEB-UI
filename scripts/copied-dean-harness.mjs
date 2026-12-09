@@ -159,9 +159,14 @@ await Lecturers.insertOne({
   ...deanFields,
   _id: tempDeanId,
   email: tempDeanEmail,
-  firstname: null,
+  // A Dean signs in their own name: a nameless one is held at sign-in for
+  // their details (2026-12-08), which this harness does not walk through.
+  titles: ['Prof.'],
+  firstname: 'Copied',
   middlename: null,
-  lastname: null,
+  lastname: 'Dean',
+  mustUpdateProfile: false,
+  formerHolders: [],
   masterUserId: null,
   faculty: tempFacultyId,
   role: 'DEAN',

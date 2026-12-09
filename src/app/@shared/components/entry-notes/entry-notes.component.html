@@ -1,0 +1,292 @@
+<h2 mat-dialog-title>About this score</h2>
+
+<mat-dialog-content class="en">
+  @if (loading()) {
+    <p class="acva-para-1 en-muted" aria-live="polite">Loading…</p>
+  } @else {
+    @if (notes(); as n) {
+      <section class="en-head">
+        <p class="acva-para-2 en-name">
+          {{ n.student.name | titlecase }} · {{ n.student.registrationNumber }}
+        </p>
+        <p class="acva-caption en-muted">
+          {{ n.course.code }}
+          @if (n.course.title) {
+            — {{ n.course.title }}
+          }
+          @if (n.session) {
+            · {{ n.session }}, {{ semesterLabel(n.semester) }}
+          }
+        </p>
+      </section>
+
+      <table class="en-scores" aria-label="Score as it stands">
+        <thead>
+          <tr>
+            <th scope="col">Test</th>
+            <th scope="col">Lab</th>
+            <th scope="col">Exam</th>
+            <th scope="col">Total</th>
+            <th scope="col">Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            @for (column of columns; track column) {
+              <td>{{ score(n.scores, column) }}</td>
+            }
+          </tr>
+        </tbody>
+      </table>
+
+      @if (n.missing; as missing) {
+        <section class="en-section" data-note="missing">
+          <span class="en-tag">Missing</span>
+          <p class="acva-para-2 en-title">{{ missing.label }}</p>
+          <p class="acva-para-1 en-text">{{ missing.effect }}</p>
+          <dl class="en-facts">
+            @if (missing.markedBy; as by) {
+              <div>
+                <dt>Marked missing by</dt>
+                <dd>{{ who(by) }}</dd>
+              </div>
+              @if (by.at) {
+                <div>
+                  <dt>On</dt>
+                  <dd>
+                    {{ by.at | date: 'd MMM y' }}, {{ by.at | date: 'h:mm a' }}
+                  </dd>
+                </div>
+              }
+            }
+          </dl>
+          <p class="acva-caption en-muted">
+            If the script or score turns up, the lecturer can correct it.
+          </p>
+        </section>
+      }
+
+      @if (n.moderated; as mod) {
+        <section class="en-section" data-note="moderated">
+          <span class="en-tag">Moderated</span>
+          <p class="acva-para-2 en-title">
+            This score was moderated to the minimum pass
+          </p>
+
+          <table
+            class="en-scores en-scores--compare"
+            aria-label="Score before and after moderation"
+          >
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Score</span></th>
+                <th scope="col">Test</th>
+                <th scope="col">Lab</th>
+                <th scope="col">Exam</th>
+                <th scope="col">Total</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Before</th>
+                @for (column of columns; track column) {
+                  <td>{{ score(mod.before, column) }}</td>
+                }
+              </tr>
+              <tr class="en-after">
+                <th scope="row">After</th>
+                @for (column of columns; track column) {
+                  <td>{{ score(mod.after, column) }}</td>
+                }
+              </tr>
+            </tbody>
+          </table>
+          @if (mod.beforeMissing) {
+            <p class="acva-caption en-muted">
+              The original score was recorded with: {{ mod.beforeMissing }}.
+            </p>
+          }
+
+          <dl class="en-facts">
+            @if (mod.enteredAt) {
+              <div>
+                <dt>Original score entered</dt>
+                <dd>{{ mod.enteredAt | date: 'd MMM y' }}</dd>
+              </div>
+            }
+            @if (mod.publishedAt) {
+              <div>
+                <dt>First published</dt>
+                <dd>{{ mod.publishedAt | date: 'd MMM y' }}</dd>
+              </div>
+            }
+            @if (mod.requestedBy; as by) {
+              <div>
+                <dt>Requested by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (mod.moderatedBy; as by) {
+              <div>
+                <dt>Moderated by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (mod.approvedBy; as by) {
+              <div>
+                <dt>Approved by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (mod.publishedBy; as by) {
+              <div>
+                <dt>Published by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (scopeLabel(mod.scope)) {
+              <div>
+                <dt>Moderation</dt>
+                <dd>{{ scopeLabel(mod.scope) }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      @for (fix of n.corrections ?? []; track fix.id) {
+        <section class="en-section" data-note="corrected">
+          <span class="en-tag en-tag--corrected">Corrected</span>
+          <p class="acva-para-2 en-title">{{ fix.kindLabel }}</p>
+          @if (fix.description) {
+            <p class="acva-para-1 en-text">“{{ fix.description }}”</p>
+          }
+
+          <table
+            class="en-scores en-scores--compare"
+            aria-label="Score before and after the correction"
+          >
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Score</span></th>
+                <th scope="col">Test</th>
+                <th scope="col">Lab</th>
+                <th scope="col">Exam</th>
+                <th scope="col">Total</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Before</th>
+                @for (column of columns; track column) {
+                  <td>{{ score(fix.before, column) }}</td>
+                }
+              </tr>
+              <tr class="en-after">
+                <th scope="row">After</th>
+                @for (column of columns; track column) {
+                  <td>{{ score(fix.after, column) }}</td>
+                }
+              </tr>
+            </tbody>
+          </table>
+          @if (fix.beforeMissing) {
+            <p class="acva-caption en-muted">
+              The published score was recorded with: {{ fix.beforeMissing }}.
+            </p>
+          }
+
+          <dl class="en-facts">
+            @if (fix.requestedBy; as by) {
+              <div>
+                <dt>Corrected by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @for (by of fix.approvedBy; track $index) {
+              <div>
+                <dt>Approved by</dt>
+                <dd>
+                  {{ who(by) }}
+                  @if (by.at) {
+                    , {{ by.at | date: 'd MMM y' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (fix.publishedBy; as by) {
+              <div>
+                <dt>Published by</dt>
+                <dd>{{ who(by) }}</dd>
+              </div>
+            }
+            @if (fix.publishedAt) {
+              <div>
+                <dt>Published on</dt>
+                <dd>{{ fix.publishedAt | date: 'd MMM y' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      @if (!n.missing && !n.moderated && !(n.corrections ?? []).length) {
+        <p class="acva-para-1 en-muted">This score carries no tag.</p>
+      }
+    } @else {
+      @if (data.local; as local) {
+        <section class="en-head">
+          <p class="acva-para-2 en-name">
+            {{ local.fullName | titlecase }} · {{ local.registrationNumber }}
+          </p>
+        </section>
+        @if (localLabel) {
+          <section class="en-section" data-note="missing">
+            <span class="en-tag">Missing</span>
+            <p class="acva-para-2 en-title">{{ localLabel }}</p>
+            <p class="acva-para-1 en-text">{{ localEffect }}</p>
+            <p class="acva-caption en-muted">
+              Saved on this device. Who marked it, and when, show here once it
+              reaches the server.
+            </p>
+          </section>
+        }
+      } @else if (failed()) {
+        <p class="acva-para-1 en-muted">
+          These details could not be loaded. Try again in a moment.
+        </p>
+      }
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <app-button label="Close" type="outline" (clickEvent)="close()" />
+</mat-dialog-actions>

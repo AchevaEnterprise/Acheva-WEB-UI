@@ -18,13 +18,34 @@
     <div class="input-style-1 acheva-input w-full">
       <p class="acva-para-2 fw-400 label-text">Registration Number</p>
 
-      <mat-form-field [style.width.%]="100" appearance="outline">
+      <mat-form-field
+        [style.width.%]="100"
+        appearance="outline"
+        [subscriptSizing]="regNoHint() || regNoProblem() ? 'dynamic' : 'fixed'"
+      >
         <input
           matInput
           type="text"
-          placeholder="Registration Number"
+          [placeholder]="regNoPlaceholder()"
           formControlName="registrationNumber"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          aria-describedby="add-student-regno-hint"
+          (blur)="regNoLeft.set(true)"
         />
+        @if (regNoProblem(); as problem) {
+          <mat-hint
+            id="add-student-regno-hint"
+            class="regno-hint regno-hint--bad"
+            role="alert"
+            >{{ problem }}</mat-hint
+          >
+        } @else if (regNoHint()) {
+          <mat-hint id="add-student-regno-hint" class="regno-hint">{{
+            regNoHint()
+          }}</mat-hint>
+        }
       </mat-form-field>
     </div>
   </form>

@@ -75,6 +75,8 @@ export interface IModerationOutcome {
   grade: string;
   status: 'PASS' | 'FAIL';
   submittedAt: string | Date;
+  /** On `originalScores`: parts recorded as missing (a lost script or score). */
+  missingMarks?: string[];
 }
 
 export interface IModerationAttachment {

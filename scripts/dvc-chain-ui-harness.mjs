@@ -1,16 +1,24 @@
 /**
- * The DVC chain in real browsers, across three apps (the user, 2026-11-13):
+ * The DVC chain in real browsers, across three apps (the user, 2026-12-08):
  *
  *   admin console  — Acheva invites a university's DVC and head of Exams & Records
  *   management app — each accepts the invite and lands on their dashboard
- *   staff portal   — the HOD prepares and sends a class's Semester Result,
- *                    the Dean sends it to the DVC
- *   management app — the DVC opens it, downloads the PDF and approves it;
- *                    Exams & Records file it; the head invites a teammate
- *   staff portal   — the Dean sends it out; the Course Advisor reads it
+ *   staff portal   — the Course Advisor generates the class's Semester Result
+ *                    (a warning names who is still waiting on results) and
+ *                    sends it to the HOD; the HOD approves it to the Dean;
+ *                    the Dean returns it, the HOD approves it again, the Dean
+ *                    approves it to the DVC (IG 1)
+ *   management app — the DVC finds it in In progress, opens it, downloads the
+ *                    PDF and approves it — the official record, watermarked
+ *                    APPROVED and signed CA / HOD / Dean / DVC; Exams &
+ *                    Records file it; the head invites a teammate
+ *   staff portal   — the Course Advisor reads the official sheet
  *
- * plus the house rules on every new page: brand blue only, nothing heavier
- * than weight 500.
+ * At each step the office the sheet reaches gets a badge on its DVC Results /
+ * Results menu item — on the staff portal live, without a reload (the
+ * user: "add an indicator so that the involved staff will know to open it
+ * immediately"). Plus the house rules on every new page: brand blue only,
+ * nothing heavier than weight 500.
  *
  *   DC_API=http://localhost:3100 DC_STAFF=http://localhost:4210 \
  *   DC_MGMT=http://localhost:4410 DC_ADMIN=http://localhost:4310 \
@@ -117,6 +125,8 @@ async function open(page, url, selector) {
 }
 
 /** Weight above 500, or a green, on anything visible inside `root`. */
+// Management screenshots capture the viewport: its shell renders a router
+// outlet per layout, and a full-page capture resizes the window mid-shot.
 async function houseRules(page, root) {
   return page.evaluate((rootSelector) => {
     const problems = [];
@@ -199,6 +209,10 @@ try {
     const page = await ctx.newPage();
     await open(page, link, 'text=You are invited as');
     const heading = await page.locator('h1').textContent();
+    // Titles are chips (2026-12-08); the DVC must give one.
+    const titles = page.locator('app-name-fields input[list=nf-title-list]');
+    await titles.fill('Prof.');
+    await titles.press('Enter');
     await page.locator('input[formcontrolname=firstname]').fill(firstname);
     await page.locator('input[formcontrolname=lastname]').fill(lastname);
     await page.locator('input[formcontrolname=password]').fill(NEW_PASSWORD);
@@ -209,62 +223,109 @@ try {
     return { ctx, page, heading };
   }
   const dvc = await accept(dvcLink, 'Harness', 'Vice');
+  const dvcErrors = [];
+  dvc.page.on('pageerror', (error) => dvcErrors.push(error.message));
+  dvc.page.on('console', (message) => message.type() === 'error' && dvcErrors.push(message.text()));
   check('the DVC\'s sign-up page says what the invite is for', /invited as DVC/.test(dvc.heading), dvc.heading);
-  check('…and lands them on their dashboard', await dvc.page.locator('text=To review').first().isVisible());
-  await dvc.page.screenshot({ path: `${OUT}/02-dvc-dashboard-empty.png`, fullPage: true });
+  check('…and lands them on their dashboard', await dvc.page.locator('text=Waiting on you').first().isVisible());
+  await dvc.page.screenshot({ path: `${OUT}/02-dvc-dashboard-empty.png` });
   const records = await accept(headLink, 'Records', 'Head');
   check('the head of Exams & Records signs up', /Head, Exams & Records/.test(records.heading), records.heading);
   check('…sees a Team page in their menu', await records.page.locator('nav >> text=Team').isVisible());
   check('the DVC does not', !(await dvc.page.locator('nav >> text=Team').isVisible()));
 
-  // ── The HOD prepares and sends the 100 Level Harmattan sheet ───────────
+  // ── The Course Advisor generates and sends the 100 Level sheet ────────
+  const caCtx = await context(browser, staffSeed(caSession));
+  const ca = await caCtx.newPage();
+  await open(ca, `${STAFF}/dvc-results`, '.dvc-class');
+  const level100 = ca.locator('.dvc-class', { hasText: '100 Level' });
+  check('the Course Advisor sees their class, with who is still waiting on results', await level100.isVisible(), (await level100.innerText()).replace(/\s+/g, ' ').slice(0, 120));
+  await ca.screenshot({ path: `${OUT}/03-advisor-classes.png`, fullPage: true });
+  check('the advisor\'s page keeps to the house rules', (await houseRules(ca, 'app-dvc-results')).length === 0, (await houseRules(ca, 'app-dvc-results')).join('; '));
+  await level100.locator('button', { hasText: 'Generate Semester Result' }).click();
+  await ca.locator('app-sheet-view .paper').waitFor({ timeout: 60_000 });
+  const paper = await ca.locator('app-sheet-view .paper').innerText();
+  check('Generate shows the paper\'s sheet', /SEMESTER RESULT/.test(paper) && /DEPT: MATHEMATICS/.test(paper) && /CUMMULATIVE/.test(paper) && /YEAR: ONE/.test(paper), paper.slice(0, 80).replace(/\s+/g, ' '));
+  check('…four sign lines, dotted until signed', /COURSE ADVISOR:/.test(paper) && /HOD:/.test(paper) && /DEAN, SOPS:/.test(paper) && /DVC:/.test(paper));
+  const warning = ca.locator('.prep-warning');
+  check('…and a warning that names whose results are not out', (await warning.count()) === 1 && /do not have all their results/.test(await warning.innerText()), (await warning.innerText().catch(() => '')).slice(0, 100));
+  await ca.screenshot({ path: `${OUT}/04-advisor-generate.png`, fullPage: true });
+  check('the generate page keeps to the house rules', (await houseRules(ca, 'app-dvc-prepare')).length === 0, (await houseRules(ca, 'app-dvc-prepare')).join('; '));
+
+  // The HOD's tab is open BEFORE the sheet is sent: its badge must arrive live.
   const hodCtx = await context(browser, staffSeed(hodSession));
   const hod = await hodCtx.newPage();
-  await open(hod, `${STAFF}/dvc-results`, '.dvc-class');
-  check('the HOD has DVC Results in their menu', (await hod.locator('text=DVC Results').count()) > 0);
-  const level100 = hod.locator('.dvc-class', { hasText: '100 Level' });
-  check('…with each class and how many are ready', await level100.isVisible(), (await level100.innerText()).replace(/\s+/g, ' ').slice(0, 120));
-  await hod.screenshot({ path: `${OUT}/03-hod-classes.png`, fullPage: true });
-  check('the HOD page keeps to the house rules', (await houseRules(hod, 'app-dvc-results')).length === 0, (await houseRules(hod, 'app-dvc-results')).join('; '));
-  await level100.locator('text=Prepare Semester Result').click();
-  await hod.locator('app-sheet-view .paper').waitFor({ timeout: 60_000 });
-  const paper = await hod.locator('app-sheet-view .paper').innerText();
-  check('the preview is the paper\'s sheet', /SEMESTER RESULT/.test(paper) && /DEPT: MATHEMATICS/.test(paper) && /CUMMULATIVE/.test(paper) && /YEAR: ONE/.test(paper), paper.slice(0, 80).replace(/\s+/g, ' '));
-  await hod.screenshot({ path: `${OUT}/04-hod-prepare.png`, fullPage: true });
-  await hod.locator('button', { hasText: 'Send to the Dean' }).click();
-  await hod.waitForURL(/\/dvc-results\/[a-f0-9]{24}$/, { timeout: 30_000 });
-  sheetId = hod.url().split('/').pop();
-  await hod.locator('app-status-badge', { hasText: 'With the Dean' }).waitFor({ timeout: 30_000 });
-  check('the HOD sends it to the Dean', true, sheetId);
+  await open(hod, `${STAFF}/dashboard`, 'a[href="/dvc-results"]');
+  await ca.locator('button', { hasText: 'Send to the HOD' }).click();
+  await ca.waitForURL(/\/dvc-results\/[a-f0-9]{24}$/, { timeout: 30_000 });
+  sheetId = ca.url().split('/').pop();
+  await ca.locator('app-status-badge', { hasText: 'With the HOD' }).waitFor({ timeout: 30_000 });
+  check('the advisor sends it to the HOD', true, sheetId);
 
-  // ── The Dean sends it to the DVC ───────────────────────────────────────
+  const badge = (page) => page.locator('a[href="/dvc-results"] .side-nav__menu-badge, [aria-label*="DVC Results"] .side-nav__menu-badge').first();
+  await badge(hod).waitFor({ timeout: 30_000 });
+  check('the HOD\'s DVC Results menu shows a badge at once, without a reload', (await badge(hod).innerText()).trim() === '1', await badge(hod).innerText());
+  await hod.screenshot({ path: `${OUT}/05-hod-badge.png`, fullPage: true });
+
+  // ── The HOD approves it to the Dean ────────────────────────────────────
   const deanCtx = await context(browser, staffSeed(deanSession));
   const dean = await deanCtx.newPage();
+  await open(dean, `${STAFF}/dashboard`, 'a[href="/dvc-results"]');
+  await open(hod, `${STAFF}/dvc-results`, '.dvc-tab');
+  const hodRow = hod.locator('.dvc-table tbody tr.dvc-row--mine', { hasText: 'Semester Result' }).first();
+  await hodRow.waitFor({ timeout: 30_000 });
+  check('in the HOD\'s list it is marked as waiting on them', /Waiting on you/.test(await hodRow.innerText()));
+  check('…and the In progress tab says how many', /1 waiting on you/.test(await hod.locator('.dvc-tab--on').innerText()));
+  await hod.screenshot({ path: `${OUT}/06-hod-list.png`, fullPage: true });
+  check('the HOD\'s list keeps to the house rules', (await houseRules(hod, 'app-dvc-results')).length === 0, (await houseRules(hod, 'app-dvc-results')).join('; '));
+  await hodRow.locator('input[type=checkbox]').check();
+  await hod.locator('.dvc-bulk button', { hasText: 'Approve and send to the Dean' }).click();
+  await hod.waitForFunction(() => !document.querySelector('.dvc-bulk'), null, { timeout: 30_000 });
+  await hod.locator('.dvc-table tbody tr', { hasText: 'With the Dean' }).first().waitFor({ timeout: 30_000 });
+  check('the HOD approves it to the Dean', true);
+  await badge(dean).waitFor({ timeout: 30_000 });
+  check('…and the Dean\'s badge appears without a reload', (await badge(dean).innerText()).trim() === '1');
+
+  // ── The Dean returns it; the HOD approves again; the Dean approves ─────
+  await open(dean, `${STAFF}/dvc-results/${sheetId}`, 'app-sheet-view .paper');
+  check('the Dean\'s sheet page says it is waiting on them', await dean.locator('.det-banner--mine').isVisible());
+  await dean.locator('.det-actions button', { hasText: 'Return to the HOD' }).click();
+  await dean.locator('app-dvc-note-dialog textarea').fill('Sign the cover page first');
+  await dean.locator('app-dvc-note-dialog button[type=submit]').click();
+  await dean.locator('app-status-badge', { hasText: 'Returned to the HOD' }).waitFor({ timeout: 30_000 });
+  check('the Dean returns it to the HOD with a reason', true);
+  await badge(hod).waitFor({ timeout: 30_000 });
+  await open(hod, `${STAFF}/dvc-results/${sheetId}`, 'app-sheet-view .paper');
+  check('the HOD sees why it came back', /Sign the cover page first/.test(await hod.locator('.det-banner--mine').innerText()));
+  await hod.locator('.det-actions button', { hasText: 'Approve and send to the Dean' }).click();
+  await hod.locator('app-status-badge', { hasText: 'With the Dean' }).waitFor({ timeout: 30_000 });
+  check('…and approves it again from the sheet', true);
+
   await open(dean, `${STAFF}/dvc-results`, '.dvc-tab');
-  const row = dean.locator('.dvc-table tbody tr', { hasText: 'Semester Result' }).first();
-  await row.waitFor({ timeout: 30_000 });
-  check('the Dean finds it waiting to go to the DVC', await row.isVisible());
-  await row.locator('input[type=checkbox]').check();
-  await dean.locator('.dvc-bulk button').click();
-  await dean.locator('.dvc-tab--on', { hasText: 'To send to the DVC' }).waitFor();
+  const deanRow = dean.locator('.dvc-table tbody tr.dvc-row--mine', { hasText: 'Semester Result' }).first();
+  await deanRow.waitFor({ timeout: 30_000 });
+  await deanRow.locator('input[type=checkbox]').check();
+  await dean.locator('.dvc-bulk button', { hasText: 'Approve and send to the DVC' }).click();
   await dean.waitForFunction(() => !document.querySelector('.dvc-bulk'), null, { timeout: 30_000 });
-  await dean.locator('.dvc-tab', { hasText: 'With the DVC' }).click();
   await dean.locator('.dvc-table tbody tr', { hasText: 'IG 1' }).waitFor({ timeout: 30_000 });
-  check('…and it goes to the DVC, numbered IG 1', true);
-  await dean.screenshot({ path: `${OUT}/05-dean-with-dvc.png`, fullPage: true });
+  check('the Dean approves it to the DVC, numbered IG 1', true);
+  await dean.screenshot({ path: `${OUT}/07-dean-sent.png`, fullPage: true });
 
   // ── The DVC vets and approves ──────────────────────────────────────────
   await open(dvc.page, `${MGMT}/dashboard`, '.stat');
-  await dvc.page.waitForFunction(() => document.querySelector('.stat__value')?.textContent?.trim() === '1', null, { timeout: 30_000 });
-  check('the DVC\'s dashboard counts one to review', true);
-  await dvc.page.screenshot({ path: `${OUT}/06-dvc-dashboard.png`, fullPage: true });
+  await dvc.page.locator('.nav-badge').first().waitFor({ timeout: 30_000 });
+  check('the DVC\'s Results menu shows a badge', (await dvc.page.locator('.nav-badge').first().innerText()).trim() === '1');
+  await dvc.page.screenshot({ path: `${OUT}/08-dvc-dashboard.png` });
   await open(dvc.page, `${MGMT}/results`, '.mg-table tbody tr');
-  await dvc.page.screenshot({ path: `${OUT}/07-dvc-results.png`, fullPage: true });
+  check('the DVC\'s list has two sections, In progress and Approved', /In progress/.test(await dvc.page.locator('.mg-tabs').innerText()) && /Approved/.test(await dvc.page.locator('.mg-tabs').innerText()) && (await dvc.page.locator('.mg-tab').count()) === 2);
+  const dvcRow = dvc.page.locator('.mg-table tbody tr.row--mine').first();
+  check('…the sheet is in In progress, marked as waiting on them', await dvcRow.isVisible() && /Waiting on you/.test(await dvcRow.innerText()));
+  await dvc.page.screenshot({ path: `${OUT}/09-dvc-results.png` });
   check('the results page keeps to the house rules', (await houseRules(dvc.page, 'app-results')).length === 0, (await houseRules(dvc.page, 'app-results')).join('; '));
-  await dvc.page.locator('.mg-table tbody tr').first().click();
+  await dvcRow.click();
   await dvc.page.locator('app-sheet-view .paper').waitFor({ timeout: 30_000 });
   const dvcPaper = await dvc.page.locator('app-sheet-view .paper').innerText();
-  check('the DVC reads the sheet, IG 1 and the HOD\'s and Dean\'s sign-off', /IG 1/.test(dvcPaper) && /HOD: HOD MTH/.test(dvcPaper) && /DEAN, SOPS: DEAN SOPS/.test(dvcPaper), dvcPaper.slice(-160).replace(/\s+/g, ' '));
+  check('the DVC reads the sheet, IG 1, signed by the advisor, the HOD and the Dean', /IG 1/.test(dvcPaper) && /COURSE ADVISOR: \S/.test(dvcPaper) && /HOD: \S/.test(dvcPaper) && /DEAN, SOPS: \S/.test(dvcPaper), `${(await dvc.page.locator('.paper__signs').innerHTML()).replace(/<!--[^>]*-->/g, '').replace(/\s+/g, ' ').slice(0, 400)} | errors: ${dvcErrors.join(' / ').slice(0, 300)}`);
   const [download] = await Promise.all([
     dvc.page.waitForEvent('download', { timeout: 60_000 }),
     dvc.page.locator('button', { hasText: 'Download PDF' }).click(),
@@ -274,53 +335,62 @@ try {
   const bytes = statSync(pdfPath).size;
   check('…downloads it as a PDF', bytes > 5000 && download.suggestedFilename().startsWith('IG 1 MATHEMATICS SEMESTER RESULT'), `${download.suggestedFilename()} ${bytes} bytes`);
   check('…the PDF is a PDF', readFileSync(pdfPath).subarray(0, 4).toString() === '%PDF');
-  await dvc.page.screenshot({ path: `${OUT}/08-dvc-sheet.png`, fullPage: true });
   await dvc.page.locator('.actions button', { hasText: 'Approve' }).click();
   await dvc.page.locator('mat-dialog-container button[type=submit]', { hasText: 'Approve' }).click();
   await dvc.page.locator('.mg-chip', { hasText: 'Approved' }).waitFor({ timeout: 30_000 });
   check('the DVC approves it', true);
-  check('…and the sheet now carries the DVC\'s approval', /APPROVED, DVC: Harness Vice/.test(await dvc.page.locator('app-sheet-view').innerText()));
+  const approvedView = await dvc.page.locator('app-sheet-view').innerText();
+  check('…it is the official record: watermarked APPROVED, signed by the DVC', (await dvc.page.locator('app-sheet-view .paper__watermark').count()) === 1 && /DVC: Prof\. Harness Vice/.test(approvedView), approvedView.slice(-200).replace(/\s+/g, ' '));
+  await dvc.page.screenshot({ path: `${OUT}/10-dvc-approved.png` });
+  const [approvedDownload] = await Promise.all([
+    dvc.page.waitForEvent('download', { timeout: 60_000 }),
+    dvc.page.locator('button', { hasText: 'Download PDF' }).click(),
+  ]);
+  await approvedDownload.saveAs(`${OUT}/sheet-approved.pdf`);
+  check('…and the approved sheet downloads as a PDF too', readFileSync(`${OUT}/sheet-approved.pdf`).subarray(0, 4).toString() === '%PDF');
+  await open(dvc.page, `${MGMT}/results?box=approved`, '.mg-table tbody tr');
+  check('…and moves to the DVC\'s Approved section', (await dvc.page.locator('.mg-table tbody tr').count()) >= 1 && (await dvc.page.locator('.nav-badge').count()) === 0);
 
   // ── Exams & Records file it; the head adds a teammate ─────────────────
   await open(records.page, `${MGMT}/results`, '.mg-table tbody tr');
-  check('Exams & Records have it to file', await records.page.locator('.mg-tab--on', { hasText: 'To file' }).isVisible());
+  check('Exams & Records have it to file, with a badge on Results', await records.page.locator('.mg-tab--on', { hasText: 'To file' }).isVisible() && (await records.page.locator('.nav-badge').first().innerText()).trim() === '1');
   await records.page.locator('.mg-table tbody tr').first().click();
   await records.page.locator('button', { hasText: 'Mark as filed' }).click();
   await records.page.locator('mat-dialog-container textarea').fill('Senate file 12');
   await records.page.locator('mat-dialog-container button[type=submit]').click();
-  await records.page.locator('.mg-banner', { hasText: 'Filed by Records Head' }).waitFor({ timeout: 30_000 });
+  // Names show with every title (2026-12-08); `accept` gave each one "Prof.".
+  await records.page.locator('.mg-banner', { hasText: 'Filed by Prof. Records Head' }).waitFor({ timeout: 30_000 });
   check('…and file it, with where it is kept', await records.page.locator('.mg-banner', { hasText: 'Senate file 12' }).isVisible());
-  await records.page.screenshot({ path: `${OUT}/09-records-filed.png`, fullPage: true });
+  await records.page.waitForFunction(() => !document.querySelector('.nav-badge'), null, { timeout: 30_000 }).catch(() => undefined);
+  check('…and the badge on Results goes', (await records.page.locator('.nav-badge').count()) === 0);
+  await records.page.screenshot({ path: `${OUT}/11-records-filed.png` });
   await open(records.page, `${MGMT}/team`, 'text=Add a member');
   await records.page.locator('input[type=email]').fill(MEMBER_EMAIL);
   await records.page.locator('button', { hasText: 'Send invite' }).click();
   await records.page.locator('.invite__done input').waitFor({ timeout: 30_000 });
   check('the head invites a teammate and gets their link', (await records.page.locator('.invite__done input').inputValue()).includes('/register?token='));
-  await records.page.screenshot({ path: `${OUT}/10-records-team.png`, fullPage: true });
+  await records.page.screenshot({ path: `${OUT}/12-records-team.png` });
   check('the team page keeps to the house rules', (await houseRules(records.page, 'app-team')).length === 0, (await houseRules(records.page, 'app-team')).join('; '));
 
-  // ── The Dean sends it out; the advisor reads it ───────────────────────
-  await open(dean, `${STAFF}/dvc-results`, '.dvc-tab');
-  await dean.locator('.dvc-tab', { hasText: 'Approved — send out' }).click();
-  const approvedRow = dean.locator('.dvc-table tbody tr', { hasText: 'Semester Result' }).first();
-  await approvedRow.waitFor({ timeout: 30_000 });
-  await approvedRow.locator('input[type=checkbox]').check();
-  await dean.locator('.dvc-bulk button', { hasText: 'Send out' }).click();
-  await dean.waitForFunction(() => !document.querySelector('.dvc-bulk'), null, { timeout: 30_000 });
-  await dean.locator('.dvc-tab', { hasText: 'Sent out' }).click();
-  await dean.locator('.dvc-table tbody tr', { hasText: 'Semester Result' }).waitFor({ timeout: 30_000 });
-  check('the Dean sends the approved sheet out', true);
-
-  const caCtx = await context(browser, staffSeed(caSession));
-  const ca = await caCtx.newPage();
-  await open(ca, `${STAFF}/dvc-results`, '.dvc-table tbody tr');
-  await ca.locator('.dvc-table tbody tr').first().click();
-  await ca.locator('text=official record of these results').waitFor({ timeout: 30_000 });
-  check('the Course Advisor opens it as the official record', true);
-  await ca.screenshot({ path: `${OUT}/11-advisor-sheet.png`, fullPage: true });
+  // ── The advisor reads the official sheet ──────────────────────────────
+  await open(ca, `${STAFF}/dvc-results`, '.dvc-tab');
+  await ca.locator('.dvc-tab', { hasText: 'Approved' }).click();
+  await ca.locator('.dvc-table tbody tr', { hasText: 'Semester Result' }).first().click();
+  await ca.locator('text=official record of these results').first().waitFor({ timeout: 30_000 });
+  check('the Course Advisor opens it as the official record, watermarked', (await ca.locator('app-sheet-view .paper__watermark').count()) === 1);
+  await ca.screenshot({ path: `${OUT}/13-advisor-official.png`, fullPage: true });
   check('the staff sheet page keeps to the house rules', (await houseRules(ca, 'app-dvc-result-detail')).length === 0, (await houseRules(ca, 'app-dvc-result-detail')).join('; '));
 } catch (error) {
   check('the run finished', false, error.message.split('\n')[0]);
+  // Every open page as it stood, so a failure says where it stopped.
+  let n = 0;
+  for (const ctx of browser.contexts()) {
+    for (const page of ctx.pages()) {
+      n += 1;
+      await page.screenshot({ path: `${OUT}/failed-${n}.png` }).catch(() => undefined);
+      console.log(`  page ${n}: ${page.url()} → ${OUT}/failed-${n}.png`);
+    }
+  }
 } finally {
   await browser.close();
   await db.collection('resultsubmissions').deleteMany({ createdAt: { $gte: startedAt } });

@@ -14,6 +14,8 @@ let refreshFailureCount = 0;
 const maxRefreshFailures = 2;
 let lastRefreshFailure = 0;
 const refreshCooldownMs = 30000; // 30 seconds
+/** One sign-out and one toast, however many requests the page had in flight. */
+let lastProfileHold = 0;
 
 export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthenticationService);
@@ -21,6 +23,28 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      // A Head or Dean whose title and name are not on record yet, or whose
+      // office Acheva has handed to a new holder (2026-12-08). The server will
+      // never renew this session, so trying used to cost a round trip on
+      // every request and left pages loading forever. Sign out once and
+      // say why. Signing in again goes straight to the details page.
+      if (
+        error.status === HttpStatusCode.Unauthorized &&
+        error.error?.code === 'PROFILE_UPDATE_REQUIRED'
+      ) {
+        const now = Date.now();
+        if (now - lastProfileHold > 5000) {
+          lastProfileHold = now;
+          authService.logOut();
+          toast.showNotification(
+            'warning',
+            'Your details are needed',
+            'Sign in again to give your title and name. Results you sign will carry them.'
+          );
+        }
+        return throwError(() => error);
+      }
+
       if (error.status === HttpStatusCode.Unauthorized) {
         const refreshToken = authService.getRefreshToken;
 
@@ -80,7 +104,10 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           }),
           catchError((refreshError) => {
             refreshInProgress = false;
-            refreshSubject.complete();
+            // ERROR the requests that were waiting on this renewal. Completing
+            // it ended them with no value and no error, so their pages showed
+            // placeholders forever.
+            refreshSubject.error(refreshError);
             refreshSubject = new Subject<string>();
 
             refreshFailureCount++;

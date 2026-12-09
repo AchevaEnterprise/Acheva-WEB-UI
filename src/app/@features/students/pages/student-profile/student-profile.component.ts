@@ -1,5 +1,6 @@
 import { DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +10,11 @@ import {
   LevelsEnum,
   SemesterEnum,
 } from '../../../../@core/models/school.model';
+import { missingMarksLabel } from '../../../../@core/utility/missing-marks';
+import {
+  EntryNotesComponent,
+  IEntryNotesData,
+} from '../../../../@shared/components/entry-notes/entry-notes.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -57,6 +63,7 @@ export class StudentProfileComponent implements OnInit {
   private readonly transcriptService = inject(TranscriptExportService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
 
   // ── Template constants ─────────────────────────────────────────────────────
   readonly SemesterEnum = SemesterEnum;
@@ -163,6 +170,28 @@ export class StudentProfileComponent implements OnInit {
           this.fetchCgpa();
         },
       });
+  }
+
+  /** Is this part of the score marked missing (a lost script or score)? */
+  partMissing(
+    result: StudentResultType,
+    part: 'TEST' | 'LAB' | 'EXAM'
+  ): boolean {
+    return (result.missingMarks ?? []).includes(part);
+  }
+
+  missingTitle(result: StudentResultType): string {
+    return `${missingMarksLabel(result.missingMarks)} — open for details`;
+  }
+
+  /** A Missing or Moderated tag: the old score, who did what and when. */
+  openNotes(result: StudentResultType): void {
+    const data: IEntryNotesData = { entryId: result._id };
+    this.dialog.open(EntryNotesComponent, {
+      width: '36rem',
+      maxWidth: '95vw',
+      data,
+    });
   }
 
   /**

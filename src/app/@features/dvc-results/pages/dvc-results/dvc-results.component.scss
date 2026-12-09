@@ -11,6 +11,14 @@
   }
 }
 
+.dvc-generate {
+  margin-bottom: 32px;
+
+  h4 {
+    margin: 0 0 16px;
+  }
+}
+
 .dvc-pickers {
   display: flex;
   flex-wrap: wrap;
@@ -55,7 +63,7 @@
     justify-content: space-between;
     gap: 8px;
 
-    h4 {
+    h5 {
       margin: 0;
     }
   }
@@ -85,35 +93,6 @@
     p {
       margin: 0;
     }
-  }
-
-  &__sheets {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 16px 0 0;
-    border-top: 1px solid #f3f4f6;
-    list-style: none;
-  }
-}
-
-.dvc-sheet {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 8px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: rgb(119 187 255 / 12%);
   }
 }
 
@@ -159,34 +138,6 @@
   list-style: none;
 }
 
-.dvc-returned {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 24px;
-  padding: 16px;
-  border: 1px solid rgb(119 187 255 / 60%);
-  border-radius: 8px;
-  background: rgb(119 187 255 / 12%);
-
-  h4 {
-    margin: 0;
-  }
-
-  &__row {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    background: #fff;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-}
-
 .dvc-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -214,12 +165,23 @@
     color: #6b7280;
   }
 
+  /* "3 waiting on you" — what the staff member should open now. */
+
+  &__waiting {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgb(119 187 255 / 24%);
+    color: #2793ff;
+    font-size: 0.75rem;
+  }
+
   &--on {
     border-color: #2793ff;
     background: #2793ff;
     color: #fff;
 
-    .dvc-tab__count {
+    .dvc-tab__count,
+    .dvc-tab__waiting {
       background: rgb(255 255 255 / 22%);
       color: #fff;
     }
@@ -269,6 +231,28 @@
       background: rgb(119 187 255 / 8%);
     }
   }
+
+  /* On this viewer's desk: a brand-blue edge and a tint, listed first. */
+
+  tbody tr.dvc-row--mine td {
+    background: rgb(119 187 255 / 10%);
+  }
+
+  tbody tr.dvc-row--mine td:first-child {
+    box-shadow: inset 3px 0 0 #2793ff;
+  }
+}
+
+.dvc-new {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #2793ff;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: middle;
 }
 
 .dvc-check {

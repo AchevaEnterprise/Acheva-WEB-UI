@@ -13,8 +13,11 @@ import { UtilityService } from '../../@core/utility/utility.service';
 import { RoleEnum } from '../../@features/auth/model/auth.model';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
+import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
+import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { TAB_ROUTES } from '../bottom-nav/bottom-nav.component';
+import { displayName } from '../../@core/utility/official-name';
 
 const OFFICE_NAMES: Readonly<Record<string, string>> = {
   [RoleEnum.DEAN]: 'Dean',
@@ -43,13 +46,22 @@ const WORK_AS: readonly RoleEnum[] = [
   template: `
     <div class="more">
       <span class="more__handle" aria-hidden="true"></span>
-      <header class="more__who">
+      <!-- The name opens My profile (2026-12-08). -->
+      <button
+        type="button"
+        class="more__who"
+        aria-label="My profile"
+        (click)="go('profile')"
+      >
         <span class="more__avatar" aria-hidden="true">{{ initial() }}</span>
         <div class="more__id">
           <p class="acva-para-2 fw-500">{{ name() }}</p>
-          <p class="acva-caption more__muted">{{ office() }}</p>
+          <p class="acva-caption more__muted">{{ office() }} · My profile</p>
         </div>
-      </header>
+        <svg class="more__chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </button>
 
       <ul class="more__list">
         @for (item of items(); track item.route) {
@@ -71,6 +83,16 @@ const WORK_AS: readonly RoleEnum[] = [
               @if (item.route === 'support' && messaging.supportUnread() > 0) {
                 <span class="more__count acva-caption">{{
                   messaging.supportLabel()
+                }}</span>
+              }
+              @if (item.route === 'dvc-results' && dvc.count() > 0) {
+                <span class="more__count acva-caption">{{ dvc.label() }}</span>
+              }
+              @if (
+                item.route === 'result-corrections' && corrections.count() > 0
+              ) {
+                <span class="more__count acva-caption">{{
+                  corrections.label()
                 }}</span>
               }
               <svg class="more__chevron" viewBox="0 0 24 24" aria-hidden="true">
@@ -136,6 +158,8 @@ export class MoreSheetComponent {
   private readonly utils = inject(UtilityService);
   readonly messaging = inject(MessagingService);
   readonly moderation = inject(ModerationInboxBadgeService);
+  readonly dvc = inject(DvcResultsBadgeService);
+  readonly corrections = inject(ResultCorrectionsBadgeService);
 
   readonly account = this.auth.activeAccount;
   readonly activeRole = computed(
@@ -144,13 +168,17 @@ export class MoreSheetComponent {
   readonly name = computed(() => {
     const account = this.account();
     return (
-      [account?.firstname, account?.lastname].filter(Boolean).join(' ') ||
+      displayName({
+        titles: account?.titles ?? [],
+        firstname: account?.firstname ?? null,
+        lastname: account?.lastname ?? null,
+      }) ||
       account?.email ||
       ''
     );
   });
   readonly initial = computed(() =>
-    (this.name() || 'A').charAt(0).toUpperCase()
+    (this.account()?.firstname || this.name() || 'A').charAt(0).toUpperCase()
   );
   readonly office = computed(() => {
     const account = this.account();

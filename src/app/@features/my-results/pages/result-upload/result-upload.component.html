@@ -261,6 +261,7 @@
   </div>
 
   <div class="mt-4">
+    <app-missing-marks-banner [summary]="missingMarks()" />
     @switch (activeSegment().value) {
       @case ('REGULAR') {
         <app-regular-table-result-upload

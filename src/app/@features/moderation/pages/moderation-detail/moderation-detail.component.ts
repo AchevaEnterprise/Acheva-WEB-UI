@@ -39,6 +39,7 @@ import {
   refId,
 } from '../../utils/moderation-workflow';
 import { normalizeSessionGroups } from '../../utils/session-results';
+import { missingMarksLabel } from '../../../../@core/utility/missing-marks';
 
 /** One session-worth of the student's published history (accordion row). */
 interface IHistorySession {
@@ -83,6 +84,9 @@ interface IHistorySession {
   styleUrl: './moderation-detail.component.scss',
 })
 export class ModerationDetailComponent implements OnInit {
+  /** "Missing exam script" — the original fail came from a lost script or score. */
+  readonly missingLabel = missingMarksLabel;
+
   private readonly moderationService = inject(ModerationService);
   private readonly resultsService = inject(ResultsService);
   private readonly authService = inject(AuthenticationService);

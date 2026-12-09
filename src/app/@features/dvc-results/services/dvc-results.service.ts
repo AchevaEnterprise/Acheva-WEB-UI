@@ -1,11 +1,11 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { IAPIResponse } from '../../../@core/models/api-response.model';
 import {
-  IDepartmentOverview,
+  IAdvisorOverview,
   ISheetDetail,
   ISheetPreview,
   ISheetRequest,
@@ -14,29 +14,26 @@ import {
 } from '../models/dvc-result.model';
 
 /**
- * The staff side of the DVC chain (backend `result-submissions`): the HOD
- * prepares and sends, the Dean sends on, returns and sends out, Course
- * Advisors read what was sent to them.
+ * The staff side of the DVC chain (backend `result-submissions`, the user,
+ * 2026-12-08): the Course Advisor generates and sends; the HOD approves to
+ * the Dean or returns; the Dean approves to the DVC or returns. Approve and
+ * return are one route each — the server acts as the caller's office.
  */
 @Injectable({ providedIn: 'root' })
 export class DvcResultsService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.BASE_URL}/result-submissions`;
 
-  overview(
-    session?: string,
-    semester?: string
-  ): Observable<IDepartmentOverview> {
+  overview(session?: string, semester?: string): Observable<IAdvisorOverview> {
     let params = new HttpParams();
     if (session) params = params.set('session', session);
     if (semester) params = params.set('semester', semester);
     return this.http
-      .get<
-        IAPIResponse<IDepartmentOverview>
-      >(`${this.url}/overview`, { params })
+      .get<IAPIResponse<IAdvisorOverview>>(`${this.url}/overview`, { params })
       .pipe(map((resp) => resp.data));
   }
 
+  /** "Generate" — nothing is saved. */
   preview(request: ISheetRequest): Observable<ISheetPreview> {
     return this.http
       .post<IAPIResponse<ISheetPreview>>(`${this.url}/preview`, request)
@@ -53,6 +50,15 @@ export class DvcResultsService {
     return this.http
       .get<IAPIResponse<IStaffSheetList>>(this.url)
       .pipe(map((resp) => resp.data));
+  }
+
+  /** How many sheets wait on the signed-in office. Quiet: the badge never toasts. */
+  waiting(): Observable<number> {
+    return this.http
+      .get<IAPIResponse<{ count: number }>>(`${this.url}/waiting`, {
+        headers: new HttpHeaders({ 'X-Silent-Error': '1' }),
+      })
+      .pipe(map((resp) => resp.data?.count ?? 0));
   }
 
   detail(id: string): Observable<ISheetDetail> {
@@ -75,25 +81,19 @@ export class DvcResultsService {
       .pipe(map((resp) => resp.data));
   }
 
-  returnToHod(id: string, reason: string): Observable<ISheetDetail> {
+  /** The HOD's approval goes to the Dean; the Dean's to the DVC. */
+  approve(ids: string[]): Observable<ISheetSummary[]> {
+    return this.http
+      .post<
+        IAPIResponse<{ approved?: ISheetSummary[]; sent?: ISheetSummary[] }>
+      >(`${this.url}/approve`, { ids })
+      .pipe(map((resp) => resp.data.approved ?? resp.data.sent ?? []));
+  }
+
+  /** One step back: the HOD's to the Course Advisor, the Dean's to the HOD. */
+  returnSheet(id: string, reason: string): Observable<ISheetDetail> {
     return this.http
       .patch<IAPIResponse<ISheetDetail>>(`${this.url}/${id}/return`, { reason })
       .pipe(map((resp) => resp.data));
-  }
-
-  sendToDvc(ids: string[]): Observable<ISheetSummary[]> {
-    return this.http
-      .post<
-        IAPIResponse<{ sent: ISheetSummary[] }>
-      >(`${this.url}/send-to-dvc`, { ids })
-      .pipe(map((resp) => resp.data.sent));
-  }
-
-  release(ids: string[]): Observable<ISheetSummary[]> {
-    return this.http
-      .post<
-        IAPIResponse<{ released: ISheetSummary[] }>
-      >(`${this.url}/release`, { ids })
-      .pipe(map((resp) => resp.data.released));
   }
 }

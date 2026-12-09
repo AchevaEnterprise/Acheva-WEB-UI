@@ -75,19 +75,16 @@
           </mat-form-field>
         </div>
 
-        @if (form.get('role')?.value === RoleEnum.LECTURER) {
-          <div class="input-style-1 acheva-input w-full">
-            <p class="acva-para-2 fw-400 label-text">Full Name</p>
-
-            <mat-form-field [style.width.%]="100" appearance="outline">
-              <input
-                matInput
-                type="text"
-                placeholder="First Name &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Middle Name &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Surname"
-                formControlName="fullname"
-              />
-            </mat-form-field>
-          </div>
+        @if (form.get('role')?.value) {
+          <!-- Everyone signs with a name; a Head or Dean signs results with
+               it, so titles matter (2026-12-08). -->
+          <app-official-name-fields
+            [group]="name"
+            [showSignature]="
+              form.get('role')?.value === RoleEnum.HOD ||
+              form.get('role')?.value === RoleEnum.DEAN
+            "
+          />
         }
 
         <div class="input-style-1 acheva-input w-full">
@@ -110,33 +107,6 @@
             />
           </mat-form-field>
         </div>
-
-        @if (form.get('role')?.value === RoleEnum.LECTURER) {
-          <div class="input-style-1 acheva-input w-full">
-            <p class="acva-para-2 fw-400 label-text">Title</p>
-
-            <mat-form-field [style.width.%]="100" appearance="outline">
-              <span matPrefix mat-icon-button>
-                <app-svg
-                  svgWidth="1rem"
-                  svgHeight="1rem"
-                  src="icons/general/email-icon.svg"
-                ></app-svg>
-              </span>
-
-              <mat-select
-                placeholder="Select your title"
-                formControlName="title"
-              >
-                @for (title of titleOptions(); track $index) {
-                  <mat-option [value]="title.value">{{
-                    title.label
-                  }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-        }
 
         <div class="grid grid-cols-2 gap-3 w-full">
           @if (
@@ -290,7 +260,7 @@
       <app-button
         class="w-96"
         label="Create Account"
-        [disabled]="form.invalid"
+        [disabled]="form.invalid || name.invalid"
         [loading]="isLoading()"
         (clickEvent)="submitForm()"
       />

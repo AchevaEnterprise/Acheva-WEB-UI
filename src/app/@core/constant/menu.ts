@@ -70,6 +70,23 @@ export const MENU: IMenu[] = [
     accessRole: [RoleEnum.HOD, RoleEnum.DEAN, RoleEnum.COURSE_ADVISOR],
   },
   {
+    // Result Correction (2026-12-09): a published score corrected by the
+    // lecturer who uploaded it or the coordinator who handled it, up the
+    // same chain. Kept apart from Result Management on purpose.
+    label: 'Result Correction',
+    active_icon: 'icons/menu/result-correction-active.svg',
+    inactive_icon: 'icons/menu/result-correction-inactive.svg',
+    route: 'result-corrections',
+    isActive: true,
+    accessRole: [
+      RoleEnum.DEAN,
+      RoleEnum.HOD,
+      RoleEnum.COURSE_ADVISOR,
+      RoleEnum.COURSE_COORDINATOR,
+      RoleEnum.LECTURER,
+    ],
+  },
+  {
     label: 'Messages',
     active_icon: 'icons/menu/messages-active.svg',
     inactive_icon: 'icons/menu/messages-inactive.svg',

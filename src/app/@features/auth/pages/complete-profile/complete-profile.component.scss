@@ -1,0 +1,21 @@
+// On top of the sign-in page's split layout (login.component.scss).
+
+.office-card {
+  width: 80%;
+  padding: 16px;
+  border: 1px solid #cfe5ff;
+  border-radius: 12px;
+  background: #f3f9ff;
+
+  @media (width <= 767px) {
+    width: 100%;
+  }
+}
+
+.office-card__office {
+  color: #1d6fc7;
+}
+
+.complete__bad {
+  color: #b91c1c;
+}

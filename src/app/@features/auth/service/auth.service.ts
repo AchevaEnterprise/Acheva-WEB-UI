@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { Idle } from '@ng-idle/core';
 import { Store } from '@ngrx/store';
-import { Observable, tap } from 'rxjs';
+import { filter, Observable, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { IAPIResponse } from '../../../@core/models/api-response.model';
 import { STORAGE_KEYS } from '../../../@core/models/storage.model';
@@ -14,12 +14,19 @@ import {
   IAccessRefreshToken,
   IAccount,
   IAuthProfile,
+  IChangePassword,
+  ICompleteProfile,
+  IHeldSignIn,
+  ISignInOutcome,
+  isHeldSignIn,
   ILogIn,
   IResetPassword,
   ISignUp,
   RoleEnum,
   IOccupiedLeadershipRoles,
 } from '../model/auth.model';
+
+const HELD_SIGN_IN_KEY = 'acheva-held-sign-in';
 
 @Injectable({
   providedIn: 'root',
@@ -44,6 +51,72 @@ export class AuthenticationService {
    * land after it and put the old role back.
    */
   private accountRevision = 0;
+
+  /**
+   * A sign-in the server held for the holder's details (2026-12-08). Kept in
+   * session storage too, so reloading the details page does not lose it; it
+   * is not a session — its token only finishes the sign-in.
+   */
+  readonly heldSignIn = signal<IHeldSignIn | null>(this.readHeld());
+
+  private readHeld(): IHeldSignIn | null {
+    try {
+      const raw = sessionStorage.getItem(HELD_SIGN_IN_KEY);
+      return raw ? (JSON.parse(raw) as IHeldSignIn) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private holdSignIn(held: IHeldSignIn | null): void {
+    this.heldSignIn.set(held);
+    if (held) sessionStorage.setItem(HELD_SIGN_IN_KEY, JSON.stringify(held));
+    else sessionStorage.removeItem(HELD_SIGN_IN_KEY);
+  }
+
+  /** Store a session the server issued, exactly as sign-in always has. */
+  private adoptSession(data: IAuthProfile): void {
+    const { accessToken, refreshToken, ...rest } = data;
+    this.setToken(accessToken);
+    this.setRefreshToken(refreshToken);
+    this.accountRevision += 1;
+    this.activeAccount.set(rest);
+    localStorage.setItem(
+      STORAGE_KEYS.ACTIVE_ACCOUNT,
+      JSON.stringify(this.activeAccount())
+    );
+  }
+
+  /**
+   * Give the details a held sign-in asked for; answers with the session it
+   * withheld, which is stored like any sign-in.
+   */
+  completeProfile(
+    payload: ICompleteProfile
+  ): Observable<IAPIResponse<IAuthProfile>> {
+    return this.http
+      .post<
+        IAPIResponse<IAuthProfile>
+      >(`${this.authUrl}/lecturers/complete-profile`, payload, { headers: { 'X-Silent-Error': 'true' } })
+      .pipe(
+        tap((resp) => {
+          this.adoptSession(resp.data);
+          this.holdSignIn(null);
+          this.store.dispatch(saveProfile({ profile: resp.data }));
+        })
+      );
+  }
+
+  /** Change one's own password; other devices are signed out. */
+  changePassword(
+    payload: Omit<IChangePassword, 'refreshToken'>
+  ): Observable<IAPIResponse<{ message: string }>> {
+    return this.http.patch<IAPIResponse<{ message: string }>>(
+      `${this.authUrl}/lecturers/password`,
+      { ...payload, refreshToken: this.getRefreshToken ?? undefined },
+      { headers: { 'X-Silent-Error': 'true' } }
+    );
+  }
 
   setToken(token: string) {
     localStorage.setItem(STORAGE_KEYS.TOKEN, token);
@@ -75,9 +148,9 @@ export class AuthenticationService {
     }
   }
 
-  public signIn(payload: ILogIn): Observable<IAPIResponse<IAuthProfile>> {
+  public signIn(payload: ILogIn): Observable<IAPIResponse<ISignInOutcome>> {
     return this.http
-      .post<IAPIResponse<IAuthProfile>>(
+      .post<IAPIResponse<ISignInOutcome>>(
         `${this.authUrl}/lecturers/signin`,
         payload,
         {
@@ -87,18 +160,13 @@ export class AuthenticationService {
       )
       .pipe(
         tap((resp) => {
-          const { accessToken, refreshToken, ...rest } = resp.data;
-
-          this.setToken(accessToken);
-          this.setRefreshToken(refreshToken);
-
-          // Sets the signal state for the active account
-          this.accountRevision += 1;
-          this.activeAccount.set(rest);
-          localStorage.setItem(
-            STORAGE_KEYS.ACTIVE_ACCOUNT,
-            JSON.stringify(this.activeAccount())
-          );
+          // Held for the holder's details: no session yet (2026-12-08).
+          if (isHeldSignIn(resp.data)) {
+            this.holdSignIn(resp.data);
+            return;
+          }
+          this.holdSignIn(null);
+          this.adoptSession(resp.data);
         })
       );
   }
@@ -182,31 +250,31 @@ export class AuthenticationService {
   switchAccount(accountId: string): Observable<IAPIResponse<IAuthProfile>> {
     return this.http
       .post<
-        IAPIResponse<IAuthProfile>
+        IAPIResponse<ISignInOutcome>
       >(`${this.authUrl}/lecturers/switch-account`, { accountId })
       .pipe(
         tap((res) => {
-          if (res.status) {
-            const { accessToken, refreshToken, ...rest } = res.data;
-
-            this.setToken(accessToken);
-            this.setRefreshToken(refreshToken);
-
-            // Sets the signal state for the active account
-            this.accountRevision += 1;
-            this.activeAccount.set(rest);
-            localStorage.setItem(
-              STORAGE_KEYS.ACTIVE_ACCOUNT,
-              JSON.stringify(this.activeAccount())
-            );
-
+          // The office being switched into still needs its holder's details:
+          // finish them on the details page, then that office opens.
+          if (res.status && isHeldSignIn(res.data)) {
+            this.holdSignIn(res.data);
+            void this.router.navigate(['/auth/complete-profile']);
+            return;
+          }
+          if (res.status && !isHeldSignIn(res.data)) {
+            this.adoptSession(res.data);
             this.store.dispatch(
               saveProfile({
                 profile: res.data,
               })
             );
           }
-        })
+        }),
+        // A held switch went to the details page above; callers only ever
+        // see a real session.
+        filter(
+          (res): res is IAPIResponse<IAuthProfile> => !isHeldSignIn(res.data)
+        )
       );
   }
 

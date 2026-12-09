@@ -23,3 +23,44 @@
     background: #cde6f86e;
   }
 }
+
+// The school's registration-number rule, under a number that breaks it
+// (2026-12-08). Error red is reserved for errors.
+
+.regno-problem {
+  margin: -8px 0 8px;
+  color: #b91c1c;
+  max-width: 220px;
+  white-space: normal;
+}
+
+// The row menu ("Mark missing…") — only on an own first draft.
+
+.mat-column-actions {
+  width: 48px;
+}
+
+.row-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #eaf4ff;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

@@ -184,6 +184,7 @@ export class ResultSyncService {
       total: e.total ?? 0,
       result: e.resultId,
       category: e.category,
+      ...(e.missingMarks ? { missingMarks: e.missingMarks } : {}),
     }));
 
     try {
@@ -204,6 +205,7 @@ export class ResultSyncService {
             total: srv?.total ?? current.total,
             grade: srv?.grade ?? current.grade,
             status: srv?.status ?? current.status,
+            missingMarks: srv?.missingMarks ?? current.missingMarks,
             syncStatus: 'synced',
             syncError: null,
           };

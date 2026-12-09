@@ -1,8 +1,12 @@
 import { RoleEnum } from '../../@features/auth/model/auth.model';
+import { RegistrationNumberFormat } from '../utility/registration-number-format';
 
 export interface ISchool {
   _id: string;
   name: string;
+  acronym?: string;
+  /** How this university writes registration numbers; absent until Acheva sets it. */
+  registrationNumberFormat?: RegistrationNumberFormat;
 }
 
 export interface IFaculty {

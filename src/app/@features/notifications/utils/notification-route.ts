@@ -49,6 +49,13 @@ export function notificationRoute(
           ? ['/dvc-results', meta.submissionId]
           : ['/dvc-results'],
       };
+    case 'correction':
+      // A result correction on its way up the chain (2026-12-09).
+      return {
+        commands: meta.correctionId
+          ? ['/result-corrections', meta.correctionId]
+          : ['/result-corrections'],
+      };
     case 'message':
       // Announcements arrive as notifications too; they open the Messages
       // page, where the thread sits at the top with its unread pill.

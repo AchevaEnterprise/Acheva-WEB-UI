@@ -27,6 +27,7 @@ import {
 import { SheetView } from '../../components/sheet-view';
 import { SheetExportService } from '../../export/sheet-export.service';
 import { ISheetDetail } from '../../models/dvc-result.model';
+import { DvcResultsBadgeService } from '../../services/dvc-results-badge.service';
 import { DvcResultsService } from '../../services/dvc-results.service';
 import {
   actionLabel,
@@ -47,8 +48,10 @@ const messageOf = (err: unknown, fallback: string): string => {
 /**
  * One DVC sheet for the staff who handle it. The buttons come from the
  * server's `actions` — what this viewer may do now — so nothing is offered
- * that the API would refuse: the HOD resends or withdraws a returned sheet;
- * the Dean sends it to the DVC, returns it, or sends an approved one out.
+ * that the API would refuse: the Course Advisor rebuilds and resends a
+ * returned sheet, or withdraws it; the HOD approves it to the Dean or
+ * returns it to the advisor; the Dean approves it to the DVC or returns it
+ * to the HOD (the user, 2026-12-08).
  */
 @Component({
   selector: 'app-dvc-result-detail',
@@ -68,6 +71,7 @@ export class DvcResultDetailComponent {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly exporter = inject(SheetExportService);
+  private readonly badge = inject(DvcResultsBadgeService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** The sheet in the address bar — re-read when a notification opens another. */
@@ -86,14 +90,32 @@ export class DvcResultDetailComponent {
 
   readonly can = (action: string) =>
     computed(() => this.detail()?.actions.includes(action) ?? false);
-  readonly canResend = this.can('HOD_RESEND');
-  readonly canWithdraw = this.can('HOD_WITHDRAW');
-  readonly canSend = this.can('DEAN_SEND');
-  readonly canReturn = this.can('DEAN_RETURN');
-  readonly canRelease = this.can('DEAN_RELEASE');
-  readonly tone = computed<StatusBadgeTone>(() =>
-    this.detail()?.actions.length ? 'brand' : 'neutral'
-  );
+  readonly canResend = this.can('CA_RESEND');
+  readonly canWithdraw = this.can('CA_WITHDRAW');
+  readonly canHodApprove = this.can('HOD_APPROVE');
+  readonly canHodReturn = this.can('HOD_RETURN');
+  readonly canDeanApprove = this.can('DEAN_SEND');
+  readonly canDeanReturn = this.can('DEAN_RETURN');
+  readonly tone = computed<StatusBadgeTone>(() => {
+    const detail = this.detail();
+    return detail?.waitingOnMe || detail?.official ? 'brand' : 'neutral';
+  });
+  /** Students whose results were not out when the sheet was generated: their blank cells. */
+  readonly notOut = computed(() => {
+    const detail = this.detail();
+    if (!detail) return [];
+    const codes = new Map(
+      detail.sheet.columns.map((c) => [c.courseId, c.code])
+    );
+    return detail.sheet.rows
+      .filter((row) => (row.missing ?? []).length > 0)
+      .map((row) => ({
+        studentId: row.studentId,
+        name: row.name,
+        registrationNumber: row.registrationNumber,
+        courses: (row.missing ?? []).map((id) => codes.get(id) ?? '—'),
+      }));
+  });
 
   readonly kindLabel = kindLabel;
   readonly whenLabel = whenLabel;
@@ -122,7 +144,7 @@ export class DvcResultDetailComponent {
     if (detail.kind === 'OMITTED') {
       this.withNote(
         {
-          title: 'Send it to the Dean again?',
+          title: 'Send it to the HOD again?',
           message:
             'The sheet is rebuilt from the published results as they are now. Edit the reason if it needs to change.',
           label: 'Why were these results late?',
@@ -131,13 +153,13 @@ export class DvcResultDetailComponent {
           initial: detail.sheet.reason ?? '',
         },
         (reason) => this.api.resend(this.id(), reason),
-        'Sent to the Dean again.'
+        'Sent to the HOD again.'
       );
       return;
     }
     this.run(
       this.api.resend(this.id()),
-      'Rebuilt from the published results and sent to the Dean again.'
+      'Rebuilt from the published results and sent to the HOD again.'
     );
   }
 
@@ -147,7 +169,7 @@ export class DvcResultDetailComponent {
         data: {
           message: 'Withdraw this sheet?',
           subTitle:
-            'It will not go to the DVC, and its students become free to go on a new sheet',
+            'It will not go to the DVC, and its results become free to go on a new sheet',
         },
       })
       .afterClosed()
@@ -157,29 +179,31 @@ export class DvcResultDetailComponent {
       });
   }
 
-  sendToDvc(): void {
-    this.run(this.api.sendToDvc([this.id()]), 'Sent to the DVC.');
-  }
-
-  returnToHod(): void {
-    this.withNote(
-      {
-        title: 'Return this sheet to the HOD?',
-        message:
-          'Say what needs correcting. The HOD can rebuild it and send it again, or withdraw it.',
-        label: 'Reason',
-        confirmLabel: 'Return to the HOD',
-        required: true,
-      },
-      (reason) => this.api.returnToHod(this.id(), reason),
-      'Returned to the HOD.'
+  /** The HOD's approval goes to the Dean; the Dean's to the DVC. */
+  approve(): void {
+    const toDvc = this.canDeanApprove();
+    this.run(
+      this.api.approve([this.id()]),
+      toDvc ? 'Approved and sent to the DVC.' : 'Approved and sent to the Dean.'
     );
   }
 
-  release(): void {
-    this.run(
-      this.api.release([this.id()]),
-      'Sent out to the HOD and the Course Advisors.'
+  /** One step back: the HOD's to the Course Advisor, the Dean's to the HOD. */
+  returnSheet(): void {
+    const toAdvisor = this.canHodReturn();
+    const to = toAdvisor ? 'the Course Advisor' : 'the HOD';
+    this.withNote(
+      {
+        title: `Return this sheet to ${to}?`,
+        message: toAdvisor
+          ? 'Say what needs correcting. The Course Advisor can rebuild it and send it again, or withdraw it.'
+          : 'Say what needs correcting. The HOD can approve it again, or return it to the Course Advisor.',
+        label: 'Reason',
+        confirmLabel: `Return to ${to}`,
+        required: true,
+      },
+      (reason) => this.api.returnSheet(this.id(), reason),
+      `Returned to ${to}.`
     );
   }
 
@@ -192,6 +216,7 @@ export class DvcResultDetailComponent {
         sheet: detail.sheet,
         pageNumber: detail.pageNumber,
         signOff: detail.signOff,
+        official: detail.official,
       });
     } catch {
       this.toast.showNotification(
@@ -226,6 +251,7 @@ export class DvcResultDetailComponent {
         this.busy.set(false);
         this.toast.showNotification('success', 'Done', done);
         this.load();
+        this.badge.refresh();
       },
       error: (err) => {
         this.busy.set(false);

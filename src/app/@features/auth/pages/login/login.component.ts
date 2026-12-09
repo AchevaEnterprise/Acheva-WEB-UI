@@ -1,3 +1,4 @@
+import { isHeldSignIn } from '../../model/auth.model';
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
@@ -106,7 +107,16 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
           next: (res) => {
-            if (res.status) void this.router.navigateByUrl(this.afterSignIn());
+            if (!res.status) return;
+            // A Head or Dean gives their titles and name — a new holder a
+            // new password too — before the sign-in finishes (2026-12-08).
+            if (isHeldSignIn(res.data)) {
+              void this.router.navigate(['/auth/complete-profile'], {
+                queryParams: { redirect: this.afterSignIn() },
+              });
+              return;
+            }
+            void this.router.navigateByUrl(this.afterSignIn());
           },
           error: (err: unknown) => this.explainFailure(err),
         })

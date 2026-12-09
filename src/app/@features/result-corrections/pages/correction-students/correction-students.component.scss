@@ -1,0 +1,83 @@
+@use '../../styles/rc';
+
+:host {
+  display: block;
+}
+
+.rc-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h4,
+  p {
+    margin: 0;
+  }
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 8px 0 0;
+
+    div {
+      display: flex;
+      flex-direction: column;
+    }
+
+    dt {
+      color: #6b7280;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+}
+
+.rc-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rc-blocked {
+  display: block;
+  max-width: 240px;
+  color: #6b7280;
+  white-space: normal;
+}
+
+.rc-back {
+  display: inline-block;
+  margin-top: 16px;
+  color: #2793ff;
+}
+
+// On a phone: the name and its tags take the first line (the grade beside
+// them), the scores the next, the action the last, full width.
+@media (width <= 999px) {
+  .rc-table.m-cards tbody tr td.m-title {
+    flex: 1 1 calc(100% - 64px);
+  }
+
+  .rc-table.m-cards tbody tr td.rc-action {
+    order: 10;
+    margin-top: 8px;
+    text-align: left;
+
+    .rc-btn {
+      width: 100%;
+    }
+  }
+
+  .rc-blocked {
+    max-width: none;
+  }
+}

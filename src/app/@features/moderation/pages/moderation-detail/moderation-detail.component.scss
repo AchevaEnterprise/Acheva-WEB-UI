@@ -463,3 +463,12 @@ $shell-min-height: calc(100dvh - 9rem);
     text-align: right;
   }
 }
+
+// The original fail came from a lost script or score (2026-12-09).
+
+.md-compare__missing {
+  cursor: default;
+  margin-top: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}

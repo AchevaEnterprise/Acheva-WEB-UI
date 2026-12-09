@@ -1,0 +1,131 @@
+.en {
+  max-width: 34rem;
+}
+
+.en-head {
+  margin-bottom: 16px;
+}
+
+.en-name {
+  margin: 0;
+  color: #111827;
+  font-weight: 500;
+}
+
+.en-muted {
+  margin: 4px 0 0;
+  color: #6b7280;
+}
+
+.en-scores {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: center;
+    border: 1px solid #e5e7eb;
+    font-size: 0.875rem;
+  }
+
+  thead th {
+    background: #f6faff;
+    color: #4b5563;
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody th {
+    text-align: left;
+    font-weight: 500;
+    color: #4b5563;
+  }
+}
+
+.en-after td {
+  color: #1f6fc4;
+  font-weight: 500;
+}
+
+.en-section {
+  padding: 16px;
+  border: 1px solid #d6e9ff;
+  border-radius: 8px;
+  background: #fbfdff;
+
+  & + & {
+    margin-top: 16px;
+  }
+}
+
+.en-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #eaf4ff;
+  color: #1f6fc4;
+  border: 1px solid #7bf;
+}
+
+.en-tag--corrected {
+  background: #2793ff;
+  border-color: #2793ff;
+  color: #fff;
+}
+
+.en-title {
+  margin: 8px 0 4px;
+  color: #111827;
+  font-weight: 500;
+}
+
+.en-text {
+  margin: 0 0 8px;
+  color: #374151;
+}
+
+.en-facts {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 8px;
+  }
+
+  dt {
+    color: #6b7280;
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    color: #111827;
+    font-size: 0.875rem;
+  }
+
+  @media (width <= 599px) {
+    div {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

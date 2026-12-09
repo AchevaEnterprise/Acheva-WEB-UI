@@ -23,6 +23,8 @@
     "test:transcript-download": "node scripts/transcript-download-harness.mjs",
     "test:ui-sweep": "node scripts/ui-sweep-harness.mjs",
     "test:dvc-chain-ui": "node scripts/dvc-chain-ui-harness.mjs",
+    "test:missing-marks-ui": "node scripts/missing-marks-ui-harness.mjs",
+    "test:result-corrections-ui": "node scripts/result-corrections-ui-harness.mjs",
     "test:mobile": "node scripts/mobile-audit.mjs",
     "test:transfers-ui": "node scripts/transfers-ui-harness.mjs",
     "test:handover-ui": "node scripts/advisor-handover-ui-harness.mjs",

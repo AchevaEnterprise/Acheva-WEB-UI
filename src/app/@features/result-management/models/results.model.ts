@@ -162,6 +162,8 @@ export interface ICreateResultEntry {
   total: number;
   result: string;
   category?: ISegmentSwitcher['value'];
+  /** The whole set from the score table; omitted, the server keeps its own. */
+  missingMarks?: string[];
 }
 
 export interface IUpdateResultEntry extends ICreateResultEntry {

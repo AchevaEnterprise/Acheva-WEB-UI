@@ -103,6 +103,13 @@
                       {{ old.total }}
                       <span class="md-compare__grade">{{ old.grade }}</span>
                     </div>
+                    @if (old.missingMarks?.length) {
+                      <span
+                        class="score-tag score-tag--missing md-compare__missing"
+                      >
+                        {{ missingLabel(old.missingMarks) }}
+                      </span>
+                    }
                   </div>
                 }
                 @if (mod.moderationOutcome; as out) {

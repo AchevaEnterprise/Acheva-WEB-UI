@@ -72,6 +72,23 @@ export class MessagingService {
   readonly accountChanged$ = this.accountChanges.asObservable();
 
   /**
+   * `dvc:changed` — a DVC result sheet reached this person's desk (sent,
+   * approved on, returned, approved by the DVC). Not chat either: the DVC
+   * Results menu badge and an open DVC Results page re-count on it, so the
+   * office knows to open it at once (the user, 2026-12-08).
+   */
+  private readonly dvcChanges = new Subject<void>();
+  readonly dvcChanged$ = this.dvcChanges.asObservable();
+
+  /**
+   * `corrections:changed` — a result correction moved on or off this
+   * person's desk (2026-12-09). The Result Correction badge and an open
+   * Result Correction page re-count on it.
+   */
+  private readonly correctionChanges = new Subject<void>();
+  readonly correctionsChanged$ = this.correctionChanges.asObservable();
+
+  /**
    * "What is on screen may be out of date — fetch it again."
    *
    * Fires every time the stream (re)connects — whatever was published while
@@ -482,6 +499,16 @@ export class MessagingService {
 
       // Not chat: route it to its own channel and stop here, before the
       // conversation check below would discard it.
+      if ((type as string) === 'dvc:changed') {
+        this.dvcChanges.next();
+        return null;
+      }
+
+      if ((type as string) === 'corrections:changed') {
+        this.correctionChanges.next();
+        return null;
+      }
+
       if ((type as string) === 'account:changed') {
         const reason = (body?.payload as { reason?: unknown } | undefined)
           ?.reason;

@@ -82,6 +82,8 @@ export interface ITranscriptCourse {
   readonly total: number | null;
   readonly status: string | null;
   readonly moderated: boolean;
+  /** A score recorded with a missing script or score — marked * (2026-12-09). */
+  readonly missing?: boolean;
   readonly counted: boolean;
 }
 

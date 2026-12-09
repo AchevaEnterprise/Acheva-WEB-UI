@@ -39,6 +39,11 @@ import { ButtonComponent } from '../../../../@shared/components/forms/button/but
 import { SvgComponent } from '../../../../@shared/components/svg/svg.component';
 import { AuthBannerComponent } from '../../component/auth-banner/auth-banner.component';
 import { PasswordValidityComponent } from '../../component/password-validity/password-validity.component';
+import { OfficialNameFieldsComponent } from '../../../../@shared/components/forms/official-name-fields/official-name-fields.component';
+import {
+  atLeastOneTitle,
+  cleanTitles,
+} from '../../../../@core/utility/official-name';
 import { ISignUp, RoleEnum } from '../../model/auth.model';
 import { AuthenticationService } from '../../service/auth.service';
 
@@ -58,6 +63,7 @@ import { AuthenticationService } from '../../service/auth.service';
     MatPrefix,
     ButtonComponent,
     PasswordValidityComponent,
+    OfficialNameFieldsComponent,
   ],
   templateUrl: './create-account.component.html',
   styleUrl: './create-account.component.scss',
@@ -84,28 +90,6 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
     },
   ]);
 
-  titleOptions = signal<{ label: string; value: string }[]>([
-    {
-      label: 'Mr',
-      value: 'Mr',
-    },
-    {
-      label: 'Mrs',
-      value: 'Mrs',
-    },
-    {
-      label: 'Miss',
-      value: 'Miss',
-    },
-    {
-      label: 'Engr.',
-      value: 'Engr.',
-    },
-    {
-      label: 'Prof.',
-      value: 'Prof.',
-    },
-  ]);
   /**
    * Departments that already have a Head, faculties that already have a Dean.
    * Those options stay visible but unselectable: a greyed-out row explains why
@@ -121,13 +105,32 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
 
   private readonly sub: Subscription = new Subscription();
 
+  /**
+   * The name as it is signed — titles (every one, in order), first, middle,
+   * surname. Asked of everyone; the server requires it of a Head and a Dean,
+   * who sign results in their own name (2026-12-08).
+   */
+  readonly name = new FormGroup({
+    titles: new FormControl<string[]>([], {
+      nonNullable: true,
+      validators: atLeastOneTitle,
+    }),
+    firstname: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+    middlename: new FormControl('', { nonNullable: true }),
+    lastname: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+  });
+
   form: FormGroup = new FormGroup({
-    fullname: new FormControl(),
     email: new FormControl(null, [Validators.required, Validators.email]),
     school: new FormControl(null, Validators.required),
     faculty: new FormControl(null),
     department: new FormControl(null),
-    title: new FormControl(null),
     role: new FormControl(null, Validators.required),
     password: new FormControl(null, Validators.required),
     confirm_password: new FormControl(null, Validators.required),
@@ -154,22 +157,14 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
   verifyRole() {
     this.form.controls['role'].valueChanges.subscribe({
       next: (role: RoleEnum) => {
-        const { fullname, title, faculty, department } = this.form.controls;
+        const { faculty, department } = this.form.controls;
 
         // Start from nothing on every change. Validators used to be only
-        // ADDED, so picking Lecturer and then HOD left the hidden Full Name
-        // and Title required — the button stayed disabled with every
-        // visible field filled and nothing on screen saying why.
-        [fullname, title, faculty, department].forEach((control) =>
-          control.clearValidators()
-        );
+        // ADDED, so switching role left a hidden field required — the button
+        // stayed disabled with nothing on screen saying why.
+        [faculty, department].forEach((control) => control.clearValidators());
 
         if (role === RoleEnum.LECTURER) {
-          fullname.setValidators([
-            Validators.required,
-            Validators.pattern(/[a-zA-Z-?]+\s[a-zA-Z-?]+$/),
-          ]);
-          title.setValidators(Validators.required);
           faculty.setValidators(Validators.required);
           department.setValidators(Validators.required);
         } else if (role === RoleEnum.HOD) {
@@ -179,7 +174,7 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
           faculty.setValidators(Validators.required);
         }
 
-        [fullname, title, faculty, department].forEach((control) =>
+        [faculty, department].forEach((control) =>
           control.updateValueAndValidity()
         );
       },
@@ -261,26 +256,23 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
 
   submitForm() {
     const {
-      fullname,
       email,
       school,
       faculty,
       department,
-      title,
       role,
       password,
       confirm_password,
     } = this.form.value as {
-      fullname: string;
       email: string;
       school: string;
       faculty: string;
       department: string;
-      title: string;
       role: RoleEnum;
       password: string;
       confirm_password: string;
     };
+    const name = this.name.getRawValue();
 
     if (password !== confirm_password) {
       this.toast.showNotification(
@@ -293,14 +285,9 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // First and last word; anything between is the middle name. A plain
-    // split(' ') dropped the third word of a three-part name and turned a
-    // double space into an empty surname.
-    const names = fullname ? fullname.trim().split(/\s+/) : [];
-    const firstname = names[0] ?? null;
-    const lastname = names.length > 1 ? names[names.length - 1] : null;
-    const middlename =
-      names.length > 2 ? names.slice(1, -1).join(' ') : undefined;
+    const firstname = name.firstname.trim();
+    const lastname = name.lastname.trim();
+    const middlename = name.middlename.trim() || undefined;
 
     this.isLoading.set(true);
     const payload = {
@@ -312,9 +299,8 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
       confirmPassword: confirm_password,
       faculty: faculty,
       department: department,
-      // The API takes `titles` (an array); a lone `title` was stripped by
-      // its whitelist, so the title picked here was never saved.
-      titles: title ? [title] : undefined,
+      // Every title, in the order given (2026-12-08).
+      titles: cleanTitles(name.titles),
       role,
       school: school,
     } satisfies ISignUp;
