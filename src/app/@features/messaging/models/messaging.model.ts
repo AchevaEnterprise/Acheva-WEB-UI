@@ -120,7 +120,7 @@ export interface IStreamEvent {
 /** One person the picker can offer. */
 export interface IDirectoryPerson {
   readonly id: string;
-  readonly model: 'Lecturer' | 'Student';
+  readonly model: 'Lecturer' | 'Student' | 'ManagementUser';
   readonly name: string;
   readonly email: string | null;
   readonly role: string | null;
