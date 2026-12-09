@@ -184,7 +184,9 @@ export class DvcResultDetailComponent {
     const toDvc = this.canDeanApprove();
     this.run(
       this.api.approve([this.id()]),
-      toDvc ? 'Approved and sent to the DVC (Acad).' : 'Approved and sent to the Dean.'
+      toDvc
+        ? 'Approved and sent to the DVC (Acad).'
+        : 'Approved and sent to the Dean.'
     );
   }
 

@@ -244,8 +244,8 @@ import {
       </div>
       @if (official()) {
         <p class="paper__official">
-          Approved by the DVC (Acad) — this sheet is the official record of these
-          results.
+          Approved by the DVC (Acad) — this sheet is the official record of
+          these results.
         </p>
       }
     </article>

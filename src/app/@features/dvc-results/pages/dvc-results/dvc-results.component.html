@@ -4,14 +4,14 @@
     <p class="acva-para-1 text-neutral-500">
       @if (isAdvisor()) {
         Generate your students' result sheet for a semester and send it to your
-        HOD. It goes on to the Dean and the DVC (Acad); once the DVC (Acad) approves, it is
-        the official record and comes back to you.
+        HOD. It goes on to the Dean and the DVC (Acad); once the DVC (Acad)
+        approves, it is the official record and comes back to you.
       } @else if (isHod()) {
         Sheets your Course Advisors send come here. Approve one to send it to
         the Dean, or return it to its advisor with a reason.
       } @else if (isDean()) {
-        Sheets your HODs approve come here. Approve them to send them to the
-        DVC (Acad), or return one to its HOD with a reason.
+        Sheets your HODs approve come here. Approve them to send them to the DVC
+        (Acad), or return one to its HOD with a reason.
       } @else {
         Result sheets on their way to the DVC (Acad), and those it has approved.
       }

@@ -119,7 +119,9 @@
                   }
                   <span class="cs-card__locked">
                     Locked: {{ course.resultCount }}
-                    {{ course.resultCount === 1 ? 'result has' : 'results have' }}
+                    {{
+                      course.resultCount === 1 ? 'result has' : 'results have'
+                    }}
                     been created for this course, so its weight can no longer
                     change.
                   </span>
