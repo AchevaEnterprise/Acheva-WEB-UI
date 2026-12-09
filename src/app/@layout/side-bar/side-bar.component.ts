@@ -7,8 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDividerModule } from '@angular/material/divider';
-
 import { MatMenuModule } from '@angular/material/menu';
 import {
   NavigationEnd,
@@ -37,11 +35,9 @@ import { SvgComponent } from '../../@shared/components/svg/svg.component';
     RouterLink,
     RouterLinkActive,
     SvgComponent,
-    MatDividerModule,
     ImageFallbackDirective,
     RoleAccessDirective,
     MatMenuModule,
-    MatDividerModule,
   ],
   templateUrl: './side-bar.component.html',
   styleUrl: './side-bar.component.scss',

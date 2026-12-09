@@ -297,7 +297,7 @@
 
   &__link {
     color: #2793ff;
-    font-weight: 500;
+    font-weight: 400;
   }
 }
 
@@ -339,13 +339,16 @@
 
   &__btn {
     min-height: 44px;
-    padding: 0 8px;
-    border: none;
-    background: none;
+    padding: 6px 12px;
+    border: 1px solid #2793ff;
+    background: #fff;
     color: #2793ff;
     font: inherit;
-    font-weight: 500;
+    font-size: 0.875rem;
+    font-weight: 400;
     cursor: pointer;
+    border-radius: 8px;
+    text-decoration: none;
 
     &:disabled {
       opacity: 0.5;

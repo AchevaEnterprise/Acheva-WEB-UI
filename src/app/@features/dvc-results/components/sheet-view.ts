@@ -21,8 +21,9 @@ import {
  * standing on end above their units, then CURRENT / PREVIOUS / CUMMULATIVE
  * and REMARK — or, for a Degree Result, each year's TGP and TNU, the total,
  * CGPA and class — or, for a Corrected Result, each corrected score's old
- * and new grade, GPA and CGPA side by side, with the reason. Four sign lines — Course Advisor, HOD, Dean and DVC
- * (2026-12-08) — carry who signed, and when; once the DVC approves, an
+ * and new grade, GPA and CGPA side by side, with the reason. Three sign
+ * lines — HOD, Dean and DVC; the Course Advisor prepares the sheet but does
+ * not sign it (2026-12-09) — carry who signed, and when; once the DVC approves, an
  * APPROVED watermark lies across the sheet. A result not out yet is a blank
  * cell.
  *
@@ -361,7 +362,7 @@ import {
     }
     .paper__signs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px 24px;
       margin-top: 28px;
     }
@@ -377,7 +378,7 @@ import {
     }
     @media (width <= 999px) {
       .paper__signs {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   `,
@@ -410,7 +411,7 @@ export class SheetView {
   );
   readonly code = computed(() => pageCode(this.pageNumber()));
 
-  /** COURSE ADVISOR · HOD · DEAN, <faculty> · DVC — each with a date, or the dotted line. */
+  /** HOD · DEAN, <faculty> · DVC — each with a date, or the dotted line. */
   readonly signLines = computed(() => {
     const sign = this.signOff();
     const line = (label: string, signature: ISignature | null | undefined) => ({
@@ -419,7 +420,6 @@ export class SheetView {
       date: signature ? formatDate(signature.at) : DOTS,
     });
     return [
-      line('COURSE ADVISOR', sign?.ca),
       line('HOD', sign?.hod),
       line(`DEAN, ${this.sheet().header.facultyCode}`, sign?.dean),
       line('DVC', sign?.dvc),

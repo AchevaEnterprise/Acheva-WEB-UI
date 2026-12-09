@@ -32,8 +32,10 @@
     <span matSnackBarActions>
       <button
         matSnackBarAction
+        type="button"
         (click)="snackBarRef.dismiss()"
-        class="cursor-pointer"
+        class="toast-close cursor-pointer"
+        aria-label="Dismiss"
       >
         <app-svg
           svgWidth="1.5rem"

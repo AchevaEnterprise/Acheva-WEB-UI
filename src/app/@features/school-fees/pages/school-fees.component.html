@@ -112,30 +112,36 @@
           aria-label="Search by name or registration number"
           (input)="onSearch($event)"
         />
-        <select
-          class="filters__select acva-para-1"
-          aria-label="Filter by level"
-          [value]="level()"
-          (change)="chooseLevel($any($event.target).value)"
-        >
-          <option value="">Every level</option>
-          @for (option of current.levels; track option) {
-            <option [value]="option">{{ option }} Level fee</option>
-          }
-        </select>
-        <select
-          class="filters__select acva-para-1"
-          aria-label="Filter by status"
-          [value]="status()"
-          (change)="chooseStatus($any($event.target).value)"
-        >
-          <option value="">Every status</option>
-          <option value="PAID">Paid in full</option>
-          <option value="PARTIAL">Part paid</option>
-          <option value="NOT_STARTED">Not started</option>
-          <option value="OPTION_REQUIRED">No option chosen</option>
-          <option value="NO_FEE">No fee set</option>
-        </select>
+        <div class="filters__select input-style-1 acheva-input">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-select
+              aria-label="Filter by level"
+              [value]="level()"
+              (selectionChange)="chooseLevel($event.value)"
+            >
+              <mat-option value="">Every level</mat-option>
+              @for (option of current.levels; track option) {
+                <mat-option [value]="option">{{ option }} Level fee</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filters__select input-style-1 acheva-input">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-select
+              aria-label="Filter by status"
+              [value]="status()"
+              (selectionChange)="chooseStatus($event.value)"
+            >
+              <mat-option value="">Every status</mat-option>
+              <mat-option value="PAID">Paid in full</mat-option>
+              <mat-option value="PARTIAL">Part paid</mat-option>
+              <mat-option value="NOT_STARTED">Not started</mat-option>
+              <mat-option value="OPTION_REQUIRED">No option chosen</mat-option>
+              <mat-option value="NO_FEE">No fee set</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
       </div>
 
       <section class="panel">

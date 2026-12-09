@@ -130,12 +130,38 @@ export interface ISignature {
 
 export type SheetDesk = 'CA' | 'HOD' | 'DEAN' | 'DVC' | 'EXAMS_RECORDS';
 
-/** The four sign lines: Course Advisor, HOD, Dean and DVC, each with a date. */
+/**
+ * The three sign lines: HOD, Dean and DVC, each with a date. The Course
+ * Advisor prepares and sends the sheet but does not sign it (the user's
+ * supervisor, 2026-12-09).
+ */
 export interface ISignOff {
-  ca?: ISignature | null;
   hod: ISignature | null;
   dean: ISignature | null;
   dvc: ISignature | null;
+}
+
+/** The serial a downloaded copy carries, answered at verify.acheva.app. */
+export interface ISheetVerification {
+  serial: string;
+  verifyUrl: string;
+  issuedAt: string;
+}
+
+/**
+ * A download (2026-12-09): the sheet exactly as the server recorded it under
+ * a new serial — so the PDF prints what verify.acheva.app will show. `status`
+ * is null for the Course Advisor's draft, which was never sent.
+ */
+export interface ISheetIssue {
+  verification: ISheetVerification;
+  kind: SheetKind;
+  status: SheetStatus | null;
+  official: boolean;
+  pageNumber: number | null;
+  studentCount: number;
+  sheet: ISheet;
+  signOff: ISignOff;
 }
 
 export interface IReturnNote {

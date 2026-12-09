@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { TitleCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -76,6 +78,8 @@ const letterBodyRequired: ValidatorFn = (
   imports: [
     TitleCasePipe,
     ReactiveFormsModule,
+    MatFormFieldModule,
+    MatSelectModule,
     QuillEditorComponent,
     ButtonComponent,
     BackButtonComponent,
@@ -226,7 +230,7 @@ export class TransferLetterComponent implements OnInit {
     if (match) this.pickStudent(match);
   }
 
-  /** Resolve the `<select>` value back to the student it names. */
+  /** Resolve the picked value back to the student it names. */
   pickStudentById(id: string): void {
     const match = this.students().find((student) => student._id === id);
     if (!match) {

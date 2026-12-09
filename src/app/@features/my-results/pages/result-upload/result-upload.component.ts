@@ -61,6 +61,10 @@ import { IMissingMarksSummary } from '../../../../@core/models/entry-notes.model
 import { MissingMarksBannerComponent } from '../../../../@shared/components/missing-marks-banner/missing-marks-banner.component';
 import { RegularTableResultUploadComponent } from '../../components/regular-table-result-upload/regular-table-result-upload.component';
 import { UnregisteredTableResultUploadComponent } from '../../components/unregistered-table-result-upload/unregistered-table-result-upload.component';
+import {
+  IScoringPattern,
+  patternOfResult,
+} from '../../../../@core/utility/scoring-pattern';
 
 @Component({
   selector: 'app-result-upload',
@@ -192,6 +196,9 @@ export class ResultUploadComponent implements OnInit, CanComponentDeactivate {
   /** Drives which score columns the grade tables allow. */
   assessmentShape = signal<'THEORY' | 'PRACTICAL_ONLY'>('THEORY');
 
+  /** The course's scoring pattern — each score column's limit (2026-12-09). */
+  scoringPattern = signal<IScoringPattern | null>(null);
+
   courseForm = new FormGroup({
     course: new FormControl({ value: '', disabled: true }),
     session: new FormControl({ value: '', disabled: true }),
@@ -248,6 +255,7 @@ export class ResultUploadComponent implements OnInit, CanComponentDeactivate {
 
   setResultDetails(result: IResult) {
     const { course, session, level, analytics } = result;
+    this.scoringPattern.set(patternOfResult(result));
     this.assessmentShape.set(
       (course as { assessmentShape?: 'THEORY' | 'PRACTICAL_ONLY' })
         ?.assessmentShape ?? 'THEORY'

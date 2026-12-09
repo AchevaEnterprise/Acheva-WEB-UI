@@ -7,6 +7,7 @@ import { IAPIResponse } from '../../../@core/models/api-response.model';
 import {
   IAdvisorOverview,
   ISheetDetail,
+  ISheetIssue,
   ISheetPreview,
   ISheetRequest,
   ISheetSummary,
@@ -37,6 +38,20 @@ export class DvcResultsService {
   preview(request: ISheetRequest): Observable<ISheetPreview> {
     return this.http
       .post<IAPIResponse<ISheetPreview>>(`${this.url}/preview`, request)
+      .pipe(map((resp) => resp.data));
+  }
+
+  /** A serial for a download of the generated sheet: built again on the server, a draft. */
+  issuePreview(request: ISheetRequest): Observable<ISheetIssue> {
+    return this.http
+      .post<IAPIResponse<ISheetIssue>>(`${this.url}/preview/issue`, request)
+      .pipe(map((resp) => resp.data));
+  }
+
+  /** A serial for a download, and the sheet as this desk reads it, to print. */
+  issue(id: string): Observable<ISheetIssue> {
+    return this.http
+      .post<IAPIResponse<ISheetIssue>>(`${this.url}/${id}/issue`, {})
       .pipe(map((resp) => resp.data));
   }
 

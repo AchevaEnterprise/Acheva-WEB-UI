@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 
 import { ToastService } from '../../../../@core/utility/toast.service';
@@ -65,7 +67,13 @@ const byUrgency = (a: ISheetSummary, b: ISheetSummary) =>
 @Component({
   selector: 'app-dvc-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EmptyStateComponent, SkeletonTableComponent, StatusBadgeComponent],
+  imports: [
+    EmptyStateComponent,
+    MatFormFieldModule,
+    MatSelectModule,
+    SkeletonTableComponent,
+    StatusBadgeComponent,
+  ],
   templateUrl: './dvc-results.component.html',
   styleUrl: './dvc-results.component.scss',
 })
@@ -86,6 +94,13 @@ export class DvcResultsComponent implements OnInit {
   // The Course Advisor's classes.
   readonly overview = signal<IAdvisorOverview | null>(null);
   readonly session = signal('');
+  /**
+   * Every session the advisor can pick, kept while a new one loads. It used
+   * to be read off the overview, which empties while it reloads — so the
+   * list vanished the moment a session was picked, and the one you came
+   * from could not be found again without reloading the page (2026-12-09).
+   */
+  readonly sessions = signal<string[]>([]);
   readonly semester = signal('1ST SEMESTER');
   readonly openWaiting = signal<string | null>(null);
 
@@ -252,6 +267,11 @@ export class DvcResultsComponent implements OnInit {
         next: (overview) => {
           this.overview.set(overview);
           this.session.set(overview.session);
+          const known = new Set([...this.sessions(), ...overview.sessions]);
+          if (overview.session) known.add(overview.session);
+          this.sessions.set(
+            [...known].sort((a, b) => b.localeCompare(a, 'en'))
+          );
         },
         error: () =>
           this.overview.set({

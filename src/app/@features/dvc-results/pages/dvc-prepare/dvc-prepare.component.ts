@@ -9,10 +9,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { SheetView } from '../../components/sheet-view';
+import { SheetExportService } from '../../export/sheet-export.service';
 import {
   ISheetPreview,
   ISheetRequest,
@@ -53,6 +55,7 @@ const messageOf = (err: unknown, fallback: string): string => {
 })
 export class DvcPrepareComponent implements OnInit {
   private readonly api = inject(DvcResultsService);
+  private readonly exporter = inject(SheetExportService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
@@ -70,6 +73,7 @@ export class DvcPrepareComponent implements OnInit {
   readonly preview = signal<ISheetPreview | null>(null);
   readonly problem = signal<string | null>(null);
   readonly sending = signal(false);
+  readonly downloading = signal(false);
   readonly reason = signal('');
   /** Omitted Result: the late students the HOD includes (all, to begin). */
   readonly chosen = signal<Set<string>>(new Set());
@@ -88,6 +92,14 @@ export class DvcPrepareComponent implements OnInit {
       this.reasonValid() &&
       (!this.isOmitted || this.chosen().size > 0) &&
       !this.sending()
+  );
+
+  /** A draft can be downloaded once there is a sheet (and, omitted, someone on it). */
+  readonly canDownload = computed(
+    () =>
+      !!this.preview() &&
+      (!this.isOmitted || this.chosen().size > 0) &&
+      !this.downloading()
   );
 
   readonly titleCase = titleCase;
@@ -117,16 +129,35 @@ export class DvcPrepareComponent implements OnInit {
     });
   }
 
+  /**
+   * The advisor's own copy before sending (2026-12-09): built again on the
+   * server and issued a serial, so verify.acheva.app says it is a draft
+   * nobody has approved. Twenty students a page, like every download.
+   */
+  async download(): Promise<void> {
+    if (!this.canDownload()) return;
+    this.downloading.set(true);
+    try {
+      const issued = await firstValueFrom(
+        this.api.issuePreview(this.chosenRequest())
+      );
+      await this.exporter.downloadIssued(issued);
+    } catch (err) {
+      this.toast.showNotification(
+        'error',
+        'No PDF',
+        messageOf(err, 'The PDF could not be made. Try again.')
+      );
+    } finally {
+      this.downloading.set(false);
+    }
+  }
+
   send(): void {
     if (!this.canSend()) return;
     this.sending.set(true);
     this.api
-      .send({
-        ...this.request,
-        ...(this.isOmitted
-          ? { students: [...this.chosen()], reason: this.reason().trim() }
-          : {}),
-      })
+      .send(this.chosenRequest())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (sent) => {
@@ -146,5 +177,16 @@ export class DvcPrepareComponent implements OnInit {
           );
         },
       });
+  }
+
+  /** What the advisor has chosen: for an Omitted Result, who and why. */
+  private chosenRequest(): ISheetRequest {
+    const reason = this.reason().trim();
+    return {
+      ...this.request,
+      ...(this.isOmitted
+        ? { students: [...this.chosen()], ...(reason ? { reason } : {}) }
+        : {}),
+    };
   }
 }

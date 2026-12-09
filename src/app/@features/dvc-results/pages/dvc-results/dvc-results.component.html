@@ -23,29 +23,38 @@
     <section class="dvc-generate" aria-labelledby="generate-title">
       <h4 id="generate-title" class="acva-para-2 fw-500">Generate a sheet</h4>
       <div class="dvc-pickers">
-        <label class="dvc-picker">
-          <span class="acva-caption text-neutral-500">Session</span>
-          <select
-            [value]="session()"
-            (change)="setSession($any($event.target).value)"
-            aria-label="Session"
+        <div class="dvc-picker input-style-1 acheva-input">
+          <span class="acva-caption text-neutral-500" id="session-label"
+            >Session</span
           >
-            @for (each of overview()?.sessions ?? []; track each) {
-              <option [value]="each">{{ each }}</option>
-            }
-          </select>
-        </label>
-        <label class="dvc-picker">
-          <span class="acva-caption text-neutral-500">Semester</span>
-          <select
-            [value]="semester()"
-            (change)="setSemester($any($event.target).value)"
-            aria-label="Semester"
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-select
+              aria-labelledby="session-label"
+              placeholder="Choose a session"
+              [value]="session()"
+              (selectionChange)="setSession($event.value)"
+            >
+              @for (each of sessions(); track each) {
+                <mat-option [value]="each">{{ each }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="dvc-picker input-style-1 acheva-input">
+          <span class="acva-caption text-neutral-500" id="semester-label"
+            >Semester</span
           >
-            <option value="1ST SEMESTER">Harmattan</option>
-            <option value="2ND SEMESTER">Rain</option>
-          </select>
-        </label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-select
+              aria-labelledby="semester-label"
+              [value]="semester()"
+              (selectionChange)="setSemester($event.value)"
+            >
+              <mat-option value="1ST SEMESTER">Harmattan</mat-option>
+              <mat-option value="2ND SEMESTER">Rain</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
       </div>
 
       @if (!overview()) {

@@ -303,16 +303,9 @@
   &__select {
     flex: 1;
     max-width: 420px;
-    padding: 10px 12px;
-    border: 1px solid #e5e7eb;
-    border-radius: 4px;
-    font: inherit;
-    font-size: 0.8125rem;
-    background: #fff;
 
-    &:focus {
-      outline: none;
-      border-color: #2793ff;
+    mat-form-field {
+      width: 100%;
     }
   }
 }

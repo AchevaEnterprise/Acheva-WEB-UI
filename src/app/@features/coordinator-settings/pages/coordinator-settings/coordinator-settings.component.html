@@ -1,0 +1,136 @@
+<div class="cs">
+  <header class="cs__head">
+    <h3 class="page-title acva-heading-5 fw-500 m-0">Settings</h3>
+    <p class="acva-para-1 text-neutral-500 m-0">
+      The scoring pattern of each course you coordinate: how its 100 marks split
+      between the test, the lab and the exam. Lecturers' scores are held to it,
+      and a result cannot be started for a course until it has one.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <app-skeleton-table [cols]="4" [rows]="3" />
+  } @else if (courses().length === 0) {
+    <app-empty-state
+      iconSrc="images/general/empty-doc.svg"
+      description="No courses are assigned to you as coordinator yet. When your Head of Department assigns you one, set its scoring pattern here."
+    />
+  } @else {
+    @if (required() > 0) {
+      <p class="cs__notice acva-para-1 m-0" role="status">
+        Set the scoring pattern for
+        {{
+          required() === 1
+            ? 'your course below'
+            : 'each of your ' + required() + ' courses below'
+        }}
+        before you carry on. Test + Lab + Exam must add up to 100; put 0 for a
+        part the course does not have.
+      </p>
+    } @else if (wasHeld()) {
+      <div class="cs__done" role="status">
+        <p class="acva-para-1 m-0">
+          Every course you coordinate has a scoring pattern.
+        </p>
+        <button type="button" class="cs-btn" (click)="carryOn()">
+          Go to dashboard
+        </button>
+      </div>
+    }
+
+    <ul class="cs__list">
+      @for (course of courses(); track course._id) {
+        <li class="cs-card" [attr.data-course]="course.courseCode">
+          <div class="cs-card__head">
+            <div class="cs-card__title">
+              <p class="acva-para-2 fw-500 m-0">
+                {{ course.courseCode }} · {{ course.courseTitle }}
+              </p>
+              <p class="acva-caption text-neutral-500 m-0">
+                {{ levelOf(course) }}
+                @if (semesterOf(course); as semester) {
+                  · {{ semester }}
+                }
+                @if (course.courseLoad) {
+                  · {{ course.courseLoad }}
+                  {{ course.courseLoad === 1 ? 'unit' : 'units' }}
+                }
+                @if (course.department?.code) {
+                  · {{ course.department?.code }}
+                }
+              </p>
+            </div>
+            @if (course.fixedPattern) {
+              <span class="cs-chip">Practical only</span>
+            } @else if (course.scoringPattern) {
+              <span class="cs-chip cs-chip--set">Set</span>
+            } @else {
+              <span class="cs-chip cs-chip--todo">Not set</span>
+            }
+          </div>
+
+          @if (course.fixedPattern) {
+            <p class="acva-para-1 text-neutral-500 m-0">
+              Assessed by practical work only, so its pattern is Lab 100.
+            </p>
+          } @else {
+            <div class="cs-card__parts">
+              @for (part of parts; track part) {
+                <label class="cs-part">
+                  <span class="acva-caption text-neutral-500">{{
+                    label(part)
+                  }}</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="100"
+                    step="1"
+                    class="cs-part__input"
+                    [attr.data-part]="part"
+                    [attr.aria-label]="
+                      label(part) + ' marks for ' + course.courseCode
+                    "
+                    [value]="draftOf(course)[part] ?? ''"
+                    (input)="onInput(course, part, $event)"
+                  />
+                </label>
+              }
+              <div class="cs-total" aria-live="polite">
+                <span class="acva-caption text-neutral-500">Total</span>
+                <span
+                  class="cs-total__value acva-para-2"
+                  [class.cs-total__value--ok]="totalOf(course) === 100"
+                  >{{ totalOf(course) }} / 100</span
+                >
+              </div>
+            </div>
+
+            <div class="cs-card__foot">
+              <p class="acva-caption m-0 cs-card__note">
+                @if (changed(course) && problemOf(course); as problem) {
+                  <span class="cs-card__problem">{{ problem }}</span>
+                } @else if (course.scoringPattern && !changed(course)) {
+                  {{ describe(course.scoringPattern) }}
+                  @if (setOn(course); as date) {
+                    · set on {{ date }}
+                  }
+                } @else {
+                  Adds up to 100.
+                }
+              </p>
+              <button
+                type="button"
+                class="cs-btn"
+                [disabled]="!canSave(course)"
+                (click)="save(course)"
+              >
+                {{ saving() === course._id ? 'Saving…' : 'Save' }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

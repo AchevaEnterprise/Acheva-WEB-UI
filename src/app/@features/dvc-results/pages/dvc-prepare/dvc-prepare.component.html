@@ -109,6 +109,14 @@
       </span>
       <button
         type="button"
+        class="prep-btn prep-btn--outline"
+        [disabled]="!canDownload()"
+        (click)="download()"
+      >
+        {{ downloading() ? 'Preparing…' : 'Download PDF' }}
+      </button>
+      <button
+        type="button"
         class="prep-btn"
         [disabled]="!canSend()"
         (click)="send()"

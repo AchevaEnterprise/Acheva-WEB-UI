@@ -85,11 +85,7 @@
         />
 
         @if (hasDateFilter) {
-          <button
-            type="button"
-            class="acva-para-1 text-neutral-500 hover:text-neutral-700 cursor-pointer whitespace-nowrap"
-            (click)="clearDateFilters()"
-          >
+          <button type="button" class="btn-text" (click)="clearDateFilters()">
             Clear
           </button>
         }

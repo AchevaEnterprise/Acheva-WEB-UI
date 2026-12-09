@@ -77,10 +77,7 @@
         <h3 class="acva-heading-5 fw-500">
           Search Results for "{{ searchQuery() }}"
         </h3>
-        <button
-          class="tap text-blue-500 underline cursor-pointer"
-          (click)="clearSearch()"
-        >
+        <button type="button" class="tap btn-text" (click)="clearSearch()">
           Clear Search
         </button>
       </header>
@@ -122,10 +119,7 @@
       <h3 class="acva-heading-5 fw-500">
         {{ showAllCourses() ? 'All Courses' : 'Suggested Template' }}
       </h3>
-      <button
-        class="tap text-blue-500 underline cursor-pointer bg-transparent border-none"
-        (click)="viewAllCourses()"
-      >
+      <button type="button" class="tap btn-text" (click)="viewAllCourses()">
         {{ showAllCourses() ? 'View less' : 'View all' }}
       </button>
     </header>

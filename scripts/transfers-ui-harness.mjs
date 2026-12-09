@@ -28,7 +28,6 @@ const API = process.env.TU_API ?? 'http://localhost:3000';
 const PASSWORD = process.env.TU_PASSWORD ?? 'Password8@';
 const CA = 'danielchinemerem302+21@gmail.com';     // Mathematics, 300L
 const HOD = 'danielchinemerem302+4@gmail.com';     // Physics
-const PHYSICS_DEPT = '693d7c26e9ed492d7805c427';
 
 const results = [];
 const check = (name, pass, detail = '') => {
@@ -75,6 +74,22 @@ const api = async (method, path, token, body) => {
 
 /** Navigate and wait for the PAGE — never the network: the shell holds the
  *  messaging SSE stream open, so `networkidle` never fires. */
+/** The options a Material select offers, by their text (it opens and closes the panel). */
+const optionsOf = async (page, select) => {
+  await select.click();
+  const options = page.locator('.mat-mdc-select-panel mat-option');
+  await options.first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  const texts = (await options.allInnerTexts()).map((text) => text.trim());
+  await page.keyboard.press('Escape');
+  await page.locator('.mat-mdc-select-panel').waitFor({ state: 'detached' }).catch(() => undefined);
+  return texts;
+};
+/** Choose the option of a Material select whose text matches. */
+const choose = async (page, select, text) => {
+  await select.click();
+  await page.locator('.mat-mdc-select-panel mat-option').filter({ hasText: text }).first().click();
+  await page.locator('.mat-mdc-select-panel').waitFor({ state: 'detached' }).catch(() => undefined);
+};
 const open = async (page, path, waitFor) => {
   await page.goto(`${APP}${path}`, {
     waitUntil: 'domcontentloaded',
@@ -139,23 +154,29 @@ try {
   const editor = await caPage.locator('quill-editor').count();
   check('the letter editor renders', editor > 0);
 
-  const selects = caPage.locator('select');
+  // Every dropdown is a Material select (2026-12-09: "all drop downs should
+  // match our UI"), so options are read from the opened panel.
+  const selects = caPage.locator('mat-select.tl-select');
   check('the composer offers student, faculty, department and level',
     (await selects.count()) === 4, `${await selects.count()} selects`);
   // A transferred student always starts a new session's first semester,
   // so there is nothing to choose — and nothing should be offered.
   check('no semester is offered — the move always starts a first semester',
-    (await caPage.locator('option', { hasText: '2ND SEMESTER' }).count()) === 0);
+    (await caPage.locator('.tl-field', { hasText: /semester/i }).count()) === 0);
 
   // The page loads the advisor's own cohort through the same API the app
   // uses, so a populated list is itself the proof that call is right.
   const studentSelect = selects.nth(0);
-  const studentOptions = await studentSelect.locator('option').count();
+  const studentOptions = await optionsOf(caPage, studentSelect);
   check('the advisor’s own cohort is loaded into the picker',
-    studentOptions > 1, `${studentOptions - 1} student(s)`);
+    studentOptions.length > 0, `${studentOptions.length} student(s)`);
 
-  studentId = await studentSelect.locator('option').nth(1).getAttribute('value');
-  await studentSelect.selectOption(studentId);
+  // The student's id is what the page asks the eligibility check about.
+  const [eligibility] = await Promise.all([
+    caPage.waitForRequest((req) => req.url().includes('/transfers/eligibility'), { timeout: 30_000 }),
+    choose(caPage, studentSelect, studentOptions[0]),
+  ]);
+  studentId = new URL(eligibility.url()).searchParams.get('student');
 
   // Wait for the eligibility round-trip to RESOLVE — either verdict will do.
   // A fixed sleep here made this check fail intermittently on a slower API
@@ -168,7 +189,7 @@ try {
   // The registrar's rule: one level at most, either way.
   const standingText = await caPage.getByText(/Currently .* level in/i).first().innerText();
   const currentLevel = Number(standingText.match(/Currently (\d{3})/)?.[1]);
-  const offered = (await selects.nth(3).locator('option').allInnerTexts())
+  const offered = (await optionsOf(caPage, selects.nth(3)))
     .map((label) => label.match(/(\d{3})/)?.[1])
     .filter(Boolean)
     .map(Number);
@@ -183,30 +204,23 @@ try {
   // the first, and must not offer the department they are already in.
   const facultySelect = selects.nth(1);
   check('faculties are loaded into the picker',
-    (await facultySelect.locator('option').count()) > 1);
+    (await optionsOf(caPage, facultySelect)).length > 0);
 
-  const sops = await facultySelect
-    .locator('option', { hasText: 'Physical Sciences' })
-    .first()
-    .getAttribute('value');
-  await facultySelect.selectOption(sops);
+  // Wait for the dependent fetch to populate the departments, rather than sleeping.
+  await Promise.all([
+    caPage.waitForResponse((res) => /\/departments/.test(res.url()) && res.request().method() === 'GET', { timeout: 30_000 }).catch(() => undefined),
+    choose(caPage, facultySelect, 'Physical Sciences'),
+  ]);
 
   const deptSelect = selects.nth(2);
-  // Wait for the dependent fetch to populate it, rather than sleeping.
-  await caPage
-    .waitForFunction(
-      () => (document.querySelectorAll('select')[2]?.options.length ?? 0) > 1,
-      { timeout: 30_000 }
-    )
-    .catch(() => undefined);
-  const deptNames = await deptSelect.locator('option').allInnerTexts();
+  const deptNames = await optionsOf(caPage, deptSelect);
   check('departments populate from the chosen faculty',
-    deptNames.length > 1, deptNames.slice(1).join(', '));
+    deptNames.length > 0, deptNames.join(', '));
   check('the student’s own department is not offered as a destination',
     !deptNames.some((name) => /Mathematics/i.test(name)));
 
-  await deptSelect.selectOption(PHYSICS_DEPT);
-  await selects.nth(3).selectOption('300');
+  await choose(caPage, deptSelect, /^\s*Physics( Department)?\s*$/i);
+  await choose(caPage, selects.nth(3), '300');
 
   // Typed, not `fill`ed: Quill is a contenteditable and ngx-quill updates
   // the Angular control from Quill's own text-change event. `fill` sets the

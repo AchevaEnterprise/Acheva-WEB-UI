@@ -42,6 +42,11 @@ import {
   MarkComponent,
 } from '../../../../@core/utility/missing-marks';
 import {
+  IScoringPattern,
+  partHeading,
+  partMax,
+} from '../../../../@core/utility/scoring-pattern';
+import {
   applyMarksToRow,
   askMissingMarks,
   entryIdFor,
@@ -112,6 +117,41 @@ export class UnregisteredTableResultUploadComponent {
    */
   assessmentShape = input<'THEORY' | 'PRACTICAL_ONLY'>('THEORY');
 
+  /**
+   * The course's scoring pattern (2026-12-09): each part's limit. A keystroke
+   * past it is undone, the heading shows it, and a course with no lab part
+   * (Lab 0) has no lab column. Null for a result from before patterns.
+   */
+  scoringPattern = input<IScoringPattern | null>(null);
+
+  /** A theory course whose pattern gives the lab 0 marks has no lab column. */
+  readonly hidesLab = computed(
+    () =>
+      this.assessmentShape() !== 'PRACTICAL_ONLY' &&
+      this.scoringPattern()?.lab === 0
+  );
+
+  /** The score columns the arrow keys move between — the ones on screen. */
+  private readonly navColumns = computed<readonly GradeColumn[]>(() =>
+    this.hidesLab() ? ['test', 'exam'] : ['test', 'lab', 'exam']
+  );
+
+  /** The most a part may score (its pattern mark, else 100). */
+  maxFor(part: GradeColumn): number {
+    return partMax(this.scoringPattern(), part);
+  }
+
+  /** " / 20" after a column heading. */
+  headingFor(part: GradeColumn): string {
+    return partHeading(this.scoringPattern(), part);
+  }
+
+  /** A saved score above its part's limit (the pattern changed after it was typed). */
+  overMax(row: FormGroup, part: GradeColumn): boolean {
+    const value = row.getRawValue()[part] as number | null | undefined;
+    return typeof value === 'number' && value > this.maxFor(part);
+  }
+
   /** Kept for back-compat with the parent's "unsaved changes" guard. */
   hasChangesEvent = output<boolean>();
 
@@ -129,7 +169,7 @@ export class UnregisteredTableResultUploadComponent {
     'registrationNumber',
     'fullName',
     'test',
-    'lab',
+    ...(this.hidesLab() ? [] : ['lab']),
     'exam',
     'total',
     'grade',
@@ -140,12 +180,6 @@ export class UnregisteredTableResultUploadComponent {
   form = this.fb.group({
     rows: this.fb.array<FormGroup>([]),
   });
-
-  private readonly GRADE_COLUMNS: readonly GradeColumn[] = [
-    'test',
-    'lab',
-    'exam',
-  ];
 
   /** Have we already built rows from a non-empty server set? */
   private initialisedFromData = false;
@@ -338,7 +372,9 @@ export class UnregisteredTableResultUploadComponent {
     // Scores are whole numbers; only GPA and CGPA may carry a fraction.
     if (
       value !== null &&
-      (value < 0 || value > 100 || !Number.isInteger(value))
+      (value < 0 ||
+        value > this.maxFor(controlName as GradeColumn) ||
+        !Number.isInteger(value))
     ) {
       revert();
       this.handleRowInput(index);
@@ -623,7 +659,7 @@ export class UnregisteredTableResultUploadComponent {
 
     event.preventDefault();
 
-    const colIndex = this.GRADE_COLUMNS.indexOf(column);
+    const colIndex = this.navColumns().indexOf(column);
     let targetRow = rowIndex;
     let targetCol = colIndex;
 
@@ -638,20 +674,20 @@ export class UnregisteredTableResultUploadComponent {
       case 'ArrowLeft':
         targetCol = colIndex - 1;
         if (targetCol < 0) {
-          targetCol = this.GRADE_COLUMNS.length - 1;
+          targetCol = this.navColumns().length - 1;
           targetRow = rowIndex - 1;
         }
         break;
       case 'ArrowRight':
         targetCol = colIndex + 1;
-        if (targetCol > this.GRADE_COLUMNS.length - 1) {
+        if (targetCol > this.navColumns().length - 1) {
           targetCol = 0;
           targetRow = rowIndex + 1;
         }
         break;
     }
 
-    this.focusGradeCell(targetRow, this.GRADE_COLUMNS[targetCol]);
+    this.focusGradeCell(targetRow, this.navColumns()[targetCol]);
   }
 
   private focusGradeCell(rowIndex: number, column: GradeColumn): void {

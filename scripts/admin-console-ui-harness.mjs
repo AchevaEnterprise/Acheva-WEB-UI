@@ -263,26 +263,31 @@ try {
 
   const dept = await db.collection('departments').findOne({ _id: studentDoc.department });
   const faculty = await db.collection('faculties').findOne({ _id: dept.faculty });
-  /** Change a filter and wait for the list it asks for to come back and render. */
-  const filter = async (selector, value, path) => {
+  const school = await db.collection('schools').findOne({ _id: studentDoc.school });
+  /** The whole option text, so "Physics" never picks "Physics Electronics". */
+  const exactly = (text) => new RegExp(`^\\s*${String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i');
+  /** Change a filter (a Material select) and wait for the list it asks for to come back and render. */
+  const filter = async (selector, text, path) => {
+    await adminPage.locator(`mat-select${selector}`).click();
     await Promise.all([
       adminPage.waitForResponse(
         (r) => r.url().includes(path) && r.request().method() === 'GET' && r.status() === 200
       ),
-      adminPage.locator(selector).selectOption(value),
+      adminPage.locator('.mat-mdc-select-panel mat-option').filter({ hasText: exactly(text) }).first().click(),
     ]);
+    await adminPage.locator('.mat-mdc-select-panel').waitFor({ state: 'detached' }).catch(() => undefined);
     await adminPage.locator('table.adm-table tbody tr, .adm-empty').first().waitFor();
   };
-  await filter('#pf-school', String(studentDoc.school), '/admins/lecturers');
-  await filter('#pf-faculty', String(faculty._id), '/admins/lecturers');
-  await filter('#pf-department', String(dept._id), '/admins/lecturers');
+  await filter('#pf-school', school.name, '/admins/lecturers');
+  await filter('#pf-faculty', faculty.name, '/admins/lecturers');
+  await filter('#pf-department', dept.name, '/admins/lecturers');
   const deptCells = await adminPage.locator('table.adm-table tbody tr td:nth-child(2)').allInnerTexts();
   check(
     'narrowing to a department lists only its staff',
     deptCells.length > 0 && deptCells.every((cell) => cell.includes(dept.name)),
     `${deptCells.length} in ${dept.name}`
   );
-  await filter('#lec-role', 'HOD', '/admins/lecturers');
+  await filter('#lec-role', 'Head of Department', '/admins/lecturers');
   const officeCells = await adminPage.locator('table.adm-table tbody tr td:nth-child(3)').allInnerTexts();
   check(
     'and to an office',
@@ -295,10 +300,10 @@ try {
   // Students
   await adminPage.goto(`${ADMIN_APP}/students`, { waitUntil: 'domcontentloaded' });
   await adminPage.locator('table.adm-table tbody tr').first().waitFor({ timeout: 30_000 });
-  await filter('#pf-school', String(studentDoc.school), '/admins/students');
-  await filter('#pf-faculty', String(faculty._id), '/admins/students');
-  await filter('#pf-department', String(dept._id), '/admins/students');
-  await filter('#stu-level', studentDoc.level, '/admins/students');
+  await filter('#pf-school', school.name, '/admins/students');
+  await filter('#pf-faculty', faculty.name, '/admins/students');
+  await filter('#pf-department', dept.name, '/admins/students');
+  await filter('#stu-level', `${studentDoc.level} level`, '/admins/students');
   const levelCells = await adminPage.locator('table.adm-table tbody tr td:nth-child(4)').allInnerTexts();
   check(
     'Students narrows to one department and level',
@@ -352,8 +357,11 @@ try {
   );
   await form.locator('input[formcontrolname="title"]').fill('Harness: student cannot download transcript');
   await form.locator('textarea[formcontrolname="description"]').fill('Raised by the browser harness.');
-  await form.locator('select[formcontrolname="category"]').selectOption('TRANSCRIPT');
-  await form.locator('select[formcontrolname="priority"]').selectOption('HIGH');
+  for (const [control, text] of [['category', 'Transcript'], ['priority', 'High']]) {
+    await form.locator(`mat-select[formcontrolname="${control}"]`).click();
+    await adminPage.locator('.mat-mdc-select-panel mat-option').filter({ hasText: exactly(text) }).first().click();
+    await adminPage.locator('.mat-mdc-select-panel').waitFor({ state: 'detached' }).catch(() => undefined);
+  }
   await form.locator('input[formcontrolname="reporterName"]').fill('Ada Harness');
   await form.getByRole('button', { name: 'Create ticket' }).click();
   await adminPage.waitForURL(/\/logs\/[0-9a-f]{24}/, { timeout: 15_000 }).catch(() => undefined);

@@ -1,5 +1,13 @@
 import { ISheet } from '../models/dvc-result.model';
-import { buildSheetPdf, courseWidth, sheetFileName, sheetPageSize } from './sheet-pdf';
+import {
+  buildSheetPdf,
+  courseWidth,
+  linesFor,
+  pagesOf,
+  ROWS_PER_PAGE,
+  sheetFileName,
+  sheetPageSize,
+} from './sheet-pdf';
 
 const header = {
   institution: 'FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI',
@@ -51,6 +59,23 @@ function texts(node: unknown): string[] {
   return [];
 }
 
+interface TableNode {
+  table: { body: unknown[][]; widths: unknown[]; headerRows: number };
+}
+const tablesOf = (content: unknown[]) => content.filter((node): node is TableNode => !!(node as TableNode)?.table);
+
+const verification = {
+  serial: 'ACV-7F3A-91BD-4KX2',
+  verifyUrl: 'https://verify.acheva.app/ACV-7F3A-91BD-4KX2',
+  qrDataUrl: 'data:image/png;base64,QR',
+};
+
+/** A class of `count`, one row each. */
+const classOf = (count: number): ISheet => ({
+  ...sheet,
+  rows: Array.from({ length: count }, (_, i) => ({ ...sheet.rows[0], sn: i + 1, studentId: `s${i}` })),
+});
+
 describe('buildSheetPdf', () => {
   beforeEach(() => (codes.length = 0));
 
@@ -83,25 +108,26 @@ describe('buildSheetPdf', () => {
 
   it('keeps every row the width of the header', () => {
     const doc = buildSheetPdf({ sheet }, codeImage);
-    const table = (doc.content[4] as { table: { body: unknown[][]; widths: unknown[] } }).table;
+    const table = tablesOf(doc.content)[0].table;
     for (const row of table.body) expect(row.length).toBe(table.widths.length);
     // A first semester leaves PREVIOUS blank, as IG 1 does.
     const cells = table.body[3].map((cell) => (typeof cell === 'string' ? cell : (cell as { text: string }).text));
     expect(cells.slice(0, 12)).toEqual(['1', '20161131315', 'IFEANYI U. C.', 'D', 'F', '8', '5', '1.60', '', '', '', '8']);
   });
 
-  it('prints four sign lines — Course Advisor, HOD, Dean, DVC — dotted until each signs', () => {
+  // The user's supervisor, 2026-12-09: the Course Advisor does not sign.
+  it('prints three sign lines — HOD, Dean, DVC — dotted until each signs, and none for the Course Advisor', () => {
     const unsigned = texts(buildSheetPdf({ sheet }, codeImage).content);
-    for (const label of ['COURSE ADVISOR: ', 'HOD: ', 'DEAN, SOPS: ', 'DVC: ']) expect(unsigned).toContain(label);
-    expect(unsigned.filter((text) => text.startsWith('…')).length).toBe(8);
+    for (const label of ['HOD: ', 'DEAN, SOPS: ', 'DVC: ']) expect(unsigned).toContain(label);
+    expect(unsigned).not.toContain('COURSE ADVISOR: ');
+    expect(unsigned.filter((text) => text.startsWith('…')).length).toBe(6);
     const signed = texts(
       buildSheetPdf(
         {
           sheet,
           signOff: {
-            ca: { name: 'Dr. Ada Obi', at: '2026-12-08T09:00:00' },
-            hod: { name: 'HOD MTH', at: '2026-12-09T09:00:00' },
-            dean: null,
+            hod: { name: 'Dr. Ada Obi', at: '2026-12-08T09:00:00' },
+            dean: { name: 'Prof. Emeka N. Eze', at: '2026-12-09T09:00:00' },
             dvc: null,
           },
         },
@@ -110,7 +136,57 @@ describe('buildSheetPdf', () => {
     );
     expect(signed).toContain('Dr. Ada Obi');
     expect(signed).toContain('08/12/2026');
+    expect(signed).toContain('Prof. Emeka N. Eze');
     expect(signed).toContain('09/12/2026');
+  });
+
+  it('lists twenty students a page, each page with its heading, its sign lines and its QR', () => {
+    const doc = buildSheetPdf({ sheet: classOf(54), pageNumber: 2, verification }, codeImage);
+    const tables = tablesOf(doc.content);
+    expect(tables.map((node) => node.table.body.length - node.table.headerRows)).toEqual([20, 20, 14]);
+    const all = texts(doc.content);
+    expect(all.filter((text) => text === 'FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI').length).toBe(3);
+    expect(all.filter((text) => text === 'DVC: ').length).toBe(3);
+    expect(all.filter((text) => text === verification.serial).length).toBe(3);
+    expect(all.filter((text) => text === verification.qrDataUrl).length).toBe(3);
+    // Each list after the first begins a new page; S/N carries on.
+    expect(doc.content.filter((node) => (node as { pageBreak?: string }).pageBreak === 'before').length).toBe(2);
+    expect((tables[1].table.body[3][0] as { text: string }).text).toBe('21');
+    expect(ROWS_PER_PAGE).toBe(20);
+  });
+
+  it('says on every page which page it is, and where to verify it', () => {
+    const doc = buildSheetPdf({ sheet: classOf(21), verification }, codeImage);
+    const footer = (doc['footer'] as (page: number, pages: number) => unknown)(2, 2);
+    const words = texts(footer).join(' ');
+    expect(words).toContain('Page 2 of 2');
+    expect(words).toContain('Serial ACV-7F3A-91BD-4KX2');
+    expect(words).toContain('verify.acheva.app');
+    // Without a serial (never issued), no promise of one.
+    const plain = texts((buildSheetPdf({ sheet }, codeImage)['footer'] as (p: number, n: number) => unknown)(1, 1));
+    expect(plain.join(' ')).not.toContain('Serial');
+  });
+
+  it('marks the Course Advisor\'s unsent sheet DRAFT, never as a record', () => {
+    const doc = buildSheetPdf({ sheet, draft: true, verification }, codeImage);
+    expect(doc['watermark']).toEqual(jasmine.objectContaining({ text: 'DRAFT' }));
+    const top = texts((doc['header'] as () => unknown)()).join(' ');
+    expect(top).toContain('not yet sent');
+  });
+
+  it('gives fewer than twenty to a page only when the rows are tall', () => {
+    const tall = (row: { tall: boolean }) => (row.tall ? 40 : 14);
+    const short = Array.from({ length: 45 }, () => ({ tall: false }));
+    expect(pagesOf(short, tall, 300).map((page) => page.length)).toEqual([20, 20, 5]);
+    const long = Array.from({ length: 12 }, () => ({ tall: true }));
+    expect(pagesOf(long, tall, 300).map((page) => page.length)).toEqual([7, 5]);
+    expect(pagesOf([])).toEqual([[]]);
+  });
+
+  it('knows where pdfmake will wrap a name', () => {
+    expect(linesFor('IFEANYI U. C.', 112)).toBe(1);
+    expect(linesFor('OKONKWO-NWACHUKWU CHIDIEBERE AMARACHUKWU EMMANUEL', 130)).toBe(3);
+    expect(linesFor('', 50)).toBe(1);
   });
 
   it('watermarks an approved sheet APPROVED, in brand blue, with the DVC on the last line', () => {
@@ -119,7 +195,7 @@ describe('buildSheetPdf', () => {
       {
         sheet,
         official: true,
-        signOff: { ca: null, hod: null, dean: null, dvc: { name: 'Prof. Ada Obi', at: '2026-12-10T09:00:00' } },
+        signOff: { hod: null, dean: null, dvc: { name: 'Prof. Ada Obi', at: '2026-12-10T09:00:00' } },
       },
       codeImage,
     );
@@ -127,7 +203,10 @@ describe('buildSheetPdf', () => {
     const all = texts(doc.content);
     expect(all).toContain('Prof. Ada Obi');
     expect(all).toContain('10/12/2026');
-    expect(all).toContain('Approved by the DVC — this sheet is the official record of these results.');
+    // Said in the top margin of every page, where it costs the rows nothing.
+    expect(texts((doc['header'] as () => unknown)())).toContain(
+      'Approved by the DVC — this sheet is the official record of these results.',
+    );
   });
 
   it('prints a Degree Result with each year\'s TGP and TNU and the class', () => {
@@ -155,7 +234,7 @@ describe('buildSheetPdf', () => {
       ],
     };
     const doc = buildSheetPdf({ sheet: degree }, codeImage);
-    const table = (doc.content[4] as { table: { body: unknown[][]; widths: unknown[] } }).table;
+    const table = tablesOf(doc.content)[0].table;
     for (const row of table.body) expect(row.length).toBe(table.widths.length);
     const all = texts(doc.content);
     expect(all).toContain('1ST YEAR\n2016/2017');
@@ -165,8 +244,8 @@ describe('buildSheetPdf', () => {
   });
 
   it('narrows course columns as they multiply', () => {
-    expect(courseWidth(9)).toBe(24);
-    expect(courseWidth(30)).toBeLessThan(24);
+    expect(courseWidth(9)).toBe(20);
+    expect(courseWidth(30)).toBeLessThan(20);
     expect(courseWidth(80)).toBe(9);
   });
 
@@ -254,7 +333,7 @@ describe('buildSheetPdf', () => {
     expect(codes.length).toBe(0);
     expect(all).not.toContain('COURSES AND UNITS OFFERED');
     expect(doc['pageSize']).toBe('A4');
-    const table = (doc.content as Array<{ table?: { body: unknown[][]; widths: unknown[] } }>).find((node) => node.table)!.table!;
+    const table = tablesOf(doc.content)[0].table;
     for (const row of table.body) expect(row.length).toBe(table.widths.length);
     // Without later semesters, there is no CGPA TODAY column.
     const earlier = buildSheetPdf(

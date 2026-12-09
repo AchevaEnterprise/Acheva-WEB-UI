@@ -214,6 +214,9 @@ for (const route of app.routes) {
   const selects = await page.locator('select:visible').all();
   for (const [i, select] of selects.entries()) {
     const label = (await select.getAttribute('aria-label')) ?? `select#${i}`;
+    // Every dropdown is a Material select (the user, 2026-12-09: "all drop
+    // downs should match our UI"); a native one is a regression.
+    note(route, `dropdown "${label}" is a native <select> — use mat-select, as every other dropdown does`);
     const options = await select.locator('option').all();
     if (options.length <= 1) {
       note(route, `dropdown "${label}" has ${options.length} option(s) — nothing to choose`);

@@ -4,14 +4,15 @@
 }
 
 .reg-template-link {
-  background: none;
-  border: none;
-  padding: 0;
+  background: #fff;
+  border: 1px solid #2793ff;
+  padding: 6px 12px;
   font: inherit;
   font-size: 0.875rem;
   color: #2793ff;
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
+  border-radius: 8px;
 }
 
 // ── Run controls ─────────────────────────────────────────────────────────────

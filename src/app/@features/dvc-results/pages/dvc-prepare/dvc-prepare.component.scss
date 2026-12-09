@@ -29,13 +29,16 @@
 /* "These students do not have all their results yet" — read before sending. */
 
 .prep-link {
-  padding: 0;
-  border: none;
-  background: none;
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  background: #fff;
   color: #2793ff;
   font: inherit;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 400;
   cursor: pointer;
+  border-radius: 8px;
+  text-decoration: none;
 }
 
 .prep-warning {
@@ -143,11 +146,17 @@
   background: #2793ff;
   color: #fff;
   font: inherit;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 400;
   cursor: pointer;
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+.prep-btn--outline {
+  background: #fff;
+  color: #2793ff;
 }

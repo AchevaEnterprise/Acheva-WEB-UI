@@ -114,7 +114,8 @@ const REASON_MIN = 5;
       background: #2793ff;
       color: #fff;
       font: inherit;
-      font-weight: 500;
+      font-size: 0.875rem;
+      font-weight: 400;
       cursor: pointer;
     }
     .cd__btn:disabled {

@@ -1,0 +1,15 @@
+// A 44 px tap target around the 24 px close icon (phones need 44; the
+// negative margin keeps the toast the size it was).
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}

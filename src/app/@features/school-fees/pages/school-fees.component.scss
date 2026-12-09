@@ -98,15 +98,13 @@ $tint: rgb(119 187 255 / 18%);
   &__select {
     flex: 1 1 180px;
     max-width: 240px;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid #d2d1d1;
-    border-radius: 8px;
-    background: #fff;
+
+    mat-form-field {
+      width: 100%;
+    }
   }
 
-  &__search:focus,
-  &__select:focus {
+  &__search:focus {
     outline: none;
     border-color: $brand;
     box-shadow: 0 0 0 3px rgb(39 147 255 / 15%);
@@ -205,12 +203,14 @@ $tint: rgb(119 187 255 / 18%);
 .receipt-link {
   display: block;
   margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $brand;
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  background: #fff;
+  color: #2793ff;
   cursor: pointer;
   text-align: left;
+  border-radius: 8px;
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
