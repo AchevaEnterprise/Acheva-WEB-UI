@@ -1,76 +1,8 @@
-// Result Correction's shared look (2026-12-09). Brand blue and its tints
-// only, nothing heavier than 500, an 8 px grid — as the DVC Results pages.
+// The list pages' look (home, start, students): search, tabs, row states,
+// pills, the bulk bar, Show more, and the tables as cards on a phone. Built
+// on `_rc-base.scss`, which this brings in.
 
-.rc-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-
-  h3,
-  p {
-    margin: 0 0 8px;
-  }
-
-  &__text {
-    max-width: 720px;
-  }
-}
-
-.rc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid #2793ff;
-  border-radius: 8px;
-  background: #2793ff;
-  color: #fff;
-  font: inherit;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  &:hover:not(:disabled) {
-    background: #1f84ea;
-  }
-
-  &--outline {
-    background: #fff;
-    color: #2793ff;
-
-    &:hover:not(:disabled) {
-      background: #eaf4ff;
-    }
-  }
-
-  &--quiet {
-    border-color: #e5e7eb;
-    background: #fff;
-    color: #374151;
-
-    &:hover:not(:disabled) {
-      background: #f9fafb;
-    }
-  }
-}
-
-.rc-card {
-  padding: 24px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
-}
+@use 'rc-base';
 
 .rc-search {
   display: flex;
@@ -155,32 +87,7 @@
   }
 }
 
-.rc-table-wrap {
-  overflow-x: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-}
-
 .rc-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th {
-    padding: 16px;
-    background: #f3f4f6;
-    color: #6b7280;
-    font-weight: 500;
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  td {
-    padding: 16px;
-    border-top: 1px solid #f3f4f6;
-    vertical-align: middle;
-  }
-
   tbody tr.rc-row {
     cursor: pointer;
 
@@ -241,26 +148,6 @@
   vertical-align: middle;
 }
 
-// "38 F → 54 C"
-
-.rc-change {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-
-  &__was {
-    color: #6b7280;
-    text-decoration: line-through;
-    text-decoration-color: rgb(107 114 128 / 50%);
-  }
-
-  &__now {
-    color: #1f6fc4;
-    font-weight: 500;
-  }
-}
-
 .rc-bulk {
   display: flex;
   flex-wrap: wrap;
@@ -291,47 +178,6 @@
   gap: 4px;
   margin-left: 8px;
   vertical-align: middle;
-}
-
-// Read aloud, never drawn.
-
-.rc-vh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-// "1 · Result — 2 · Student — 3 · Correction"
-
-.rc-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 24px;
-  padding: 0;
-  list-style: none;
-  color: #6b7280;
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  li + li::before {
-    content: '';
-    width: 16px;
-    height: 1px;
-    background: #d1d5db;
-  }
-
-  .rc-steps__on {
-    color: #2793ff;
-    font-weight: 500;
-  }
 }
 
 // On a phone (≤ 999 px) the tables are cards (`m-cards`, global): the cells
@@ -376,10 +222,6 @@
 
   .rc-tab__waiting-word {
     display: none;
-  }
-
-  .rc-head .rc-btn {
-    width: 100%;
   }
 }
 
