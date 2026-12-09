@@ -121,11 +121,13 @@ import { SchoolFeesService } from '../services/school-fees.service';
       gap: 12px;
     }
     .receipts-dialog__link {
-      padding: 0;
-      border: 0;
-      background: none;
+      padding: 6px 12px;
+      border: 1px solid #2793ff;
+      background: #fff;
       color: #2793ff;
       cursor: pointer;
+      border-radius: 8px;
+      text-decoration: none;
     }
     .receipts-dialog__link:hover {
       text-decoration: underline;

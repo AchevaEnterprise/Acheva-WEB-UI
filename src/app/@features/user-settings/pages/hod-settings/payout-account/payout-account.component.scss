@@ -157,11 +157,13 @@ $ink: #10243a;
 
 .account-name__retry {
   margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $brand;
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  background: #fff;
+  color: #2793ff;
   cursor: pointer;
+  border-radius: 8px;
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;

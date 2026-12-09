@@ -56,19 +56,26 @@
       </div>
 
       <div class="filters__right">
-        <label class="field">
-          <span class="acva-caption text-neutral-500">Show</span>
-          <select
-            class="field__select acva-para-1"
-            aria-label="Filter by payment status"
-            [value]="status()"
-            (change)="selectStatus($any($event.target).value)"
+        <div class="field">
+          <span class="acva-caption text-neutral-500" id="dues-status-label"
+            >Show</span
           >
-            @for (option of statuses; track option.value) {
-              <option [value]="option.value">{{ option.label }}</option>
-            }
-          </select>
-        </label>
+          <div class="field__select input-style-1 acheva-input">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-select
+                aria-labelledby="dues-status-label"
+                [value]="status()"
+                (selectionChange)="selectStatus($event.value)"
+              >
+                @for (option of statuses; track option.value) {
+                  <mat-option [value]="option.value">{{
+                    option.label
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </div>
 
         <label class="field">
           <span class="acva-caption text-neutral-500">Find a student</span>

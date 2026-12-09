@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -49,6 +51,8 @@ interface IAddCandidate {
     DatePipe,
     TitleCasePipe,
     ReactiveFormsModule,
+    MatFormFieldModule,
+    MatSelectModule,
     ButtonComponent,
     SkeletonComponent,
   ],

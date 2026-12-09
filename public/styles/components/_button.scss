@@ -1,8 +1,16 @@
 @use '@angular/material' as mat;
 
 :root {
+  // Every label 14 px and regular weight (the user, 2026-12-09: "this
+  // button fonts are too strong and the font size is a lot").
   @include mat.button-overrides(
     (
+      filled-label-text-size: '0.875rem',
+      filled-label-text-weight: '400',
+      outlined-label-text-size: '0.875rem',
+      outlined-label-text-weight: '400',
+      text-label-text-size: '0.875rem',
+      text-label-text-weight: '400',
       filled-container-shape: '8px',
       filled-container-height: '50px',
       outlined-container-shape: '8px',
@@ -70,6 +78,54 @@
   &:hover:not(:disabled) {
     background: #1d7fe0 !important;
   }
+}
+
+/* "All buttons should have a border" (the user, 2026-12-09) — the text
+   button (the shared button's "clear") too, so nothing that acts reads as
+   plain text. */
+
+.mat-mdc-button.mdc-button {
+  border: 1px solid #2793ff;
+}
+
+.mat-mdc-button.mdc-button:disabled {
+  border-color: #d9e1ec;
+}
+
+/* A text action outside Material — "View all", "Clear", "Retry" — still
+   looks like a button: a brand outline, 14 px, regular weight. */
+
+.btn-text {
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  border-radius: 8px;
+  background: #fff;
+  color: #2793ff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    background: rgb(119 187 255 / 14%);
+  }
+}
+
+/* Inside a coloured pill: the pill's own colour, outlined. */
+
+.btn-text--current {
+  padding: 0 8px;
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
 }
 
 .mat-mdc-button-disabled {

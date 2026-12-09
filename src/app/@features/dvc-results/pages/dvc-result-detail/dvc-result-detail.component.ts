@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
 
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
@@ -207,22 +207,22 @@ export class DvcResultDetailComponent {
     );
   }
 
+  /**
+   * Everyone the sheet has reached may download it (2026-12-09). Each
+   * download is issued its own serial first, and the PDF prints the copy the
+   * server recorded under it — twenty students a page, the QR on each.
+   */
   async download(): Promise<void> {
-    const detail = this.detail();
-    if (!detail) return;
+    if (!this.detail()) return;
     this.downloading.set(true);
     try {
-      await this.exporter.download({
-        sheet: detail.sheet,
-        pageNumber: detail.pageNumber,
-        signOff: detail.signOff,
-        official: detail.official,
-      });
-    } catch {
+      const issued = await firstValueFrom(this.api.issue(this.id()));
+      await this.exporter.downloadIssued(issued);
+    } catch (err) {
       this.toast.showNotification(
         'error',
         'No PDF',
-        'The PDF could not be made. Try again.'
+        messageOf(err, 'The PDF could not be made. Try again.')
       );
     } finally {
       this.downloading.set(false);

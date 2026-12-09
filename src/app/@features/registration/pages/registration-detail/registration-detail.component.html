@@ -210,18 +210,24 @@
 
             <!-- Add course -->
             <div class="rd-add">
-              <select
-                [formControl]="addCtrl"
-                class="rd-add__select"
-                aria-label="Course to add"
-              >
-                <option value="">Add a course…</option>
-                @for (candidate of addCandidates(); track candidate.courseId) {
-                  <option [value]="candidate.courseId">
-                    {{ candidate.label }}
-                  </option>
-                }
-              </select>
+              <div class="rd-add__select input-style-1 acheva-input">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-select
+                    [formControl]="addCtrl"
+                    aria-label="Course to add"
+                    placeholder="Add a course…"
+                  >
+                    @for (
+                      candidate of addCandidates();
+                      track candidate.courseId
+                    ) {
+                      <mat-option [value]="candidate.courseId">
+                        {{ candidate.label }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
               <app-button
                 type="outline"
                 label="Add"

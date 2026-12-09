@@ -37,6 +37,19 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 
 const API = process.env.DC_API ?? 'http://localhost:3100';
+/** What verify.acheva.app shows for a serial (the public API it reads). */
+const verifiedSheet = async (serial) =>
+  serial ? ((await (await fetch(`${API}/verify/${encodeURIComponent(serial)}`)).json().catch(() => null))?.data ?? null) : null;
+/** Click a Download PDF button; resolve with the download and the serial its issue call returned. */
+const downloadIssued = async (page, pathPart, click) => {
+  const [download, response] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60_000 }),
+    page.waitForResponse((res) => res.url().includes(pathPart) && res.request().method() === 'POST', { timeout: 60_000 }),
+    click(),
+  ]);
+  const body = await response.json().catch(() => null);
+  return { download, serial: body?.data?.verification?.serial ?? null };
+};
 const STAFF = process.env.DC_STAFF ?? 'http://localhost:4210';
 const MGMT = process.env.DC_MGMT ?? 'http://localhost:4410';
 const ADMIN_APP = process.env.DC_ADMIN ?? 'http://localhost:4310';
@@ -181,7 +194,9 @@ try {
   await open(admin, `${ADMIN_APP}/management`, 'text=Head of Exams & Records');
   // The university list and its accounts load first; the invite needs both.
   await admin.waitForFunction(
-    () => !!document.querySelector('app-management select')?.value && !document.body.innerText.includes('Loading…'),
+    () =>
+      !!document.querySelector('app-management .mat-mdc-select-value-text')?.textContent?.trim() &&
+      !document.body.innerText.includes('Loading…'),
     null,
     { timeout: 30_000 },
   );
@@ -208,6 +223,13 @@ try {
     const ctx = await context(browser);
     const page = await ctx.newPage();
     await open(page, link, 'text=You are invited as');
+    // Zoneless: the inputs land a frame before their form controls bind, and
+    // a value typed in between is wiped. `ng-pristine` appears on binding.
+    await page.waitForFunction(
+      () => document.querySelector('input[formcontrolname=password]')?.classList.contains('ng-pristine'),
+      null,
+      { timeout: 15_000 },
+    );
     const heading = await page.locator('h1').textContent();
     // Titles are chips (2026-12-08); the DVC must give one.
     const titles = page.locator('app-name-fields input[list=nf-title-list]');
@@ -246,11 +268,21 @@ try {
   await ca.locator('app-sheet-view .paper').waitFor({ timeout: 60_000 });
   const paper = await ca.locator('app-sheet-view .paper').innerText();
   check('Generate shows the paper\'s sheet', /SEMESTER RESULT/.test(paper) && /DEPT: MATHEMATICS/.test(paper) && /CUMMULATIVE/.test(paper) && /YEAR: ONE/.test(paper), paper.slice(0, 80).replace(/\s+/g, ' '));
-  check('…four sign lines, dotted until signed', /COURSE ADVISOR:/.test(paper) && /HOD:/.test(paper) && /DEAN, SOPS:/.test(paper) && /DVC:/.test(paper));
+  check('…three sign lines (HOD, Dean, DVC), dotted until signed — no Course Advisor line', !/COURSE ADVISOR/.test(paper) && /HOD:/.test(paper) && /DEAN, SOPS:/.test(paper) && /DVC:/.test(paper));
   const warning = ca.locator('.prep-warning');
   check('…and a warning that names whose results are not out', (await warning.count()) === 1 && /do not have all their results/.test(await warning.innerText()), (await warning.innerText().catch(() => '')).slice(0, 100));
   await ca.screenshot({ path: `${OUT}/04-advisor-generate.png`, fullPage: true });
   check('the generate page keeps to the house rules', (await houseRules(ca, 'app-dvc-prepare')).length === 0, (await houseRules(ca, 'app-dvc-prepare')).join('; '));
+  {
+    const { download, serial } = await downloadIssued(ca, '/result-submissions/preview/issue', () =>
+      ca.locator('.prep-actions button, button', { hasText: 'Download PDF' }).first().click(),
+    );
+    const path = `${OUT}/sheet-draft.pdf`;
+    await download.saveAs(path);
+    check('the advisor downloads the generated sheet as a PDF before sending it', readFileSync(path).subarray(0, 4).toString() === '%PDF' && /MATHEMATICS SEMESTER RESULT/.test(download.suggestedFilename()), download.suggestedFilename());
+    const seen = await verifiedSheet(serial);
+    check('…its QR serial verifies as a DRAFT, not the official result', seen?.status === 'GENUINE' && seen?.document?.stage === 'DRAFT', `${serial} ${seen?.document?.stage}`);
+  }
 
   // The HOD's tab is open BEFORE the sheet is sent: its badge must arrive live.
   const hodCtx = await context(browser, staffSeed(hodSession));
@@ -297,6 +329,14 @@ try {
   await badge(hod).waitFor({ timeout: 30_000 });
   await open(hod, `${STAFF}/dvc-results/${sheetId}`, 'app-sheet-view .paper');
   check('the HOD sees why it came back', /Sign the cover page first/.test(await hod.locator('.det-banner--mine').innerText()));
+  {
+    const { download, serial } = await downloadIssued(hod, `/result-submissions/${sheetId}/issue`, () =>
+      hod.locator('.det-actions button', { hasText: 'Download PDF' }).click(),
+    );
+    await download.saveAs(`${OUT}/sheet-hod.pdf`);
+    const seen = await verifiedSheet(serial);
+    check('the HOD downloads it too, and its serial says it was returned by the Dean', readFileSync(`${OUT}/sheet-hod.pdf`).subarray(0, 4).toString() === '%PDF' && seen?.document?.stage === 'RETURNED', `${serial} ${seen?.document?.stageText}`);
+  }
   await hod.locator('.det-actions button', { hasText: 'Approve and send to the Dean' }).click();
   await hod.locator('app-status-badge', { hasText: 'With the Dean' }).waitFor({ timeout: 30_000 });
   check('…and approves it again from the sheet', true);
@@ -325,16 +365,19 @@ try {
   await dvcRow.click();
   await dvc.page.locator('app-sheet-view .paper').waitFor({ timeout: 30_000 });
   const dvcPaper = await dvc.page.locator('app-sheet-view .paper').innerText();
-  check('the DVC reads the sheet, IG 1, signed by the advisor, the HOD and the Dean', /IG 1/.test(dvcPaper) && /COURSE ADVISOR: \S/.test(dvcPaper) && /HOD: \S/.test(dvcPaper) && /DEAN, SOPS: \S/.test(dvcPaper), `${(await dvc.page.locator('.paper__signs').innerHTML()).replace(/<!--[^>]*-->/g, '').replace(/\s+/g, ' ').slice(0, 400)} | errors: ${dvcErrors.join(' / ').slice(0, 300)}`);
-  const [download] = await Promise.all([
-    dvc.page.waitForEvent('download', { timeout: 60_000 }),
+  check('the DVC reads the sheet, IG 1, signed by the HOD and the Dean (no Course Advisor line)', /IG 1/.test(dvcPaper) && !/COURSE ADVISOR/.test(dvcPaper) && /HOD: \S/.test(dvcPaper) && /DEAN, SOPS: \S/.test(dvcPaper), `${(await dvc.page.locator('.paper__signs').innerHTML()).replace(/<!--[^>]*-->/g, '').replace(/\s+/g, ' ').slice(0, 400)} | errors: ${dvcErrors.join(' / ').slice(0, 300)}`);
+  const { download, serial: dvcSerial } = await downloadIssued(dvc.page, `/management/submissions/${sheetId}/issue`, () =>
     dvc.page.locator('button', { hasText: 'Download PDF' }).click(),
-  ]);
+  );
   const pdfPath = `${OUT}/sheet.pdf`;
   await download.saveAs(pdfPath);
   const bytes = statSync(pdfPath).size;
   check('…downloads it as a PDF', bytes > 5000 && download.suggestedFilename().startsWith('IG 1 MATHEMATICS SEMESTER RESULT'), `${download.suggestedFilename()} ${bytes} bytes`);
   check('…the PDF is a PDF', readFileSync(pdfPath).subarray(0, 4).toString() === '%PDF');
+  {
+    const seen = await verifiedSheet(dvcSerial);
+    check('…whose serial verifies as waiting on the DVC, IG 1', seen?.document?.stage === 'IN_PROGRESS' && seen?.document?.pageCode === 'IG 1', `${dvcSerial} ${seen?.document?.stage} ${seen?.document?.pageCode}`);
+  }
   await dvc.page.locator('.actions button', { hasText: 'Approve' }).click();
   await dvc.page.locator('mat-dialog-container button[type=submit]', { hasText: 'Approve' }).click();
   await dvc.page.locator('.mg-chip', { hasText: 'Approved' }).waitFor({ timeout: 30_000 });
@@ -342,12 +385,18 @@ try {
   const approvedView = await dvc.page.locator('app-sheet-view').innerText();
   check('…it is the official record: watermarked APPROVED, signed by the DVC', (await dvc.page.locator('app-sheet-view .paper__watermark').count()) === 1 && /DVC: Prof\. Harness Vice/.test(approvedView), approvedView.slice(-200).replace(/\s+/g, ' '));
   await dvc.page.screenshot({ path: `${OUT}/10-dvc-approved.png` });
-  const [approvedDownload] = await Promise.all([
-    dvc.page.waitForEvent('download', { timeout: 60_000 }),
+  const { download: approvedDownload, serial: approvedSerial } = await downloadIssued(dvc.page, `/management/submissions/${sheetId}/issue`, () =>
     dvc.page.locator('button', { hasText: 'Download PDF' }).click(),
-  ]);
+  );
   await approvedDownload.saveAs(`${OUT}/sheet-approved.pdf`);
   check('…and the approved sheet downloads as a PDF too', readFileSync(`${OUT}/sheet-approved.pdf`).subarray(0, 4).toString() === '%PDF');
+  {
+    const seen = await verifiedSheet(approvedSerial);
+    const names = (seen?.document?.signOff ?? []).map((line) => `${line.office}: ${line.name ?? '—'}`).join(' | ');
+    check('…its serial verifies as APPROVED, signed by the HOD, the Dean and the DVC', seen?.document?.stage === 'APPROVED' && (seen?.document?.signOff ?? []).length === 3 && seen.document.signOff.every((line) => !!line.name) && /DVC: Prof\. Harness Vice/.test(names), names);
+    const earlier = await verifiedSheet(dvcSerial);
+    check('…and the copy downloaded before approval now says a newer one exists', earlier?.supersededByNewerRecord === true, `${earlier?.supersededByNewerRecord}`);
+  }
   await open(dvc.page, `${MGMT}/results?box=approved`, '.mg-table tbody tr');
   check('…and moves to the DVC\'s Approved section', (await dvc.page.locator('.mg-table tbody tr').count()) >= 1 && (await dvc.page.locator('.nav-badge').count()) === 0);
 

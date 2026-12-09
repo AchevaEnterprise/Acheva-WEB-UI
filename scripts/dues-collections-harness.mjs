@@ -121,7 +121,9 @@ check(!tabs.includes('600L'), 'no level tab the cohort does not contain', tabs.j
 
 // The summary describes the whole cohort even when the rows are filtered.
 const beforeSummary = await page.locator('app-due-analytics').nth(3).innerText();
-await page.locator('select[aria-label="Filter by payment status"]').selectOption('PARTIAL');
+// A Material select (2026-12-09): open it and pick the option by its text.
+await page.locator('mat-select[aria-labelledby~="dues-status-label"]').click();
+await page.locator('.mat-mdc-select-panel mat-option').filter({ hasText: /part/i }).first().click();
 await page.waitForTimeout(2500);
 const afterSummary = await page.locator('app-due-analytics').nth(3).innerText();
 check(

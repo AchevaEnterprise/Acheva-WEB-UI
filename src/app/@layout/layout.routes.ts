@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout.component';
 import { menuAccessGuard } from '../@core/guards/menu-access.guard';
+import { scoringPatternGuard } from '../@core/guards/scoring-pattern.guard';
 
 export const routes: Routes = [
   {
     path: '',
     component: LayoutComponent,
+    // A coordinator sets their courses' scoring patterns first (2026-12-09).
+    canActivateChild: [scoringPatternGuard],
     children: [
       {
         path: '',
@@ -72,6 +75,17 @@ export const routes: Routes = [
           import('../@features/support/support.component').then(
             (m) => m.SupportComponent
           ),
+      },
+      {
+        path: 'coordinator-settings',
+        canActivate: [menuAccessGuard],
+        data: {
+          title: 'Settings',
+        },
+        loadComponent: () =>
+          import(
+            '../@features/coordinator-settings/pages/coordinator-settings/coordinator-settings.component'
+          ).then((m) => m.CoordinatorSettingsComponent),
       },
       {
         path: 'user-settings',

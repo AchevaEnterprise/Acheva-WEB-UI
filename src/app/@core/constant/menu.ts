@@ -265,6 +265,16 @@ export const MENU: IMenu[] = [
     ],
   },
   {
+    // The course coordinator's scoring patterns (2026-12-09). Their office
+    // alone — not the same person working as Lecturer or Advisor.
+    label: 'Settings',
+    active_icon: 'icons/menu/settings-active.svg',
+    inactive_icon: 'icons/menu/settings-inactive.svg',
+    route: 'coordinator-settings',
+    isActive: true,
+    accessRole: [RoleEnum.COURSE_COORDINATOR],
+  },
+  {
     label: 'User Settings',
     active_icon: 'icons/menu/settings-active.svg',
     inactive_icon: 'icons/menu/settings-inactive.svg',

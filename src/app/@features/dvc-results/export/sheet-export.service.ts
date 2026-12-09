@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
-import { ISheet, ISignOff } from '../models/dvc-result.model';
+import { qrDataUrl } from '../../../@core/utility/qr-code';
+import {
+  ISheet,
+  ISheetIssue,
+  ISheetVerification,
+  ISignOff,
+} from '../models/dvc-result.model';
 import { buildSheetPdf, sheetFileName } from './sheet-pdf';
 
 interface PdfMakeStatic {
@@ -16,10 +22,15 @@ export interface ISheetForPdf {
   signOff?: ISignOff | null;
   /** Approved by the DVC: watermarked APPROVED. */
   official?: boolean;
+  /** The Course Advisor's sheet, never sent: watermarked DRAFT. */
+  draft?: boolean;
+  /** Printed with its QR on every page. */
+  verification?: ISheetVerification | null;
 }
 
 /**
- * Downloads a DVC sheet as the PDF Exams & Records file (2026-11-13).
+ * Downloads a DVC sheet as the PDF Exams & Records file (2026-11-13):
+ * twenty students to a page, each page with its QR and serial (2026-12-09).
  * pdfmake loads on first use — the fonts are ~1 MB and most visits never
  * print anything. Hand-kept copy of acheva-management-WEB-UI's.
  */
@@ -28,14 +39,38 @@ export class SheetExportService {
   private pdfMake?: Promise<PdfMakeStatic>;
   private readonly images = new Map<string, string>();
 
+  /** The copy the server recorded under its serial, exactly as it was recorded. */
+  async downloadIssued(issued: ISheetIssue): Promise<void> {
+    await this.download({
+      sheet: issued.sheet,
+      pageNumber: issued.pageNumber,
+      signOff: issued.signOff,
+      official: issued.official,
+      draft: issued.status === null,
+      verification: issued.verification,
+    });
+  }
+
   async download(input: ISheetForPdf): Promise<void> {
-    const pdfMake = await this.load();
+    const [pdfMake, qr] = await Promise.all([
+      this.load(),
+      input.verification
+        ? qrDataUrl(input.verification.verifyUrl)
+        : Promise.resolve(null),
+    ]);
+    const verification =
+      input.verification && qr
+        ? {
+            serial: input.verification.serial,
+            verifyUrl: input.verification.verifyUrl,
+            qrDataUrl: qr,
+          }
+        : null;
     pdfMake
       .createPdf(
-        buildSheetPdf(input, (code) => this.codeImage(code)) as Record<
-          string,
-          unknown
-        >
+        buildSheetPdf({ ...input, verification }, (code) =>
+          this.codeImage(code)
+        ) as Record<string, unknown>
       )
       .download(`${sheetFileName(input.sheet, input.pageNumber)}.pdf`);
   }

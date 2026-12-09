@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +39,8 @@ type LevelFilter = string;
     PaginatorComponent,
     MatTableModule,
     DatePipe,
+    MatFormFieldModule,
+    MatSelectModule,
   ],
   templateUrl: './dues-management.component.html',
   styleUrl: './dues-management.component.scss',

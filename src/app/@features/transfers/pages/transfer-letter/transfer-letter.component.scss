@@ -56,22 +56,6 @@
 
 .tl-select {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-  background: #fff;
-  font-size: 0.875rem;
-  color: inherit;
-
-  &:focus-visible {
-    outline: none;
-    border-color: #2793ff;
-  }
-
-  &:disabled {
-    background: #f6f7f8;
-    color: #9aa0a6;
-  }
 }
 
 .tl-blocked {

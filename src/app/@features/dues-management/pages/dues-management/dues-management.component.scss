@@ -80,8 +80,17 @@ $ink: #10243a;
   gap: 4px;
 }
 
-.field__select,
+.field__select {
+  min-width: 12rem;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
 .field__input {
+  min-width: 15rem;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid #d8dee6;
   border-radius: 8px;
@@ -90,11 +99,6 @@ $ink: #10243a;
   color: $ink;
 }
 
-.field__input {
-  min-width: 15rem;
-}
-
-.field__select:focus,
 .field__input:focus {
   outline: 2px solid $brand;
   outline-offset: 1px;
@@ -127,14 +131,15 @@ $ink: #10243a;
 }
 
 .link {
-  padding: 0;
-  border: 0;
-  background: none;
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  background: #fff;
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
-  color: $brand;
-  text-decoration: underline;
+  color: #2793ff;
+  text-decoration: none;
+  border-radius: 8px;
 }
 
 .link:focus-visible {

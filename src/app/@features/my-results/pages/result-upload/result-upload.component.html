@@ -175,7 +175,13 @@
             class="flex items-center gap-2 bg-[#FDE2E7] text-[#D8315B] border border-[#F8B4C4] px-3 py-1.5 rounded-full acva-caption fw-500"
           >
             {{ sync.failedCount() }} row(s) not synced
-            <button class="underline" (click)="sync.retryNow()">Retry</button>
+            <button
+              type="button"
+              class="btn-text btn-text--current"
+              (click)="sync.retryNow()"
+            >
+              Retry
+            </button>
           </span>
         } @else if (sync.pendingCount() > 0) {
           <span
@@ -269,6 +275,7 @@
           [refreshTable]="isUploaded()"
           [readonly]="readOnly()"
           [assessmentShape]="assessmentShape()"
+          [scoringPattern]="scoringPattern()"
           [resultId]="resultId || ''"
           [searchValue]="searchStudentValue()"
           [students]="students()['REGULAR']"
@@ -283,6 +290,7 @@
           [refreshTable]="isUploaded()"
           [readonly]="readOnly()"
           [assessmentShape]="assessmentShape()"
+          [scoringPattern]="scoringPattern()"
           [resultId]="resultId || ''"
           [searchValue]="searchStudentValue()"
           [students]="students()['REFERENCE']"
@@ -295,6 +303,7 @@
           [refreshTable]="isUploaded()"
           [readonly]="readOnly()"
           [assessmentShape]="assessmentShape()"
+          [scoringPattern]="scoringPattern()"
           [resultId]="resultId || ''"
           [searchValue]="searchStudentValue()"
           [students]="students()['UNREGISTERED']"

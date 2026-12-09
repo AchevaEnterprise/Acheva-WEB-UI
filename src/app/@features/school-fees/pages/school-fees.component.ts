@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,6 +55,8 @@ const STATUS_LABEL: Record<SchoolFeeStatus, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TitleCasePipe,
+    MatFormFieldModule,
+    MatSelectModule,
     RouterLink,
     EmptyStateComponent,
     PaginatorComponent,

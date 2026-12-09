@@ -50,6 +50,10 @@ import {
   isResultReadonlyForLecturer,
   RECIPIENT_LABELS,
 } from '../../utils/workflow';
+import {
+  IScoringPattern,
+  patternOfResult,
+} from '../../../../@core/utility/scoring-pattern';
 
 @Component({
   selector: 'app-edit-results',
@@ -88,6 +92,9 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
 
   /** Drives which score columns the grade tables allow. */
   assessmentShape = signal<'THEORY' | 'PRACTICAL_ONLY'>('THEORY');
+
+  /** The course's scoring pattern — each score column's limit (2026-12-09). */
+  scoringPattern = signal<IScoringPattern | null>(null);
   analyticsChartData = signal<number[]>([0, 0, 0, 0, 0, 0]);
   totalStudent = signal<number>(0);
   totalStudentPass = signal<number>(0);
@@ -207,6 +214,7 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
   /** Store the result and apply the viewer's scope (tabs + read-only). */
   private applyResult(result: IResult): void {
     this.result.set(result);
+    this.scoringPattern.set(patternOfResult(result));
     this.assessmentShape.set(
       (result.course as { assessmentShape?: 'THEORY' | 'PRACTICAL_ONLY' })
         ?.assessmentShape ?? 'THEORY'
