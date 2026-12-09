@@ -175,7 +175,6 @@ export class ReferenceTableResultUploadComponent {
     rows: this.fb.array<FormGroup>([]),
   });
 
-
   /** Have we already built rows from a non-empty server set? */
   private initialisedFromData = false;
 
