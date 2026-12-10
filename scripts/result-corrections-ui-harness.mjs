@@ -180,7 +180,7 @@ const Outbox = db.collection('emailoutbox');
 const Corrections = db.collection('resultcorrections');
 
 const startedAt = new Date();
-const restore = { advisorOffices: null, standing: [], details: null };
+const restore = { advisorOffices: null, authorOffices: null, standing: [], details: null, weightless: [] };
 const DETAIL_FIELDS = ['sex', 'dateOfBirth', 'nationality', 'stateOfOrigin', 'modeOfEntry', 'programmeOption', 'programmeOptionId'];
 let resultId = null;
 let coordinatorDoc = null;
@@ -213,6 +213,22 @@ try {
     .project({ academicStanding: 1, extraYear: 1, graduatedSession: 1, pendingSession: 1, standingClosedSession: 1 })
     .toArray();
   restore.advisorOffices = { role: coordinatorDoc.role, otherRoles: coordinatorDoc.otherRoles ?? [] };
+  restore.authorOffices = { id: authorDoc._id, role: authorDoc.role, otherRoles: authorDoc.otherRoles ?? [] };
+  // The Course Coordinator office holds its holder on Settings until every
+  // course they coordinate has a scoring weight. Give the ones without a
+  // weight one for the run; they are cleared again afterwards.
+  restore.weightless = (
+    await db
+      .collection('courses')
+      .find({ assignedTo: coordinatorDoc._id, $or: [{ scoringPattern: null }, { scoringPattern: { $exists: false } }] })
+      .project({ _id: 1 })
+      .toArray()
+  ).map((c) => c._id);
+  if (restore.weightless.length) {
+    await db
+      .collection('courses')
+      .updateMany({ _id: { $in: restore.weightless } }, { $set: { scoringPattern: { test: 30, lab: 0, exam: 70 } } });
+  }
 
   // ── Stage: a published result the author uploaded and the coordinator handled ──
   resultId = new mongoose.Types.ObjectId();
@@ -269,7 +285,12 @@ try {
   const studentName = (a.fullName ?? '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 
   // ── 1. The author finds the result and the student ─────────────────────────
+  // Only the Lecturer and Course Coordinator offices start a correction
+  // (the user, 2026-12-09): the uploader works as a Lecturer here.
+  const authorFirst = await signIn(AUTHOR);
+  await call('PATCH', '/auth/lecturers/switch-role', authorFirst.accessToken, { role: 'LECTURER' });
   const author = await signIn(AUTHOR);
+  check('the uploader works as Lecturer', author.account?.role === 'LECTURER', author.account?.role);
   const authorCtx = await staffContext(browser, author);
   let page = await authorCtx.newPage();
   await open(page, '/dashboard', 'a[href="/result-corrections"]');
@@ -374,7 +395,13 @@ try {
   );
 
   // ── 3. The coordinator returns it ──────────────────────────────────────────
+  // The coordinator is also the student's Course Advisor. The coordinator's
+  // desk is acted on from the Course Coordinator office only (the user,
+  // 2026-12-10), so they work in it, as a real coordinator would.
+  const firstSignIn = await signIn(COORDINATOR);
+  await call('PATCH', '/auth/lecturers/switch-role', firstSignIn.accessToken, { role: 'COURSE_COORDINATOR' });
   const coordinator = await signIn(COORDINATOR);
+  check('the coordinator works as Course Coordinator', coordinator.account?.role === 'COURSE_COORDINATOR', coordinator.account?.role);
   const coordinatorCtx = await staffContext(browser, coordinator);
   const cPage = await coordinatorCtx.newPage();
   await open(cPage, '/dashboard', 'a[href="/result-corrections"]');
@@ -423,8 +450,13 @@ try {
   await row.locator('input[type=checkbox]').check();
   await cPage.locator('button:has-text("Approve (1)")').click();
   await cPage.locator('app-empty-state, tr.rc-row').first().waitFor();
-  await new Promise((done) => setTimeout(done, 1500));
-  let doc = await Corrections.findOne({ _id: saved._id });
+  // Wait for the move itself, not a fixed time.
+  let doc = null;
+  for (let i = 0; i < 30; i++) {
+    doc = await Corrections.findOne({ _id: saved._id });
+    if (doc?.status === 'WITH_HOD') break;
+    await new Promise((done) => setTimeout(done, 500));
+  }
   check('the coordinator approves it from the list, to the HOD', doc?.status === 'WITH_HOD', doc?.status);
 
   const approveAs = async (email, expected, label) => {
@@ -444,6 +476,15 @@ try {
   await approveAs(HOD, { status: 'WITH_ADVISOR', label: 'Ready to publish' }, 'the HOD sends it to the Course Advisor');
 
   // ── 6. The Course Advisor publishes ────────────────────────────────────────
+  // Still in the Course Coordinator office, the same person sees it waiting
+  // on them as Course Advisor, and cannot publish from here.
+  await open(cPage, `/result-corrections/${correctionId}`, '.ce-callout');
+  check(
+    'from the Course Coordinator office the page says to switch to Course Advisor, with no Publish button',
+    /waiting on you as Course Advisor/.test((await cPage.locator('.ce-callout').first().textContent()) ?? '') &&
+      (await cPage.locator('button:has-text("Publish")').count()) === 0,
+  );
+  await cPage.screenshot({ path: `${SHOTS}5-wrong-office.png`, fullPage: true });
   await call('PATCH', '/auth/lecturers/switch-role', coordinator.accessToken, { role: 'COURSE_ADVISOR' });
   const advisor = await signIn(COORDINATOR);
   check('the advisor works as Course Advisor', advisor.account?.role === 'COURSE_ADVISOR', advisor.account?.role);
@@ -614,6 +655,13 @@ try {
   }
   if (coordinatorDoc && restore.advisorOffices) {
     await Lecturers.updateOne({ _id: coordinatorDoc._id }, { $set: restore.advisorOffices });
+  }
+  if (restore.weightless.length) {
+    await db.collection('courses').updateMany({ _id: { $in: restore.weightless } }, { $set: { scoringPattern: null } });
+  }
+  if (restore.authorOffices) {
+    const { id, ...offices } = restore.authorOffices;
+    await Lecturers.updateOne({ _id: id }, { $set: offices });
   }
   for (const s of restore.standing) {
     const { _id, ...fields } = s;

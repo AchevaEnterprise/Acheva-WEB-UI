@@ -45,6 +45,18 @@
       </ol>
     }
 
+    @if (detail()?.switchOffice; as office) {
+      <div class="ce-callout" role="status">
+        <p class="acva-para-1 fw-500">
+          This correction is waiting on you as {{ office }}.
+        </p>
+        <p class="acva-para-1">
+          Switch to your {{ office }} office to act on it. Use Switch Roles at
+          the foot of the menu, or More on a phone.
+        </p>
+      </div>
+    }
+
     @if (detail()?.lastReturn && detail()?.mine) {
       <div class="ce-callout" role="status">
         <p class="acva-para-1 fw-500">
@@ -523,7 +535,9 @@
                 {{
                   d.mine
                     ? 'It is on your desk.'
-                    : 'With ' + d.holder.name + ' now.'
+                    : d.switchOffice
+                      ? 'It is on your desk as ' + d.switchOffice + '.'
+                      : 'With ' + d.holder.name + ' now.'
                 }}
               </p>
             }

@@ -311,9 +311,15 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
   const unit = (org: { name: string; code: string }) =>
     org.code || org.name || '—';
 
+  const heads = headStamps(sheet);
+  // Four lines on an external cohort, so each column is narrower.
+  const width = heads.length > 1 ? '25%' : '33%';
+  const rule = heads.length > 1 ? 115 : 150;
+
   const stamp = (
     title: string,
-    who: { date: string; name?: string | null } | null
+    who: { date: string; name?: string | null } | null,
+    caption?: string
   ) => {
     const approved = Boolean(who?.date);
     // The signer's name, never a contact address standing in for one.
@@ -321,7 +327,7 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
       approved && who?.name && !who.name.includes('@') ? who.name : '';
 
     return {
-      width: '33%',
+      width,
       margin: [0, 0, 10, 0],
       stack: [
         {
@@ -334,7 +340,7 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
               type: 'line',
               x1: 0,
               y1: 0,
-              x2: 150,
+              x2: rule,
               y2: 0,
               lineWidth: 0.7,
               lineColor: '#000000',
@@ -344,6 +350,7 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
         },
         ...(name ? [{ text: name, style: 'stampName' }] : []),
         { text: title, style: 'stampRole' },
+        ...(caption ? [{ text: caption, style: 'stampDate' }] : []),
         {
           text: approved ? formatSheetDate(who!.date) : 'Not yet approved',
           style: 'stampDate',
@@ -354,9 +361,10 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
 
   return {
     columns: [
-      // The last HOD approval on an external cohort is the offering
-      // department's Head, which is the department this sheet is for.
-      stamp(`HOD ${unit(sheet.department)}`, latest('HOD')),
+      // One Head on an internal cohort; on an external one, the Head of the
+      // department that owns the course AND the receiving Head of the
+      // students' department, each named to their own unit (2026-12-10).
+      ...heads.map((head) => stamp(head.title, head.approval, head.caption)),
       // The Dean of the faculty that OWNS THE COURSE, not the student's
       // faculty. The Head of the course's department submits to their own
       // Dean: a Maths student sitting ENG 101 has it signed by the Dean of
@@ -368,6 +376,48 @@ function approvalStamps(sheet: IResultSheet): Record<string, unknown> {
     ],
     margin: [0, 20, 0, 0],
   };
+}
+
+/**
+ * The Head lines of the sign-off block (2026-12-10). An external cohort (the
+ * course's department is not the students') is approved by two Heads: the
+ * Head of the department that owns the course (both passes, either side of
+ * the Dean) and, last, the receiving Head of the students' department. Each
+ * line takes the latest approval by a Head of THAT department, so the Head of
+ * Mathematics is never printed as "HOD MEE".
+ *
+ * A sheet from a server that does not send each Head's department falls back
+ * to the old single line.
+ */
+export function headStamps(sheet: IResultSheet): {
+  title: string;
+  caption?: string;
+  approval: IResultSheet['approvals'][number] | null;
+}[] {
+  const unit = (org: { name: string; code: string }) => org.code || org.name || '—';
+  const headApprovals = [...sheet.approvals].reverse().filter((a) => a.role === 'HOD');
+  const courseDepartment = sheet.courseDepartment;
+  const external =
+    !!courseDepartment?.id &&
+    !!sheet.department.id &&
+    courseDepartment.id !== sheet.department.id;
+  if (!external) {
+    return [{ title: `HOD ${unit(sheet.department)}`, approval: headApprovals[0] ?? null }];
+  }
+  const known = headApprovals.some((a) => a.unit?.id);
+  const of = (id: string | undefined) => headApprovals.find((a) => a.unit?.id === id) ?? null;
+  return [
+    {
+      title: `HOD ${unit(courseDepartment)}`,
+      caption: 'Course department',
+      approval: known ? of(courseDepartment.id) : (headApprovals[0] ?? null),
+    },
+    {
+      title: `HOD ${unit(sheet.department)}`,
+      caption: "Students' department",
+      approval: known ? of(sheet.department.id) : null,
+    },
+  ];
 }
 
 /**

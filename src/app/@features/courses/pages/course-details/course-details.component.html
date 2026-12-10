@@ -176,7 +176,7 @@
                 <mat-select
                   placeholder="Select your faculty"
                   formControlName="faculty"
-                  (selectionChange)="getDepartments($event)"
+                  (selectionChange)="onFacultyChange($event)"
                   [compareWith]="compareFacultyFn"
                 >
                   @for (faculty of facultiesOptions(); track $index) {

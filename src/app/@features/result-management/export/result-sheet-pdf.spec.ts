@@ -1,5 +1,5 @@
 import { IResultSheet } from '../models/result-sheet.model';
-import { buildResultSheetPdf } from './result-sheet-pdf';
+import { buildResultSheetPdf, headStamps } from './result-sheet-pdf';
 import { buildResultSheetRows } from './result-sheet-excel';
 import { SHEET_COLUMNS, formatSheetDate } from './result-sheet-columns';
 
@@ -144,6 +144,57 @@ describe('result sheet PDF — FUTO Official Grade Report', () => {
     expect(text).toContain('Dean of SEET');
     expect(text).not.toContain('Head of Department');
     expect(text).not.toContain('Dean of School');
+  });
+
+  describe('an external cohort — two Heads (2026-12-10)', () => {
+    // MTH 103 for Mechanical Engineering: the Head of Mathematics approves
+    // it (twice, either side of the Dean), then the Head of Mechanical
+    // Engineering receives it. It once printed the Maths Head as "HOD MEE".
+    const MTH = { id: 'd-mth', name: 'Mathematics', code: 'MTH' };
+    const MEE = { id: 'd-mee', name: 'Mechanical Engineering', code: 'MEE' };
+    const external = (approvals: IResultSheet['approvals']) =>
+      sheet({ department: MEE, courseDepartment: MTH, approvals });
+    const cc = { action: 'APPROVED', name: 'Dr Nnamdi Araka', role: 'COURSE_COORDINATOR', date: '2026-12-10T09:00:00.000Z', comment: null, unit: null };
+    const obi1 = { action: 'APPROVED', name: 'Prof. Obi Martins', role: 'HOD', date: '2026-12-10T10:00:00.000Z', comment: null, unit: MTH };
+    const dean = { action: 'APPROVED', name: 'Prof Nnnena Otti', role: 'DEAN', date: '2026-12-10T11:00:00.000Z', comment: null, unit: null };
+    const obi2 = { ...obi1, date: '2026-12-10T12:00:00.000Z' };
+    const mee = { action: 'APPROVED', name: 'Engr. Ada Eze', role: 'HOD', date: '2026-12-10T13:00:00.000Z', comment: null, unit: MEE };
+
+    it('prints the course department\'s Head and the receiving Head, each named to their own unit', () => {
+      const heads = headStamps(external([cc, obi1, dean, obi2]));
+      expect(heads.map((h) => h.title)).toEqual(['HOD MTH', 'HOD MEE']);
+      expect(heads[0].approval?.name).toBe('Prof. Obi Martins');
+      // The receiving Head has not approved yet: the line waits, unsigned.
+      expect(heads[1].approval).toBeNull();
+    });
+
+    it('never prints the Head of Mathematics as "HOD MEE"', () => {
+      const content = buildResultSheetPdf(external([cc, obi1, dean, obi2])).content;
+      const text = textOf(content).join(' | ');
+      expect(text).toMatch(/Prof\. Obi Martins \| HOD MTH/);
+      expect(text).not.toMatch(/Prof\. Obi Martins \| HOD MEE/);
+      expect(text).toContain('HOD MEE');
+      expect(text).toContain('Not yet approved');
+    });
+
+    it('signs the receiving Head\'s line once they approve', () => {
+      const heads = headStamps(external([cc, obi1, dean, obi2, mee]));
+      expect(heads[0].approval?.name).toBe('Prof. Obi Martins');
+      expect(heads[1].approval?.name).toBe('Engr. Ada Eze');
+      const text = textOf(buildResultSheetPdf(external([cc, obi1, dean, obi2, mee])).content).join(' | ');
+      expect(text).toMatch(/Engr\. Ada Eze \| HOD MEE/);
+    });
+
+    it('keeps one Head line on an internal cohort', () => {
+      const internal = sheet({ department: MTH, courseDepartment: MTH, approvals: [cc, obi1, dean, obi2] });
+      expect(headStamps(internal).map((h) => h.title)).toEqual(['HOD MTH']);
+    });
+
+    it('names each Head to their own unit in the spreadsheet too', () => {
+      const rows = buildResultSheetRows(external([cc, obi1, dean, obi2, mee])).map((r) => r.join(' '));
+      expect(rows.some((r) => r.startsWith('HOD MTH APPROVED'))).toBeTrue();
+      expect(rows.some((r) => r.startsWith('HOD MEE APPROVED'))).toBeTrue();
+    });
   });
 
   it('signs with the Dean of the faculty that OWNS the course', () => {
