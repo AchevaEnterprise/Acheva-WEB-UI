@@ -130,8 +130,13 @@ export interface ICorrectionRow {
   readonly updatedAt: string | null;
   readonly sentAt: string | null;
   readonly publishedAt: string | null;
-  /** On the viewer's desk now. */
+  /** On the viewer's desk now, in the office they are acting in. */
   readonly mine: boolean;
+  /**
+   * On the viewer's desk, but in another of their offices: the office to
+   * switch to ("Course Advisor"). Actions are taken only from that office.
+   */
+  readonly switchOffice?: string | null;
   readonly holder?: string | null;
   readonly author?: string | null;
 }

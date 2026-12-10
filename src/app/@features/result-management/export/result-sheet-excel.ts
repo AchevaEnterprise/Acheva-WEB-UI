@@ -124,8 +124,14 @@ export function buildResultSheetRows(
   // would be stale the moment the post turns over. Matches the PDF's stamps.
   const unit = (org: { name: string; code: string }) =>
     org.code || org.name || '—';
-  const office = (role: string) => {
-    if (role === 'HOD') return `HOD ${unit(sheet.department)}`;
+  // A Head is named to their own department: on an external cohort the Head
+  // of the course's department and the receiving Head both approve.
+  const office = (
+    role: string,
+    approval?: { unit?: { name: string; code: string } | null }
+  ) => {
+    if (role === 'HOD')
+      return `HOD ${unit(approval?.unit ?? sheet.department)}`;
     // The course's faculty, not the student's — see the PDF's stamps.
     if (role === 'DEAN') return `Dean of ${unit(sheet.offeringSchool)}`;
     if (role === 'COURSE_COORDINATOR') return 'Examiner(s)';
@@ -138,7 +144,7 @@ export function buildResultSheetRows(
   }
   for (const approval of sheet.approvals) {
     rows.push([
-      office(approval.role),
+      office(approval.role, approval),
       approval.action,
       formatSheetDate(approval.date),
       approval.comment ?? '',

@@ -174,6 +174,10 @@
                   <span class="rc-pill">{{
                     row.returned ? 'Returned to you' : 'Waiting on you'
                   }}</span>
+                } @else if (row.switchOffice) {
+                  <span class="rc-pill"
+                    >Waiting on you as {{ row.switchOffice }}</span
+                  >
                 }
                 <span class="rc-sub">{{ row.student.registrationNumber }}</span>
               </td>
@@ -201,7 +205,7 @@
                   [status]="statusLabel(row.status, row.returned)"
                   [tone]="tone(row)"
                 />
-                @if (row.holder && !row.mine) {
+                @if (row.holder && !row.mine && !row.switchOffice) {
                   <span class="rc-sub">{{ row.holder }}</span>
                 }
               </td>

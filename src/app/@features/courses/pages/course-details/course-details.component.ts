@@ -85,6 +85,15 @@ export class CourseDetailsComponent implements OnInit {
   private readonly courseId: string =
     this.route.snapshot.queryParamMap.get('courseId')!;
   readonly isNew = this.route.snapshot.queryParamMap.get('new');
+  /**
+   * The course the page SHOWS — the one a result is created for. `courseId`
+   * is read from the address once, when the page opens; picking a course
+   * later changes the address but not that field, so the result must follow
+   * what is on screen instead (2026-12-10).
+   */
+  private readonly selectedCourseId = signal<string | null>(
+    this.courseId || null
+  );
   readonly destroyRef = inject(DestroyRef);
 
   isLoading = signal<boolean>(false);
@@ -231,6 +240,7 @@ export class CourseDetailsComponent implements OnInit {
         next: (selectedCourse: ICourse | string | null) => {
           const { courseTitle, courseLoad, assignedTo, _id, level, semester } =
             selectedCourse! as ICourse;
+          this.selectedCourseId.set(_id ?? null);
           this.noWeight.set(this.weightProblem(selectedCourse as ICourse));
 
           const courseCordinator = assignedTo
@@ -274,6 +284,7 @@ export class CourseDetailsComponent implements OnInit {
             semester,
           } = res.data;
           this.noWeight.set(this.weightProblem(res.data));
+          this.selectedCourseId.set(res.data._id ?? this.courseId);
 
           const courseCordinator = assignedTo
             ? `${assignedTo?.firstname} ${assignedTo?.lastname}`
@@ -313,6 +324,16 @@ export class CourseDetailsComponent implements OnInit {
           }
         },
       });
+  }
+
+  /**
+   * A new faculty clears the department. Left alone, the course's own
+   * department stayed in the form — invisible, since it is not in the new
+   * faculty's list — and the result was created for it (2026-12-10).
+   */
+  onFacultyChange(event: MatSelectChange): void {
+    this.form.get('department')?.setValue(null);
+    this.getDepartments(event);
   }
 
   getDepartments(event: MatSelectChange | string): void {
@@ -420,7 +441,7 @@ export class CourseDetailsComponent implements OnInit {
 
     this.isLoading.set(true);
     const payload: ICreateResult = {
-      course: this.courseId || (courseCode as ICourse)?._id!,
+      course: this.selectedCourseId() || (courseCode as ICourse)?._id!,
       session: session || '',
       admissionYear: admissionYear || '',
       level: level || '',

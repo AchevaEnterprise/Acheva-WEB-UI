@@ -2,6 +2,7 @@
   "name": "achieva-frontend",
   "version": "0.0.0",
   "scripts": {
+    "test:results-fee-hold-ui": "node scripts/results-fee-hold-ui-harness.mjs",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",

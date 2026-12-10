@@ -17,6 +17,8 @@ export interface IResultSheet {
   readonly studentSchool: IResultSheetOrgUnit;
   readonly offeringSchool: IResultSheetOrgUnit;
   readonly department: IResultSheetOrgUnit;
+  /** The department that owns the course; differs from `department` on an external cohort. */
+  readonly courseDepartment?: IResultSheetOrgUnit;
   readonly session: string;
   readonly semester: string;
   /** What FUTO prints — HARMATTAN or RAIN. */
@@ -41,6 +43,7 @@ export interface IResultSheet {
 }
 
 export interface IResultSheetOrgUnit {
+  readonly id?: string;
   readonly name: string;
   readonly code: string;
 }
@@ -88,6 +91,8 @@ export interface IResultSheetApproval {
   readonly role: string;
   readonly date: string;
   readonly comment: string | null;
+  /** The department a HOD approved for (their own); null for other offices. */
+  readonly unit?: IResultSheetOrgUnit | null;
 }
 
 export type ExportFormat = 'PDF' | 'EXCEL';
