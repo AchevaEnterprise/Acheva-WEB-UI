@@ -126,8 +126,12 @@ export function buildResultSheetRows(
     org.code || org.name || '—';
   // A Head is named to their own department: on an external cohort the Head
   // of the course's department and the receiving Head both approve.
-  const office = (role: string, approval?: { unit?: { name: string; code: string } | null }) => {
-    if (role === 'HOD') return `HOD ${unit(approval?.unit ?? sheet.department)}`;
+  const office = (
+    role: string,
+    approval?: { unit?: { name: string; code: string } | null }
+  ) => {
+    if (role === 'HOD')
+      return `HOD ${unit(approval?.unit ?? sheet.department)}`;
     // The course's faculty, not the student's — see the PDF's stamps.
     if (role === 'DEAN') return `Dean of ${unit(sheet.offeringSchool)}`;
     if (role === 'COURSE_COORDINATOR') return 'Examiner(s)';

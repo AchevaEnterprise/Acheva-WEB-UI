@@ -394,18 +394,27 @@ export function headStamps(sheet: IResultSheet): {
   caption?: string;
   approval: IResultSheet['approvals'][number] | null;
 }[] {
-  const unit = (org: { name: string; code: string }) => org.code || org.name || '—';
-  const headApprovals = [...sheet.approvals].reverse().filter((a) => a.role === 'HOD');
+  const unit = (org: { name: string; code: string }) =>
+    org.code || org.name || '—';
+  const headApprovals = [...sheet.approvals]
+    .reverse()
+    .filter((a) => a.role === 'HOD');
   const courseDepartment = sheet.courseDepartment;
   const external =
     !!courseDepartment?.id &&
     !!sheet.department.id &&
     courseDepartment.id !== sheet.department.id;
   if (!external) {
-    return [{ title: `HOD ${unit(sheet.department)}`, approval: headApprovals[0] ?? null }];
+    return [
+      {
+        title: `HOD ${unit(sheet.department)}`,
+        approval: headApprovals[0] ?? null,
+      },
+    ];
   }
   const known = headApprovals.some((a) => a.unit?.id);
-  const of = (id: string | undefined) => headApprovals.find((a) => a.unit?.id === id) ?? null;
+  const of = (id: string | undefined) =>
+    headApprovals.find((a) => a.unit?.id === id) ?? null;
   return [
     {
       title: `HOD ${unit(courseDepartment)}`,

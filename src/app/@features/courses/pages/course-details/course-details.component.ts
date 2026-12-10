@@ -91,7 +91,9 @@ export class CourseDetailsComponent implements OnInit {
    * later changes the address but not that field, so the result must follow
    * what is on screen instead (2026-12-10).
    */
-  private readonly selectedCourseId = signal<string | null>(this.courseId || null);
+  private readonly selectedCourseId = signal<string | null>(
+    this.courseId || null
+  );
   readonly destroyRef = inject(DestroyRef);
 
   isLoading = signal<boolean>(false);
