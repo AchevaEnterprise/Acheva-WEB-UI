@@ -141,6 +141,10 @@ const studentSnapshot = await Students.find({ school })
 const lecturerSnapshot = await Lecturers.find({ school })
   .project({ assignedLevel: 1, assignedLevelAdmissionYear: 1, extraYearIntakes: 1, setFollowedSession: 1, role: 1, otherRoles: 1 })
   .toArray();
+const advisedSetSnapshot = await db
+  .collection('advisedsets')
+  .find({ lecturer: { $in: lecturerSnapshot.map((row) => row._id) } })
+  .toArray();
 const harnessStartedAt = new Date();
 const settingsSnapshot = {
   activeSession: settings.activeSession,
@@ -264,8 +268,24 @@ try {
   check('the harness ran to completion', false, String(error).split('\n')[0]);
 } finally {
   await browser.close();
+  // Each step runs even when one before it fails, and the session goes back
+  // first. A hand-kept copy of acheva-nestjs/scripts/lib/rollover-restore.mjs:
+  // a rollover moves every advisor up a level, and one advisor per department
+  // and level is a unique index, so writing the snapshot back in one pass
+  // meets an advisor still on the level being returned to. On 2026-12-13
+  // that stopped the backend harnesses' restore half way and left the test
+  // database a session ahead. Levels are cleared first now.
+  const restoreFailures = [];
+  const restore = async (what, step) => {
+    try {
+      await step();
+    } catch (error) {
+      restoreFailures.push(`${what}: ${String(error?.message ?? error).split('\n')[0].slice(0, 240)}`);
+    }
+  };
   if (rolloverAttempted) {
-    await Students.bulkWrite(
+    await restore('the session', () => Settings.updateOne({ school }, { $set: settingsSnapshot }));
+    await restore('the students', () => Students.bulkWrite(
       studentSnapshot.map(({ _id, ...fields }) => ({
         updateOne: {
           filter: { _id },
@@ -285,36 +305,58 @@ try {
             },
           },
         },
-      }))
-    );
-    await Lecturers.bulkWrite(
-      lecturerSnapshot.map(({ _id, ...fields }) => ({
-        updateOne: {
-          filter: { _id },
-          update: {
-            $set: {
-              assignedLevel: fields.assignedLevel ?? 'NONE',
-              assignedLevelAdmissionYear: fields.assignedLevelAdmissionYear ?? null,
-              extraYearIntakes: fields.extraYearIntakes ?? [],
-              setFollowedSession: fields.setFollowedSession ?? null,
-              role: fields.role,
-              otherRoles: fields.otherRoles ?? [],
+      })),
+      { ordered: false },
+    ));
+    await restore('the advisors', async () => {
+      await Lecturers.bulkWrite(
+        lecturerSnapshot.map(({ _id }) => ({
+          updateOne: { filter: { _id }, update: { $set: { assignedLevel: `RESTORING-${_id}` } } },
+        })),
+        { ordered: false },
+      );
+      await Lecturers.bulkWrite(
+        lecturerSnapshot.map(({ _id, ...fields }) => ({
+          updateOne: {
+            filter: { _id },
+            update: {
+              $set: {
+                assignedLevel: fields.assignedLevel ?? 'NONE',
+                assignedLevelAdmissionYear: fields.assignedLevelAdmissionYear ?? null,
+                extraYearIntakes: fields.extraYearIntakes ?? [],
+                setFollowedSession: fields.setFollowedSession ?? null,
+                role: fields.role,
+                otherRoles: fields.otherRoles ?? [],
+              },
             },
           },
-        },
-      }))
-    );
-    await Settings.updateOne({ school }, { $set: settingsSnapshot });
-    await db.collection('advisedsets').deleteMany({ createdAt: { $gte: harnessStartedAt } });
-    await db.collection('notifications').deleteMany({
+        })),
+        { ordered: false },
+      );
+    });
+    await restore('the advised sets', async () => {
+      const sets = db.collection('advisedsets');
+      await sets.deleteMany({ createdAt: { $gte: harnessStartedAt } });
+      // Non-active records first: one advisor may hold only one ACTIVE set.
+      for (const active of [false, true]) {
+        const docs = advisedSetSnapshot.filter((doc) => (doc.status === 'ACTIVE') === active);
+        if (docs.length === 0) continue;
+        await sets.bulkWrite(
+          docs.map((doc) => ({ replaceOne: { filter: { _id: doc._id }, replacement: doc } })),
+          { ordered: false },
+        );
+      }
+    });
+    await restore('the notices', () => db.collection('notifications').deleteMany({
       createdAt: { $gte: harnessStartedAt },
       'meta.type': { $in: ['standing', 'advising'] },
-    });
+    }));
   }
   if (transferId) await Transfers.deleteOne({ _id: new mongoose.Types.ObjectId(transferId) });
   const back = await Students.findOne({ _id: student._id });
   console.log(`\nrestored: session=${(await Settings.findOne({ school })).activeSession} level=${back.level} intake=${back.admissionYear}`);
   await mongoose.disconnect();
+  for (const failure of restoreFailures) console.log(`FAIL  restore — ${failure}`);
   console.log(failures === 0 ? 'All transfer-effect checks passed.' : `${failures} check(s) FAILED.`);
-  process.exit(failures === 0 ? 0 : 1);
+  process.exit(failures === 0 && restoreFailures.length === 0 ? 0 : 1);
 }
