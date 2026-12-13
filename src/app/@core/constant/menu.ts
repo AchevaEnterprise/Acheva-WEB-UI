@@ -192,6 +192,16 @@ export const MENU: IMenu[] = [
     ],
   },
   {
+    // The Head's department office (2026-12-13): the 1–7 people who run the
+    // department's admin work from the management portal. Head only.
+    label: 'Department Office',
+    active_icon: 'icons/menu/students-active.svg',
+    inactive_icon: 'icons/menu/students-inactive.svg',
+    route: 'department-office',
+    isActive: true,
+    accessRole: [RoleEnum.HOD],
+  },
+  {
     label: 'Dues Management',
     active_icon: 'icons/menu/dues-management-active.svg',
     inactive_icon: 'icons/menu/dues-management-inactive.svg',

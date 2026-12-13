@@ -19,7 +19,8 @@ export interface INotificationMeta {
     | 'transfer'
     | 'message'
     | 'dvc-result'
-    | 'correction';
+    | 'correction'
+    | 'old-result';
   /** For `result` — the result's status at the time (drives the target page). */
   status?: string;
   /** For `moderation` — the moderation id to open. */
@@ -30,6 +31,8 @@ export interface INotificationMeta {
   submissionId?: string;
   /** For `correction` — the result correction to open (absent for a batch). */
   correctionId?: string;
+  /** For `old-result` — a department office's old result sheet (2026-12-13). */
+  sheetId?: string;
   /** On `type: 'message'` (announcements and new messages). */
   conversationId?: string;
   [key: string]: unknown;
