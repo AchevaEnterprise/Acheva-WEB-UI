@@ -7,7 +7,6 @@ import {
   ICourseRegistration,
   IElectiveReview,
   ICurriculumEntry,
-  ICurriculumImportReport,
   IOutstandingCarryOver,
   IOutstandingExcusedCourse,
   IRunReport,
@@ -274,21 +273,5 @@ export class RegistrationService {
     return this.http.get<IAPIResponse<ICurriculumEntry[]>>(this.curriculumUrl, {
       params,
     });
-  }
-
-  importCurriculum(
-    file: File
-  ): Observable<IAPIResponse<ICurriculumImportReport>> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.post<IAPIResponse<ICurriculumImportReport>>(
-      `${this.curriculumUrl}/import`,
-      form
-    );
-  }
-
-  /** Direct download URL for the import template (opened in a new tab). */
-  get templateUrl(): string {
-    return `${this.curriculumUrl}/template`;
   }
 }

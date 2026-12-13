@@ -6,21 +6,6 @@
         Auto-register your cohort, then resolve carry-overs and overloads.
       </p>
     </div>
-    <div class="flex items-center gap-3">
-      <app-button
-        type="outline"
-        label="Import curriculum"
-        class="btn-md"
-        (clickEvent)="importCurriculum()"
-      />
-      <button
-        type="button"
-        class="reg-template-link tap"
-        (click)="downloadTemplate()"
-      >
-        Template
-      </button>
-    </div>
   </div>
 
   <!-- ── Run controls ─────────────────────────────────────────────────── -->
@@ -59,13 +44,14 @@
     <div class="flex-1"></div>
 
     <!--
-      No "Run auto-registration" button by design: students register their own
-      courses, and anyone who misses the school's deadline is registered
-      automatically by the hourly sweep. This page is where you SEE the result.
+      No "Run auto-registration" button by design: Acheva registers each
+      student's courses the moment their school fees clear the semester
+      (2026-12-12). This page is where you SEE the result.
     -->
     <p class="acva-caption text-neutral-500 reg-controls__note">
-      Students register their own courses. Anyone who has not registered by the
-      school's deadline is registered automatically.
+      Acheva registers each student's courses as soon as their school fees are
+      paid: compulsory courses, their option's courses, and electives picked at
+      random that they may change while the window is open.
     </p>
   </section>
 
@@ -170,7 +156,8 @@
         </h4>
         <span class="acva-caption text-neutral-500">
           Registration changes are never automatic — nothing is applied until
-          you decide
+          you decide. A result the student sat without registering stays hidden
+          from them until you register it or reject it.
         </span>
       </div>
       @for (review of reviews(); track review._id) {
@@ -186,8 +173,12 @@
             </span>
             @if (isMismatch(review)) {
               <span class="acva-caption reg-reviews__prompt block">
-                {{ mismatchPrompt(review) }} — score held, not counting toward
-                CGPA
+                {{ mismatchPrompt(review) }} —
+                @if (hiddenFromStudent(review)) {
+                  hidden from the student until you decide
+                } @else {
+                  score held, not counting toward CGPA
+                }
               </span>
             }
           </div>

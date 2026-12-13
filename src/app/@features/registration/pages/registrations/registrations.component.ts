@@ -17,7 +17,6 @@ import { ConfirmationComponent } from '../../../../@shared/components/confirmati
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
-import { UploadDialogComponent } from '../../../../@shared/components/upload-dialog/upload-dialog.component';
 import {
   ICourseRegistration,
   IElectiveReview,
@@ -239,8 +238,17 @@ export class RegistrationsComponent implements OnInit {
     return (
       review.kind === 'ELECTIVE_MISMATCH' ||
       review.kind === 'UNREGISTERED_WRITE' ||
-      review.kind === 'DROPPED_WRITE'
+      review.kind === 'DROPPED_WRITE' ||
+      review.kind === 'NOT_REGISTERED'
     );
+  }
+
+  /**
+   * The student holds no registration for that semester (registration is
+   * compulsory, 2026-12-12): the result is hidden from them until you decide.
+   */
+  hiddenFromStudent(review: IElectiveReview): boolean {
+    return review.kind === 'NOT_REGISTERED';
   }
 
   /** What the CA is being asked to decide, in their own words. */
@@ -254,6 +262,8 @@ export class RegistrationsComponent implements OnInit {
         return `Wrote ${review.courseCode} without registering for it`;
       case 'DROPPED_WRITE':
         return `Wrote ${review.courseCode}, which was dropped from their registration`;
+      case 'NOT_REGISTERED':
+        return `Wrote ${review.courseCode} with no registration for that semester`;
       default:
         return '';
     }
@@ -283,8 +293,11 @@ export class RegistrationsComponent implements OnInit {
         subTitle: approving
           ? this.approveSubtitle(review)
           : 'The course will not be added to their registration and the ' +
-            'published score will be voided — it counts for nothing. ' +
-            'Reversible from Recently decided. Fully audited.',
+            'published score will be voided — it counts for nothing' +
+            (this.hiddenFromStudent(review)
+              ? ' and the student will not see it.'
+              : '.') +
+            ' Reversible from Recently decided. Fully audited.',
       },
     });
     ref.afterClosed().subscribe((confirmed: boolean) => {
@@ -299,7 +312,9 @@ export class RegistrationsComponent implements OnInit {
               'success',
               approving ? 'Registration updated' : 'Course rejected',
               approving
-                ? `${review.courseCode} is registered and the score now counts.`
+                ? this.hiddenFromStudent(review)
+                  ? `${review.courseCode} is registered and the student can now see the result.`
+                  : `${review.courseCode} is registered and the score now counts.`
                 : `${review.courseCode} was rejected and its score voided.`
             );
             this.loadReviews();
@@ -326,6 +341,14 @@ export class RegistrationsComponent implements OnInit {
     }
     if (review.kind === 'DROPPED_WRITE') {
       return `${review.courseCode} will be put back on their registration.${tail}`;
+    }
+    if (review.kind === 'NOT_REGISTERED') {
+      return (
+        `${review.courseCode} will be registered for them for that semester, ` +
+        'and the student will see the result. It will count toward their CGPA. ' +
+        'Their other courses are still registered by Acheva once their school ' +
+        'fees are paid. Fully audited.'
+      );
     }
     return `${review.courseCode} will be added to their registration.${tail}`;
   }
@@ -442,53 +465,6 @@ export class RegistrationsComponent implements OnInit {
             'Could not load registrations.'
           ),
       });
-  }
-
-  importCurriculum(): void {
-    this.dialog
-      .open(UploadDialogComponent, {
-        width: '600px',
-        data: {
-          title: 'Import Curriculum',
-          description:
-            'Upload the curriculum spreadsheet (.xlsx). Columns: department, ' +
-            'owningDepartment, level, semester, courseCode, courseTitle, ' +
-            'units, type, electiveGroup, groupMinRequired.',
-        },
-      })
-      .afterClosed()
-      .subscribe((file: File | undefined) => {
-        if (!file) return;
-        this.registrationService.importCurriculum(file).subscribe({
-          next: (resp) => {
-            const r = resp.data;
-            const issues = r.rowErrors.length + r.blockIssues.length;
-            this.toast.showNotification(
-              issues ? 'warning' : 'success',
-              'Curriculum imported',
-              `${r.entriesCreated} created, ${r.entriesUpdated} updated, ` +
-                `${r.coursesCreated} new courses` +
-                (issues ? ` — ${issues} issue(s), check the console` : '')
-            );
-            if (issues) {
-              console.warn('Curriculum import issues', {
-                rowErrors: r.rowErrors,
-                blockIssues: r.blockIssues,
-              });
-            }
-          },
-          error: (err: { error?: { message?: string } }) =>
-            this.toast.showNotification(
-              'error',
-              'Import failed',
-              err?.error?.message ?? 'Could not import the curriculum.'
-            ),
-        });
-      });
-  }
-
-  downloadTemplate(): void {
-    window.open(this.registrationService.templateUrl, '_blank');
   }
 
   openDetail(registration: ICourseRegistration): void {

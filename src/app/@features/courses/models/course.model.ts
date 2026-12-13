@@ -79,3 +79,12 @@ export interface ICourseTemplate {
   department: IDepartment;
   date_created: Date;
 }
+
+/** What one planned curriculum row would do to its semester's minimum. */
+export interface ICurriculumEntryCheck {
+  readonly requiredMinimum: number;
+  readonly currentMinimum: number;
+  readonly raiseNeeded: boolean;
+  readonly code: 'MINIMUM_BELOW_REQUIRED' | 'REQUIRED_ABOVE_CAP' | null;
+  readonly message: string | null;
+}

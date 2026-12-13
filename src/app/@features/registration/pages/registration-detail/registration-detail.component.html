@@ -248,12 +248,18 @@
                 ) {
                   <span
                     class="rd-dropped__chip"
-                    [class.rd-dropped__chip--excused]="entry.excused"
+                    [class.rd-dropped__chip--excused]="
+                      entry.excused || entry.deferred
+                    "
                     [attr.title]="entry.droppedReason"
+                    [attr.data-testid]="entry.deferred ? 'pushed-chip' : null"
                   >
                     {{ entry.courseCode }} ({{ entry.units }}u)
                     @if (entry.excused) {
                       · excused
+                    } @else if (entry.deferred) {
+                      · pushed to
+                      {{ entry.deferredToSession ?? 'the next session' }}
                     }
                   </span>
                 }
@@ -264,16 +270,17 @@
           <!-- ── Outstanding excused courses ────────────────────────────── -->
           @if (excusedCourses().length > 0) {
             <section class="rd-card rd-outstanding">
-              <h3 class="acva-para-2 fw-600 m-0 mb-1">
-                Outstanding — excused, must still be taken ({{
+              <h3 class="acva-para-2 fw-500 m-0 mb-1">
+                Outstanding — must still be taken ({{
                   excusedCourses().length
                 }})
               </h3>
               <p class="acva-caption text-neutral-500 mb-3">
-                The student was excused from these exams, so no grade was
-                recorded and their CGPA is unaffected. Each one is re-registered
-                automatically in a later session as a
-                <strong>fresh registration — not a carry-over</strong>.
+                Excused from the exam, or pushed to a later session because
+                carry-overs came first and the load stops at 24 units. No grade
+                was recorded and the CGPA is unaffected. Each one is registered
+                again automatically in a later session as a fresh registration,
+                not a carry-over.
               </p>
               <table class="m-cards rd-table">
                 <thead>
@@ -281,7 +288,7 @@
                     <th>Course</th>
                     <th>Units</th>
                     <th>Returns as</th>
-                    <th>Excused in</th>
+                    <th>Why it is owed</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -300,6 +307,11 @@
                         </span>
                       </td>
                       <td>
+                        {{
+                          row.owedBecause === 'DEFERRED'
+                            ? 'No room in'
+                            : 'Excused in'
+                        }}
                         {{ row.excusedInSession }} · {{ row.excusedInLevel }}L
                       </td>
                     </tr>
