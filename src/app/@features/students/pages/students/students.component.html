@@ -9,31 +9,35 @@
         (searchEvent)="onStudentSearch($event)"
       />
 
-      <div class="flex gap-3">
-        <app-button
-          label="Upload File"
-          class="btn-md"
-          [loading]="uploading()"
-          (clickEvent)="uploadFile()"
-        />
+      @if (holdsAClass()) {
+        <div class="flex gap-3">
+          <app-button
+            label="Upload File"
+            class="btn-md"
+            [loading]="uploading()"
+            (clickEvent)="uploadFile()"
+          />
 
-        <app-button
-          label="Add New Student"
-          class="btn-md"
-          type="outline"
-          (clickEvent)="addStudent()"
-        />
-      </div>
+          <app-button
+            label="Add New Student"
+            class="btn-md"
+            type="outline"
+            (clickEvent)="addStudent()"
+          />
+        </div>
+      }
     </div>
 
-    <p class="text-right">
-      <a
-        href="template/student-template.xlsx"
-        class="underline text-blue-500"
-        download="Student List Template"
-        >Student List Template</a
-      >
-    </p>
+    @if (holdsAClass()) {
+      <p class="text-right">
+        <a
+          href="template/student-template.xlsx"
+          class="underline text-blue-500"
+          download="Student List Template"
+          >Student List Template</a
+        >
+      </p>
+    }
 
     @if (loading()) {
       <app-skeleton-table [cols]="4" [rows]="8" />
@@ -126,6 +130,17 @@
           iconSrc="images/general/empty-doc.svg"
           [description]="noMatchesMessage()"
         />
+      } @else if (!holdsAClass()) {
+        <div class="students-between-sets" data-testid="between-sets">
+          <app-empty-state
+            iconSrc="images/general/empty-doc.svg"
+            description="Your set has finished, so you have no class at the moment. Its students are on Extra Year and Advised Sets, where you can read and print their records."
+          />
+          <div class="students-between-sets__links">
+            <a class="btn-text" routerLink="/extra-year">Extra Year</a>
+            <a class="btn-text" routerLink="/advised-sets">Advised Sets</a>
+          </div>
+        </div>
       } @else {
         <app-empty-state
           iconSrc="images/general/empty-doc.svg"

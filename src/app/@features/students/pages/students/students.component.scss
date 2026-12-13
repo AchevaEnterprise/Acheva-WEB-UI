@@ -91,3 +91,17 @@
     color: #b91c1c;
   }
 }
+
+// An advisor between sets: where their finished sets' students are.
+
+.students-between-sets {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  margin-top: 32px;
+}
+
+.students-between-sets__links {
+  display: flex;
+  gap: 8px;
+}

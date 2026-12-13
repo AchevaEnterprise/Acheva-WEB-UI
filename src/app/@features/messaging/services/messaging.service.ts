@@ -1,3 +1,7 @@
+import {
+  openSseFrame,
+  payloadHeaders,
+} from '../../../@core/security/payload-crypto';
 import { HttpClient } from '@angular/common/http';
 import {
   DestroyRef,
@@ -358,6 +362,7 @@ export class MessagingService {
         headers: {
           Authorization: `Bearer ${this.auth.getToken ?? ''}`,
           Accept: 'text/event-stream',
+          ...payloadHeaders(),
         },
         signal: controller.signal,
       });
@@ -403,7 +408,8 @@ export class MessagingService {
         buffer = frames.pop() ?? '';
 
         for (const frame of frames) {
-          const parsed = this.parseFrame(frame);
+          // Encrypted frame bodies (2026-12-13) are opened before parsing.
+          const parsed = this.parseFrame(await openSseFrame(frame));
           if (!parsed) continue;
           this.countTowardsBadge(parsed);
           onEvent(parsed);

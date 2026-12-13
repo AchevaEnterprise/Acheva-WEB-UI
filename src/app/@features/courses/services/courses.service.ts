@@ -6,7 +6,12 @@ import {
   IAPIPaginatedResponse,
   IAPIResponse,
 } from '../../../@core/models/api-response.model';
-import { ICourse, ICourseQuery, ICreateCourse } from '../models/course.model';
+import {
+  ICourse,
+  ICourseQuery,
+  ICreateCourse,
+  ICurriculumEntryCheck,
+} from '../models/course.model';
 
 @Injectable({
   providedIn: 'root',
@@ -31,10 +36,33 @@ export class CoursesService {
     type: string;
     electiveGroup?: string;
     groupMinRequired?: number;
+    /** Set once the Head confirmed raising the semester's minimum. */
+    raiseMinimumTo?: number;
   }): Observable<IAPIResponse<{ saved: boolean; blockIssues: unknown[] }>> {
     return this.http.post<
       IAPIResponse<{ saved: boolean; blockIssues: unknown[] }>
     >(`${this.curriculumUrl}/entry`, body);
+  }
+
+  /**
+   * What a planned curriculum row would do to its semester's minimum,
+   * writing nothing (the user, 2026-12-13: the minimum can never be below
+   * the compulsory courses and required electives). Asked before the
+   * course is created, so a "no" leaves nothing half made.
+   */
+  checkCurriculumEntry(body: {
+    departmentId: string;
+    level: string;
+    semester: string;
+    units: number;
+    type: string;
+    electiveGroup?: string;
+    groupMinRequired?: number;
+  }): Observable<IAPIResponse<ICurriculumEntryCheck>> {
+    return this.http.post<IAPIResponse<ICurriculumEntryCheck>>(
+      `${this.curriculumUrl}/entry/check`,
+      body
+    );
   }
 
   getCourses(

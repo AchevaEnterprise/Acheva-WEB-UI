@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { payloadInterceptor } from './@core/security/payload.interceptor';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { NgIdleModule } from '@ng-idle/core';
@@ -43,6 +44,8 @@ export const appConfig: ApplicationConfig = {
         errorHandlerInterceptor,
         retryInterceptor,
         authInterceptor,
+        // Last, nearest the network: everything above sees plain bodies.
+        payloadInterceptor,
       ])
     ),
     provideAnimationsAsync(),

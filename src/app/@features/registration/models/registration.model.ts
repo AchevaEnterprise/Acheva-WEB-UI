@@ -38,6 +38,12 @@ export interface IRegistrationEntry {
    */
   readonly excused?: boolean;
   readonly excusedAt?: string | null;
+  /**
+   * Pushed to a later session: carry-overs come first and the engine stops
+   * at 24 units (2026-12-13). Owed until passed, registered for them again.
+   */
+  readonly deferred?: boolean;
+  readonly deferredToSession?: string | null;
 }
 
 /** A course the student was excused from and must still take. */
@@ -49,6 +55,8 @@ export interface IOutstandingExcusedCourse {
   readonly courseSemester: string;
   /** The type it will return as — never CARRYOVER. */
   readonly originalType: RegistrationEntryType;
+  /** Excused from the exam, or pushed for lack of room (2026-12-13). */
+  readonly owedBecause?: 'EXCUSED' | 'DEFERRED';
   readonly excusedInSession: string;
   readonly excusedInLevel: string;
   readonly excusedAt: string | null;
@@ -143,6 +151,25 @@ export interface ICurriculumImportReport {
     issue: string;
   }>;
   readonly rowErrors: string[];
+  /**
+   * Semesters not imported: their compulsory courses and required electives
+   * come to more than their minimum (2026-12-13). Importing again with
+   * `raiseMinimums` raises each and imports them.
+   */
+  readonly minimumsBelowRequired?: ReadonlyArray<{
+    department: string;
+    level: string;
+    semester: string;
+    currentMinimum: number;
+    requiredMinimum: number;
+  }>;
+  readonly minimumsRaised?: ReadonlyArray<{
+    department: string;
+    level: string;
+    semester: string;
+    from: number;
+    to: number;
+  }>;
 }
 
 export interface IElectiveReview {
@@ -162,7 +189,13 @@ export interface IElectiveReview {
     | 'LOW_GRADE'
     | 'ELECTIVE_MISMATCH'
     | 'UNREGISTERED_WRITE'
-    | 'DROPPED_WRITE';
+    | 'DROPPED_WRITE'
+    /**
+     * Sat a course in a semester they hold no registration for (2026-12-12:
+     * registration is compulsory). The result is hidden from the student
+     * until the advisor registers it or declines it.
+     */
+    | 'NOT_REGISTERED';
   /** ELECTIVE_MISMATCH — the registered course the student did not write. */
   readonly relatedCourseCode?: string | null;
   readonly electiveGroup?: string | null;

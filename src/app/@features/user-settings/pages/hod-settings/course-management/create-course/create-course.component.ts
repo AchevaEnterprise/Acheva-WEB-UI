@@ -5,6 +5,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
@@ -40,6 +41,7 @@ import {
 } from '../../../../../../@core/store/school/school.selector';
 import { ToastService } from '../../../../../../@core/utility/toast.service';
 import { CardComponent } from '../../../../../../@shared/components/card/card.component';
+import { ConfirmationComponent } from '../../../../../../@shared/components/confirmation/confirmation.component';
 import { AutocompleteInputComponent } from '../../../../../../@shared/components/forms/autocomplete-input/autocomplete-input.component';
 import { ButtonComponent } from '../../../../../../@shared/components/forms/button/button.component';
 import { AuthenticationService } from '../../../../../auth/service/auth.service';
@@ -76,6 +78,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
   private readonly courseService = inject(CoursesService);
   private readonly toast = inject(ToastService);
   private readonly store = inject(Store<AppState>);
+  private readonly dialog = inject(MatDialog);
 
   // ========================================
   // DATA
@@ -471,9 +474,81 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
   // ========================================
   // ACTION METHODS
   // ========================================
+  /**
+   * The semester's minimum can never be below its compulsory courses and
+   * required electives (the user, 2026-12-13). Asked BEFORE the course is
+   * created: if this course would push them above the minimum, the Head
+   * confirms raising it, or nothing is created.
+   */
   submit() {
+    const {
+      semester,
+      courseLoad,
+      department,
+      level,
+      classification,
+      electiveGroup,
+      groupMinRequired,
+    } = this.form.getRawValue();
+    const isElective = classification === 'ELECTIVE';
+    const hasGroup = isElective && !!electiveGroup?.trim();
     this.isLoading.set(true);
+    this.sub.add(
+      this.courseService
+        .checkCurriculumEntry({
+          departmentId: (department as IDepartment)._id || '',
+          level: level || '',
+          semester: semester || '',
+          units: courseLoad || 0,
+          type: classification || 'COMPULSORY',
+          electiveGroup: hasGroup ? electiveGroup!.trim() : undefined,
+          groupMinRequired: hasGroup ? groupMinRequired || 1 : undefined,
+        })
+        .subscribe({
+          next: (resp) => {
+            const check = resp.data;
+            if (check?.code === 'REQUIRED_ABOVE_CAP') {
+              this.isLoading.set(false);
+              this.toast.showNotification(
+                'error',
+                'Too many compulsory units',
+                check.message ??
+                  'This semester would carry more than 24 compulsory units.'
+              );
+              return;
+            }
+            if (!check?.raiseNeeded) {
+              this.createAfterCheck();
+              return;
+            }
+            this.dialog
+              .open(ConfirmationComponent, {
+                data: {
+                  message: `Raise the semester's minimum to ${check.requiredMinimum} units?`,
+                  subTitle:
+                    `${check.message ?? ''} Creating the course raises it from ` +
+                    `${check.currentMinimum} to ${check.requiredMinimum}.`,
+                },
+              })
+              .afterClosed()
+              .subscribe((ok: boolean) => {
+                if (ok) this.createAfterCheck(check.requiredMinimum);
+                else this.isLoading.set(false);
+              });
+          },
+          error: (err) => {
+            this.isLoading.set(false);
+            this.toast.showNotification(
+              'error',
+              'Course Creation Failed',
+              err?.error?.message ?? 'Could not check the semester.'
+            );
+          },
+        })
+    );
+  }
 
+  private createAfterCheck(raiseMinimumTo?: number) {
     // Get course code from separate control
     const courseCode = this.courseCodeControl.value || '';
 
@@ -538,6 +613,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
               type: classification || 'COMPULSORY',
               electiveGroup: hasGroup ? electiveGroup!.trim() : undefined,
               groupMinRequired: hasGroup ? groupMinRequired || 1 : undefined,
+              raiseMinimumTo,
             })
             .pipe(finalize(() => this.isLoading.set(false)))
             .subscribe({
@@ -545,7 +621,10 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
                 this.toast.showNotification(
                   'success',
                   'Course Created',
-                  `Course created and classified as ${classification}.`
+                  `Course created and classified as ${classification}.` +
+                    (raiseMinimumTo
+                      ? ` The semester's minimum is now ${raiseMinimumTo} units.`
+                      : '')
                 );
                 this.navigateBackAfterCreate(level || '');
               },

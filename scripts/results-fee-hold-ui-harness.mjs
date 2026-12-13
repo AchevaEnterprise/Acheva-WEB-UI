@@ -4,12 +4,13 @@
  *
  *  - the dashboard says the results are held, with the reason and a Pay
  *    button, hides the CGPA and shows no error toast;
- *  - Results opens "Your results are held" instead, with the reason, Pay
- *    school fees and Upload your receipt; "check again" says not yet;
- *  - once a payment lands, "check again" opens the results, and the
- *    dashboard shows the CGPA again;
- *  - the held page works on a phone (no sideways scroll), keeps to the brand
- *    (no weight above 500, no green), and every button has a border.
+ *  - Results goes straight to School Fees (2026-12-12), which says at the
+ *    top that the results open once they pay — with the reason — beside the
+ *    Pay button and the receipt upload; no error toast;
+ *  - once a payment lands, Results opens, and the dashboard shows the CGPA
+ *    again;
+ *  - on a phone the same, with no sideways scroll, keeping to the brand
+ *    (no weight above 500, no green), every button bordered.
  *
  *   npm run test:results-fee-hold-ui
  *   (test API on :3100, student portal on :4201; RF_* env to override)
@@ -111,6 +112,11 @@ if (await db.collection('schoolfeeplans').findOne({ school: student.school, sess
   process.exit(2);
 }
 const restoreDetails = Object.fromEntries(DETAIL_FIELDS.map((field) => [field, student[field] ?? null]));
+// A paid student is registered by Acheva's sweep (every 10 minutes), which
+// can also hold scores for courses left off: both are put back.
+const heldBefore = (
+  await db.collection('resultentries').find({ student: student._id, awaitingRegistrationDecision: true }).project({ _id: 1 }).toArray()
+).map((entry) => entry._id);
 const restoreSemester = settings.activeSemester;
 // First semester: one payment opens the results.
 await db.collection('schoolsettings').updateOne({ school: student.school }, { $set: { activeSemester: '1ST SEMESTER' } });
@@ -160,22 +166,32 @@ try {
   await page.screenshot({ path: `${SHOTS}1-dashboard-held.png` });
 
   await page.goto(`${STUDENT_APP}/results`, { waitUntil: 'domcontentloaded' });
-  await page.waitForURL(/\/results-held/, { timeout: 20_000 }).catch(() => undefined);
-  check('Results opens the held page instead', /\/results-held/.test(page.url()), page.url());
-  const held = page.locator('section.held');
-  check('…headed "Your results are held"', await seen(held.getByText('Your results are held')));
-  const heldText = (await held.innerText().catch(() => '')).replace(/\s+/g, ' ');
-  check('…with the reason', /Pay at least ₦45,000\.00 of ₦150,000\.00/.test(heldText), heldText.slice(0, 160));
-  check('…a Pay school fees link to the fees page', (await held.locator('a[href="/school-fees"]').count()) === 1);
-  check('…and an Upload your receipt link for bank payments', (await held.locator('a[href="/school-fees/receipt"]').count()) === 1);
-  check('no error toast on the held page', (await toastCount(page)) === 0);
-  let problems = await brandProblems(page, 'section.held');
-  check('the held page keeps to the brand, every button bordered', problems.length === 0, problems.join('; '));
+  await page.waitForURL(/\/school-fees\?held=results/, { timeout: 20_000 }).catch(() => undefined);
+  check('Results goes straight to School Fees', /\/school-fees\?held=results/.test(page.url()), page.url());
+  const line = page.getByTestId('results-held-line');
+  check('…which says at the top why they are there', await seen(line));
+  const lineText = (await line.innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('…with the reason (what to pay)', /Pay at least ₦45,000\.00 of ₦150,000\.00/.test(lineText), lineText.slice(0, 160));
+  const lineFirst = await page.evaluate(() => {
+    const held = document.querySelector('[data-testid="results-held-line"]');
+    const panel = document.querySelector('section.dues .panel, section.dues .dues__card, section.dues app-skeleton');
+    return !!held && (!panel || held.getBoundingClientRect().top <= panel.getBoundingClientRect().top);
+  });
+  check('…above everything else on the page', lineFirst);
+  // The staged plan has no payout account, so the page says online payment is
+  // not open yet instead of offering Paystack; either is the way to pay.
+  const payWay = page.getByRole('button', { name: /with Paystack/ }).or(page.getByText(/cannot receive school fees through Acheva yet/));
+  check('…beside the way to pay', await seen(payWay.first()));
+  check('…and the receipt upload for bank payments', (await page.locator('a[href="/school-fees/receipt"]').count()) > 0);
+  check('no error toast on the fees page', (await toastCount(page)) === 0);
+  let problems = await brandProblems(page, 'section.dues');
+  check('the fees page keeps to the brand, every button bordered', problems.length === 0, problems.join('; '));
   await page.screenshot({ path: `${SHOTS}2-results-held.png` });
 
-  await held.getByRole('button', { name: /check again/ }).click();
-  check('"check again" before paying says not yet', await seen(held.getByText('Not yet')));
-  check('…and stays on the held page', /\/results-held/.test(page.url()));
+  await page.goto(`${STUDENT_APP}/school-fees`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'School Fees' }).waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await page.waitForTimeout(1500);
+  check('opened from the menu, School Fees carries no held line', (await page.getByTestId('results-held-line').count()) === 0);
 
   // ── A payment lands (40% of the fee).
   await db.collection('transactions').insertOne({
@@ -183,11 +199,10 @@ try {
     payer: student._id, schoolFee: feeId, session, department: student.department, paymentMethod: 'PAYSTACK',
     metadata: { purpose: 'SCHOOL_FEES', session }, createdAt: new Date(), updatedAt: new Date(),
   });
-  await held.getByRole('button', { name: /check again/ }).click();
-  await page.waitForURL(/\/results(\?|$)/, { timeout: 20_000 }).catch(() => undefined);
-  check('after paying, "check again" opens the results', /\/results(\?|$)/.test(page.url()), page.url());
+  await page.goto(`${STUDENT_APP}/results`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2500);
-  check('…and they stay open (no bounce back)', !/results-held/.test(page.url()), page.url());
+  check('after paying, Results opens', /\/results(\?|$)/.test(page.url()), page.url());
+  check('…and stays open (no bounce to School Fees)', !/school-fees/.test(page.url()), page.url());
   check('…with no error toast', (await toastCount(page)) === 0);
   await page.screenshot({ path: `${SHOTS}3-results-open.png` });
 
@@ -205,18 +220,19 @@ try {
   const pp = await phone.newPage();
   await signIn(pp);
   await pp.goto(`${STUDENT_APP}/results`, { waitUntil: 'domcontentloaded' });
-  await pp.waitForURL(/\/results-held/, { timeout: 20_000 }).catch(() => undefined);
-  check('on a phone, Results opens the held page too', /\/results-held/.test(pp.url()), pp.url());
-  await pp.locator('section.held').waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await pp.waitForURL(/\/school-fees\?held=results/, { timeout: 20_000 }).catch(() => undefined);
+  check('on a phone, Results goes to School Fees too', /\/school-fees\?held=results/.test(pp.url()), pp.url());
+  await pp.getByTestId('results-held-line').waitFor({ timeout: 20_000 }).catch(() => undefined);
+  check('…with the line at the top', (await pp.getByTestId('results-held-line').count()) === 1);
   const sideways = await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('…with no sideways scroll', sideways <= 1, `${sideways}px`);
   const small = await pp.evaluate(() =>
-    [...document.querySelectorAll('section.held a, section.held button')]
+    [...document.querySelectorAll('section.dues a, section.dues button')]
       .filter((el) => el.getClientRects().length && el.getBoundingClientRect().height < 32)
       .map((el) => el.textContent.trim()),
   );
   check('…and every tap target is at least 32 px tall', small.length === 0, small.join(', '));
-  problems = await brandProblems(pp, 'section.held');
+  problems = await brandProblems(pp, 'section.dues');
   check('…keeping to the brand', problems.length === 0, problems.join('; '));
   await pp.screenshot({ path: `${SHOTS}4-phone-held.png`, fullPage: true });
   await phone.close();
@@ -230,6 +246,12 @@ try {
   await db.collection('paymentreminders').deleteMany({ student: student._id, createdAt: { $gte: startedAt } });
   await db.collection('schoolsettings').updateOne({ school: student.school }, { $set: { activeSemester: restoreSemester } });
   await Students.updateOne({ _id: student._id }, { $set: restoreDetails });
+  await db.collection('courseregistrations').deleteMany({ student: student._id, createdAt: { $gte: startedAt } });
+  await db.collection('electivereviews').deleteMany({ student: student._id, createdAt: { $gte: startedAt } });
+  await db.collection('resultentries').updateMany(
+    { student: student._id, awaitingRegistrationDecision: true, _id: { $nin: heldBefore } },
+    { $set: { awaitingRegistrationDecision: false } },
+  );
   await mongoose.disconnect();
 }
 

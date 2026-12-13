@@ -4,9 +4,12 @@
   "scripts": {
     "test:results-fee-hold-ui": "node scripts/results-fee-hold-ui-harness.mjs",
     "ng": "ng",
+    "prestart": "node scripts/payload-key.mjs",
     "start": "ng serve",
+    "prebuild": "node scripts/payload-key.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "pretest": "node scripts/payload-key.mjs",
     "test": "ng test",
     "lint": "ng lint",
     "prepare": "husky",

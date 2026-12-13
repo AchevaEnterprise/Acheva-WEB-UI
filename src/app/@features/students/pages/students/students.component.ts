@@ -3,7 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { IAPIResponse } from '../../../../@core/models/api-response.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
@@ -23,9 +23,21 @@ import {
 } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
 
+/** The levels a class of students can be at (the API's `Level`). */
+const STUDENT_LEVELS: ReadonlySet<string> = new Set([
+  '100',
+  '200',
+  '300',
+  '400',
+  '500',
+  '600',
+  'EXCEPTION',
+]);
+
 @Component({
   selector: 'app-students',
   imports: [
+    RouterLink,
     SearchInputComponent,
     ButtonComponent,
     MatTableModule,
@@ -65,6 +77,17 @@ export class StudentsComponent implements OnInit {
   readonly noMatchesMessage = computed(
     () => `No students match "${this.searchTerm()}"`
   );
+
+  /**
+   * Students are added to the class an advisor holds. Between sets (level
+   * NONE) there is none: the finished sets' students are on Extra Year and
+   * Advised Sets, to read and print (the user, 2026-12-13). The API refuses
+   * an add or an import as well.
+   */
+  readonly holdsAClass = computed(() => {
+    const level = this.authService.activeAccount()?.assignedLevel;
+    return !!level && STUDENT_LEVELS.has(level);
+  });
 
   loading = signal(false);
   uploading = signal(false);
