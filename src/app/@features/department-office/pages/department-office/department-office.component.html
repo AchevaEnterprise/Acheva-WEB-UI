@@ -1,0 +1,289 @@
+<div class="office">
+  <header class="office__head">
+    <h3 class="page-title acva-heading-5 fw-500 m-0">
+      {{ office()?.officeName ?? 'Department Office' }}
+    </h3>
+    <p class="acva-para-1 text-neutral-500 m-0">
+      The people who run your department's admin work. They sign in on the
+      management portal, and their first job is bringing in the results of
+      students who left before Acheva. Results they bring in wait for your
+      approval.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <app-skeleton-table [cols]="3" [rows]="4" />
+  } @else {
+    @if (office(); as data) {
+      <p class="seats acva-para-1 m-0" data-testid="office-seats">
+        {{ data.seats.active }}
+        {{ data.seats.active === 1 ? 'person' : 'people' }} in the office
+        @if (data.invites.length) {
+          · {{ data.invites.length }}
+          {{ data.invites.length === 1 ? 'invite' : 'invites' }} not yet
+          accepted
+        }
+        · {{ seatsLeft() }} of {{ data.seats.max }} seats free
+      </p>
+
+      <section class="panel" data-testid="old-results-panel">
+        <header class="panel__head">
+          <p class="acva-para-2 fw-500 m-0">Old results</p>
+          <span class="acva-caption text-neutral-500"
+            >Sheets your office brought in. Once you approve one, its grades go
+            on the students' records as alumni.</span
+          >
+        </header>
+        <div class="boxes" role="tablist">
+          @for (tab of boxes; track tab.box) {
+            <button
+              type="button"
+              role="tab"
+              class="boxes__tab"
+              [class.boxes__tab--on]="box() === tab.box"
+              [attr.aria-selected]="box() === tab.box"
+              [attr.data-testid]="'old-results-' + tab.box"
+              (click)="openBox(tab.box)"
+            >
+              {{ tab.label }}
+              <span class="boxes__count">{{
+                sheets()?.counts?.[tab.box] ?? 0
+              }}</span>
+            </button>
+          }
+        </div>
+        @if (!sheets()) {
+          <app-skeleton-table [cols]="4" [rows]="2" />
+        } @else if (!sheets()!.sheets.length) {
+          <p class="acva-para-1 text-neutral-500 boxes__empty m-0">
+            @switch (box()) {
+              @case ('waiting') {
+                Nothing waiting on you.
+              }
+              @case ('returned') {
+                Nothing returned.
+              }
+              @default {
+                Nothing approved yet.
+              }
+            }
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table class="m-cards office-table" data-testid="old-results-list">
+              <thead>
+                <tr>
+                  <th>Sheet</th>
+                  <th>Session</th>
+                  <th>Students</th>
+                  <th>{{ box() === 'waiting' ? 'Sent' : 'Decided' }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sheet of sheets()!.sheets; track sheet._id) {
+                  <tr
+                    class="office-table__row"
+                    tabindex="0"
+                    (click)="openSheet(sheet)"
+                    (keydown.enter)="openSheet(sheet)"
+                  >
+                    <td class="mat-column-name">
+                      <span class="fw-500">{{ sheetName(sheet) }}</span>
+                      <span
+                        class="acva-caption text-neutral-500 office-table__sub"
+                        >{{ sheet.admissionYear }} set ·
+                        {{ sheet.levelLabel }}</span
+                      >
+                    </td>
+                    <td class="mat-column-session">
+                      {{ sheet.session }} · {{ semesterLabel(sheet.semester) }}
+                    </td>
+                    <td class="mat-column-students">
+                      {{ sheet.students }}
+                      {{ sheet.students === 1 ? 'student' : 'students' }}
+                    </td>
+                    <td class="mat-column-when">
+                      {{
+                        (box() === 'waiting'
+                          ? sheet.submittedAt
+                          : sheet.decidedAt
+                        ) | date: 'd MMM y'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <p class="acva-para-2 fw-500 m-0">Invite someone</p>
+          <span class="acva-caption text-neutral-500"
+            >They get an email with a link to join. It works for 7 days.</span
+          >
+        </header>
+        <form class="invite" (submit)="$event.preventDefault(); invite()">
+          <div class="input-style-1 acheva-input invite__field">
+            <label class="acva-para-2 fw-400 label-text" for="office-email"
+              >Email address</label
+            >
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                id="office-email"
+                type="email"
+                name="email"
+                autocomplete="off"
+                placeholder="name@futo.edu.ng"
+                [formControl]="email"
+              />
+            </mat-form-field>
+            @if (email.touched && email.invalid && email.value) {
+              <span class="acva-caption invite__error"
+                >Enter a full email address.</span
+              >
+            }
+          </div>
+          <app-button
+            label="Send invite"
+            class="btn-md"
+            [disabled]="busy() || seatsLeft() === 0"
+            (clickEvent)="invite()"
+          />
+        </form>
+        @if (seatsLeft() === 0) {
+          <p class="acva-caption text-neutral-500 invite__note m-0">
+            All {{ data.seats.max }} seats are taken. Switch someone off or
+            withdraw an invite to make room.
+          </p>
+        }
+        @if (sent(); as invite) {
+          <div class="sent" data-testid="office-invite-link">
+            <p class="acva-para-1 m-0">
+              Invite sent to <span class="fw-500">{{ invite.email }}</span
+              >. If the email does not arrive, send them this link yourself:
+            </p>
+            <div class="sent__row">
+              <code class="sent__link">{{ invite.inviteLink }}</code>
+              <button type="button" class="btn-text" (click)="copyLink()">
+                Copy link
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <p class="acva-para-2 fw-500 m-0">People</p>
+          <span class="acva-caption text-neutral-500"
+            >{{ data.members.length }} in total</span
+          >
+        </header>
+        @if (data.members.length === 0) {
+          <app-empty-state
+            iconSrc="images/general/empty-doc.svg"
+            description="Nobody has joined yet. Invite the first person above."
+          />
+        } @else {
+          <div class="table-wrap">
+            <table class="m-cards office-table" data-testid="office-members">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th><span class="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (member of data.members; track member._id) {
+                  <tr>
+                    <td class="mat-column-name fw-500">{{ name(member) }}</td>
+                    <td class="mat-column-email">{{ member.email }}</td>
+                    <td class="mat-column-status">
+                      @if (member.isActive === false) {
+                        <span class="chip chip--muted">Switched off</span>
+                      } @else {
+                        <span class="chip chip--tint">Active</span>
+                      }
+                    </td>
+                    <td class="mat-column-action office-table__action">
+                      <button
+                        type="button"
+                        class="btn-text"
+                        [disabled]="
+                          busy() ||
+                          (member.isActive === false && seatsLeft() === 0)
+                        "
+                        (click)="toggle(member)"
+                      >
+                        {{
+                          member.isActive === false ? 'Switch on' : 'Switch off'
+                        }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      @if (data.invites.length) {
+        <section class="panel">
+          <header class="panel__head">
+            <p class="acva-para-2 fw-500 m-0">Invites not yet accepted</p>
+            <span class="acva-caption text-neutral-500"
+              >Each holds a seat until it is accepted, withdrawn or
+              expires.</span
+            >
+          </header>
+          <div class="table-wrap">
+            <table class="m-cards office-table" data-testid="office-invites">
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Expires</th>
+                  <th><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (invite of data.invites; track invite._id) {
+                  <tr>
+                    <td class="mat-column-email fw-500">{{ invite.email }}</td>
+                    <td class="mat-column-expires">
+                      {{ invite.expiresAt | date: 'd MMM y' }}
+                    </td>
+                    <td class="mat-column-action office-table__action">
+                      <button
+                        type="button"
+                        class="btn-text"
+                        [disabled]="busy()"
+                        (click)="resend(invite)"
+                      >
+                        Resend
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-text"
+                        [disabled]="busy()"
+                        (click)="withdraw(invite)"
+                      >
+                        Withdraw
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

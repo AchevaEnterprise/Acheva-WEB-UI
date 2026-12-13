@@ -164,6 +164,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'department-office',
+        canActivate: [menuAccessGuard],
+        data: {
+          title: 'Department Office',
+        },
+        loadChildren: () =>
+          import(
+            '../@features/department-office/department-office.routes'
+          ).then((m) => m.routes),
+      },
+      {
         path: 'advised-sets',
         canActivate: [menuAccessGuard],
         data: {

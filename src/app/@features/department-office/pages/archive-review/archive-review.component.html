@@ -1,0 +1,215 @@
+@if (!sheet()) {
+  <app-skeleton-table [cols]="5" [rows]="6" />
+} @else {
+  @if (sheet(); as sheet) {
+    <div class="review">
+      <header class="review__head">
+        <div>
+          <h3 class="acva-heading-5 fw-500 m-0">{{ title() }}</h3>
+          <p class="acva-para-1 text-neutral-500 m-0">
+            {{ sheet.set.admissionYear }} set · {{ sheet.levelLabel }} ·
+            {{ sheet.session }} · {{ semesterLabel(sheet.semester) }} ·
+            {{ plural(sheet.rows.length, 'student') }}
+          </p>
+        </div>
+        <span
+          class="chip"
+          [class.chip--brand]="sheet.status === 'PENDING_HOD'"
+          [class.chip--tint]="sheet.status === 'APPROVED'"
+          [class.chip--outline]="sheet.status === 'RETURNED'"
+          data-testid="review-status"
+          >{{ statusLabels[sheet.status] }}</span
+        >
+      </header>
+
+      <div class="note acva-para-1" data-testid="review-note">
+        @switch (sheet.status) {
+          @case ('PENDING_HOD') {
+            @if (sheet.errors) {
+              The office must fix {{ plural(sheet.errors, 'problem') }}
+              before this can be approved. Return it with what to fix.
+            } @else {
+              Approve it and its students go on record as alumni of the
+              {{ sheet.set.admissionYear }} set, with these grades. Return it if
+              anything is wrong against the paper.
+            }
+          }
+          @case ('RETURNED') {
+            You returned it: “{{ sheet.returnReason }}” The office is fixing it.
+          }
+          @case ('APPROVED') {
+            Approved {{ sheet.decidedAt | date: 'd MMM y' }}. These grades are
+            on the students' records.
+          }
+        }
+        @if (sheet.warnings) {
+          <span class="note__line">
+            <span class="mark mark--warning"></span>
+            {{ plural(sheet.warnings, 'thing') }} worth checking against the
+            paper.
+          </span>
+        }
+      </div>
+
+      <div class="actions">
+        @for (file of sheet.files; track file.index) {
+          <button type="button" class="btn-text" (click)="openFile(file)">
+            Original: {{ file.originalName }}
+          </button>
+        }
+        @if (waiting()) {
+          <app-button
+            label="Return to the office"
+            type="outline"
+            class="btn-md"
+            data-testid="review-return"
+            [disabled]="busy()"
+            (clickEvent)="returnSheet()"
+          />
+          <app-button
+            label="Approve"
+            class="btn-md"
+            data-testid="review-approve"
+            [disabled]="busy() || sheet.errors > 0"
+            (clickEvent)="approve()"
+          />
+        }
+      </div>
+
+      @if (sheet.sheetIssues.length) {
+        <ul class="issues issues--sheet">
+          @for (issue of sheet.sheetIssues; track $index) {
+            <li [class.issue--error]="issue.level === 'ERROR'">
+              {{ issue.level === 'ERROR' ? 'Fix' : 'Check' }}:
+              {{ issue.message }}
+            </li>
+          }
+        </ul>
+      }
+
+      @if (gradeReport() && sheet.course; as course) {
+        <p class="acva-para-1 m-0 course">
+          <span class="fw-500">{{ course.code }}</span>
+          {{ course.title ? '· ' + course.title : '' }}
+          {{ course.units ? '· ' + plural(course.units, 'unit') : '' }}
+        </p>
+      }
+
+      <p class="swipe-hint acva-caption">
+        Swipe the sheet sideways to see every column.
+      </p>
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="rows" data-testid="review-rows">
+            <thead>
+              <tr>
+                <th>S/N</th>
+                <th>Reg. no.</th>
+                <th>Name</th>
+                @if (gradeReport()) {
+                  @for (part of parts(); track part) {
+                    <th class="num">{{ part }}</th>
+                  }
+                  <th class="num">Grade</th>
+                } @else {
+                  @for (column of sheet.columns; track column.code) {
+                    <th class="num" [title]="column.title ?? ''">
+                      {{ column.code }}
+                      <span class="units">{{ column.units ?? '?' }}</span>
+                    </th>
+                  }
+                  <th class="num">TNU</th>
+                  <th class="num">TGP</th>
+                  <th class="num">GPA</th>
+                  @if (hasCumulative()) {
+                    <th class="num">CTNU</th>
+                    <th class="num">CTGP</th>
+                    <th class="num">CGPA</th>
+                  }
+                }
+                @if (hasRemark()) {
+                  <th>Remark</th>
+                }
+                <th>Problems</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of sheet.rows; track $index; let i = $index) {
+                <tr>
+                  <td class="sn">{{ i + 1 }}</td>
+                  <td [class]="cellClass(row, 'regNo')">{{ row.regNo }}</td>
+                  <td [class]="cellClass(row, 'name')">{{ row.name }}</td>
+                  @if (gradeReport()) {
+                    @for (part of parts(); track part) {
+                      <td [class]="cellClass(row, part) + ' num'">
+                        {{ num(row[part]) }}
+                      </td>
+                    }
+                    <td [class]="cellClass(row, 'grade') + ' num'">
+                      {{ row.grade }}
+                    </td>
+                  } @else {
+                    @for (column of sheet.columns; track column.code) {
+                      <td [class]="cellClass(row, column.code) + ' num'">
+                        {{ row.grades?.[column.code] }}
+                      </td>
+                    }
+                    @for (field of totalsFields; track field) {
+                      <td [class]="cellClass(row, field) + ' num'">
+                        {{ totals(row, 'current', field) }}
+                      </td>
+                    }
+                    @if (hasCumulative()) {
+                      @for (field of totalsFields; track field) {
+                        <td class="cell num">
+                          {{ totals(row, 'cumulative', field) }}
+                        </td>
+                      }
+                    }
+                  }
+                  @if (hasRemark()) {
+                    <td class="cell">{{ row.remark }}</td>
+                  }
+                  <td class="problems">
+                    @if (row.issues?.length) {
+                      <ul class="issues">
+                        @for (issue of issuesOf(row); track $index) {
+                          <li [class.issue--error]="issue.level === 'ERROR'">
+                            {{ issue.level === 'ERROR' ? 'Fix' : 'Check' }}:
+                            {{ issue.message }}
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (sheet.trail.length) {
+        <section class="panel trail">
+          <p class="acva-para-2 fw-500 m-0">History</p>
+          <ol>
+            @for (event of sheet.trail; track $index) {
+              <li>
+                <span>{{ trailLabel(event.action) }}</span>
+                <span class="acva-caption text-neutral-500"
+                  >{{ event.byName || 'Someone' }} ·
+                  {{ event.at | date: 'd MMM y, HH:mm' }}</span
+                >
+                @if (event.note) {
+                  <span class="acva-para-1 trail__note"
+                    >“{{ event.note }}”</span
+                  >
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  }
+}

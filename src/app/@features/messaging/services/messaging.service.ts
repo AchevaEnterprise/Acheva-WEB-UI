@@ -93,6 +93,14 @@ export class MessagingService {
   readonly correctionsChanged$ = this.correctionChanges.asObservable();
 
   /**
+   * `old-results:changed` — a department office's old result sheet reached
+   * or left the Head's desk (2026-12-13). The Department Office badge and
+   * an open Department Office page re-count on it.
+   */
+  private readonly oldResultChanges = new Subject<void>();
+  readonly oldResultsChanged$ = this.oldResultChanges.asObservable();
+
+  /**
    * "What is on screen may be out of date — fetch it again."
    *
    * Fires every time the stream (re)connects — whatever was published while
@@ -512,6 +520,11 @@ export class MessagingService {
 
       if ((type as string) === 'corrections:changed') {
         this.correctionChanges.next();
+        return null;
+      }
+
+      if ((type as string) === 'old-results:changed') {
+        this.oldResultChanges.next();
         return null;
       }
 

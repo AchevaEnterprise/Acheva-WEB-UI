@@ -16,6 +16,7 @@ import { AuthenticationService } from '../../@features/auth/service/auth.service
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
 import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
 import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
+import { DepartmentOfficeBadgeService } from '../../@features/department-office/services/department-office-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
 
@@ -100,6 +101,9 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
                 corrections.label()
               }}</span>
             }
+            @if (tab.route === 'department-office' && office.count() > 0) {
+              <span class="bnav__badge acva-caption">{{ office.label() }}</span>
+            }
           </span>
           <span class="bnav__label acva-caption">{{ tab.label }}</span>
         </a>
@@ -138,6 +142,7 @@ export class BottomNavComponent {
   readonly messaging = inject(MessagingService);
   readonly dvc = inject(DvcResultsBadgeService);
   readonly corrections = inject(ResultCorrectionsBadgeService);
+  readonly office = inject(DepartmentOfficeBadgeService);
 
   private readonly url = signal(this.router.url);
 
@@ -172,7 +177,9 @@ export class BottomNavComponent {
       (this.dvc.count() > 0 &&
         !this.tabs().some((tab) => tab.route === 'dvc-results')) ||
       (this.corrections.count() > 0 &&
-        !this.tabs().some((tab) => tab.route === 'result-corrections'))
+        !this.tabs().some((tab) => tab.route === 'result-corrections')) ||
+      (this.office.count() > 0 &&
+        !this.tabs().some((tab) => tab.route === 'department-office'))
   );
 
   constructor() {

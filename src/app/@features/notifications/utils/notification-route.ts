@@ -56,6 +56,13 @@ export function notificationRoute(
           ? ['/result-corrections', meta.correctionId]
           : ['/result-corrections'],
       };
+    case 'old-result':
+      // An old result sheet the department office sent the Head (2026-12-13).
+      return {
+        commands: meta.sheetId
+          ? ['/department-office/sheets', meta.sheetId]
+          : ['/department-office'],
+      };
     case 'message':
       // Announcements arrive as notifications too; they open the Messages
       // page, where the thread sits at the top with its unread pill.
