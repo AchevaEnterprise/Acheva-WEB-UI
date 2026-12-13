@@ -35,11 +35,34 @@
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createDecipheriv, createHash } from 'node:crypto';
 
 const API = process.env.DC_API ?? 'http://localhost:3100';
 /** What verify.acheva.app shows for a serial (the public API it reads). */
 const verifiedSheet = async (serial) =>
   serial ? ((await (await fetch(`${API}/verify/${encodeURIComponent(serial)}`)).json().catch(() => null))?.data ?? null) : null;
+/**
+ * The apps seal every API body (2026-12-13): `{iv, encryptedData}`, AES-256-GCM
+ * under SHA-256 of ACHEVA_PAYLOAD_KEY (from the environment or this app's .env).
+ * A response read off the network must be opened before its fields are read.
+ */
+const PAYLOAD_SECRET =
+  process.env.ACHEVA_PAYLOAD_KEY ??
+  (() => {
+    try {
+      return readFileSync('.env', 'utf8').match(/^ACHEVA_PAYLOAD_KEY=(.*)$/m)?.[1]?.trim();
+    } catch {
+      return undefined;
+    }
+  })();
+const openBody = (body) => {
+  if (!body || typeof body !== 'object' || !('iv' in body) || !('encryptedData' in body) || !PAYLOAD_SECRET) return body;
+  const key = createHash('sha256').update(PAYLOAD_SECRET, 'utf8').digest();
+  const data = Buffer.from(body.encryptedData, 'base64');
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(body.iv, 'base64'));
+  decipher.setAuthTag(data.subarray(data.length - 16));
+  return JSON.parse(Buffer.concat([decipher.update(data.subarray(0, data.length - 16)), decipher.final()]).toString('utf8'));
+};
 /** Click a Download PDF button; resolve with the download and the serial its issue call returned. */
 const downloadIssued = async (page, pathPart, click) => {
   const [download, response] = await Promise.all([
@@ -47,7 +70,7 @@ const downloadIssued = async (page, pathPart, click) => {
     page.waitForResponse((res) => res.url().includes(pathPart) && res.request().method() === 'POST', { timeout: 60_000 }),
     click(),
   ]);
-  const body = await response.json().catch(() => null);
+  const body = openBody(await response.json().catch(() => null));
   return { download, serial: body?.data?.verification?.serial ?? null };
 };
 const STAFF = process.env.DC_STAFF ?? 'http://localhost:4210';
