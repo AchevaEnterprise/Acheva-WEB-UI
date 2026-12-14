@@ -12,8 +12,13 @@
       } @else {
         their school fees
       }
-      — so you can remind those who have not. One payment opens first-semester
-      registration; second semester needs the fee in full.
+      — so you can remind those who have not.
+      @if (list()?.instalments?.length === 1) {
+        The fee is paid in one payment, which opens both semesters.
+      } @else {
+        The first payment opens first-semester registration; second semester
+        needs the fee in full.
+      }
     </p>
   </header>
 
