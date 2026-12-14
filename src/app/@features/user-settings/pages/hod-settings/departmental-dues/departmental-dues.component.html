@@ -129,10 +129,14 @@
             Students may split the total into up to three payments, and may
             finish in a later semester — the plan runs for the whole session.
             <span class="rule">
-              They choose how much to pay each time: at least
-              {{ minimumPercent }}% of the total{{
-                hasTotal() ? ' (' + money(minimumPaymentKobo()) + ')' : ''
-              }}, and their last allowed payment clears the balance.
+              @if (instalments.length === 1) {
+                With one payment, students pay the whole total at once.
+              } @else {
+                They choose how much to pay each time: at least
+                {{ minimumPercent }}% of the total{{
+                  hasTotal() ? ' (' + money(minimumPaymentKobo()) + ')' : ''
+                }}, and their last allowed payment clears the balance.
+              }
             </span>
           </p>
 

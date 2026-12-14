@@ -387,7 +387,7 @@ try {
   const pageText = await page.locator('app-school-fees').innerText();
   check(
     'School Fees shows their option’s fee and that registration needs a payment first',
-    /₦180,000\.00/.test(pageText) && /Statistics/.test(pageText) && /Pay something first/.test(pageText),
+    /₦180,000\.00/.test(pageText) && /Statistics/.test(pageText) && /Needs your first payment/.test(pageText),
   );
   check(
     'the amount is prefilled with an even split',
