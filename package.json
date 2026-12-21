@@ -43,6 +43,7 @@
     "test:admin-console-ui": "node scripts/admin-console-ui-harness.mjs",
     "test:extra-year-ui": "node scripts/extra-year-ui-harness.mjs",
     "test:alumni-ui": "node scripts/alumni-ui-harness.mjs",
+    "test:identity-ui": "node scripts/identity-ui-harness.mjs",
     "test:old-results-records-ui": "node scripts/old-results-records-ui-harness.mjs"
   },
   "private": true,
