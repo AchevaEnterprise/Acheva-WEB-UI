@@ -35,6 +35,8 @@ export interface ITranscript {
   readonly courseAdvisor: string | null;
   readonly generatedAt: string;
   readonly notices: readonly string[];
+  /** RESULTS (absent) or ARCHIVE: an alumnus's grades from old paper sheets. */
+  readonly source?: 'RESULTS' | 'ARCHIVE';
 }
 
 export interface ITranscriptStudent {

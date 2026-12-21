@@ -37,6 +37,9 @@ import { OldResultsReviewService } from '../../services/old-results-review.servi
 
 type ScorePart = 'test' | 'lab' | 'exam' | 'total';
 
+/** How the API names Exams & Records as a sheet's sender. */
+const RECORDS_SENDER = 'Exams & Records';
+
 /**
  * An old result sheet the department office sent the Head (2026-12-13):
  * every row as the office left it, checked again by the API. Approve, and
@@ -75,6 +78,16 @@ export class ArchiveReviewComponent implements OnInit {
   });
   readonly gradeReport = computed(() => this.sheet()?.kind === 'GRADE_REPORT');
   readonly waiting = computed(() => this.sheet()?.status === 'PENDING_HOD');
+  /**
+   * Who sent it, and so who it goes back to: the department's own office,
+   * or Exams & Records (2026-12-21), who bring in any department's sheets.
+   */
+  readonly sender = computed(() =>
+    this.sheet()?.from === RECORDS_SENDER ? RECORDS_SENDER : 'the office'
+  );
+  readonly Sender = computed(() =>
+    this.sender() === RECORDS_SENDER ? RECORDS_SENDER : 'The office'
+  );
 
   /** The score columns a grade report actually carries. */
   readonly parts = computed<ScorePart[]>(() => {
@@ -190,7 +203,11 @@ export class ArchiveReviewComponent implements OnInit {
   returnSheet(): void {
     if (!this.sheet() || this.busy()) return;
     this.dialog
-      .open(ArchiveReturnDialogComponent, { width: '480px', maxWidth: '92vw' })
+      .open(ArchiveReturnDialogComponent, {
+        width: '480px',
+        maxWidth: '92vw',
+        data: { to: this.sender() },
+      })
       .afterClosed()
       .pipe(
         filter(
@@ -212,7 +229,7 @@ export class ArchiveReviewComponent implements OnInit {
           this.toast.showNotification(
             'success',
             'Returned',
-            'The office has your reason and will send it again.'
+            `${this.Sender()} ${this.sender() === RECORDS_SENDER ? 'have' : 'has'} your reason and will send it again.`
           );
         },
         error: (err: HttpErrorResponse) => this.fail('Not returned', err),

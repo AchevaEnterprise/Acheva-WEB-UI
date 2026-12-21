@@ -32,6 +32,8 @@ export interface IArchiveSheetSummary {
   readonly decidedAt: string | null;
   readonly returnReason: string | null;
   readonly admissionYear: string | null;
+  /** Who sent it: "Mathematics Office" or "Exams & Records" (2026-12-21). */
+  readonly from?: string;
 }
 
 export interface IArchiveReviewList {
@@ -83,6 +85,8 @@ export interface IArchiveTrailEvent {
 export interface IArchiveSheet {
   readonly _id: string;
   readonly set: { readonly _id: string; readonly admissionYear: string | null };
+  /** Who sent it: "Mathematics Office" or "Exams & Records" (2026-12-21). */
+  readonly from?: string;
   readonly kind: ArchiveSheetKind;
   readonly kindName: string;
   readonly levelLabel: string;

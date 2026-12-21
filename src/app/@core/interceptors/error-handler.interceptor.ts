@@ -14,6 +14,10 @@ let refreshFailureCount = 0;
 const maxRefreshFailures = 2;
 let lastRefreshFailure = 0;
 const refreshCooldownMs = 30000; // 30 seconds
+
+/** Routes that start or renew a session: their 401 is an answer, not a lapse. */
+const isAuthStep = (url: string): boolean =>
+  /\/auth\/[^?]*(refresh-token|signin|login|device-code\/)/.test(url);
 /** One sign-out and one toast, however many requests the page had in flight. */
 let lastProfileHold = 0;
 
@@ -45,6 +49,15 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
+      // A refused renewal or sign-in step is final: never renew to retry it.
+      // The renewal used to catch its OWN 401 here, find a renewal "in
+      // progress" (itself) and wait on it forever, so a session the server
+      // had ended (a removed device, 2026-12-20, or a deactivated account)
+      // was never signed out: the page just stopped loading.
+      if (error.status === HttpStatusCode.Unauthorized && isAuthStep(req.url)) {
+        return throwError(() => error);
+      }
+
       if (error.status === HttpStatusCode.Unauthorized) {
         const refreshToken = authService.getRefreshToken;
 
@@ -70,9 +83,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           );
         }
 
-        refreshInProgress = true;
-
-        // Circuit breaker check
+        // Circuit breaker check — before claiming the renewal, or a tripped
+        // breaker leaves it claimed and every later 401 waits forever.
         const now = Date.now();
         if (
           refreshFailureCount >= maxRefreshFailures &&
@@ -83,6 +95,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
             () => new Error('Token refresh circuit breaker active')
           );
         }
+
+        refreshInProgress = true;
 
         return authService.refreshToken(refreshToken).pipe(
           switchMap((res) => {

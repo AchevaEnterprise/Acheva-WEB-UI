@@ -5,7 +5,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 
 const REASON_MIN = 5;
 
@@ -21,7 +25,7 @@ const REASON_MIN = 5;
   imports: [MatDialogModule],
   template: `
     <form class="rd" (submit)="$event.preventDefault(); confirm()">
-      <h2 class="acva-heading-6 fw-500">Return to the office</h2>
+      <h2 class="acva-heading-6 fw-500">Return to {{ to }}</h2>
       <p class="acva-para-1 text-neutral-500">
         Say what to fix, for example a row that does not match the paper. They
         send it back to you once it is fixed.
@@ -119,6 +123,10 @@ export class ArchiveReturnDialogComponent {
   readonly ref = inject(
     MatDialogRef<ArchiveReturnDialogComponent, string | null>
   );
+  /** "the office", or "Exams & Records" when they sent the sheet. */
+  readonly to =
+    inject<{ to?: string } | null>(MAT_DIALOG_DATA, { optional: true })?.to ??
+    'the office';
   readonly text = signal('');
   readonly tooShort = computed(() => this.text().trim().length < REASON_MIN);
 

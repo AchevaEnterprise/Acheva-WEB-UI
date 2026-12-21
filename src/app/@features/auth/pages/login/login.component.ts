@@ -1,4 +1,13 @@
-import { isHeldSignIn } from '../../model/auth.model';
+import { isHeldSignIn, ISignInOutcome } from '../../model/auth.model';
+import {
+  deviceCodeProblem,
+  IDeviceCodeRequired,
+  isDeviceCodeRequired,
+} from '../../../../@core/security/device-sign-in';
+import {
+  DeviceCodeStepComponent,
+  IDeviceCodeEntry,
+} from '../../component/device-code-step/device-code-step.component';
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
@@ -50,6 +59,7 @@ import { ToastService } from '../../../../@core/utility/toast.service';
     MatPrefix,
     MatSuffix,
     ButtonComponent,
+    DeviceCodeStepComponent,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -62,6 +72,10 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   showPassword = signal(false);
   isLoading = signal(false);
+  /** A sign-in waiting on the code emailed for a new browser (2026-12-20). */
+  readonly codeStep = signal<IDeviceCodeRequired | null>(null);
+  readonly codeError = signal('');
+  readonly checkingCode = signal(false);
   private readonly sub: Subscription = new Subscription();
 
   @ViewChildren('inputRef') inputRef!: QueryList<ElementRef<HTMLInputElement>>;
@@ -73,6 +87,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.enterListener();
+    // The fields are rebuilt after the code step's "Back to sign in".
+    this.sub.add(this.inputRef.changes.subscribe(() => this.enterListener()));
   }
 
   enterListener() {
@@ -108,19 +124,86 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         .subscribe({
           next: (res) => {
             if (!res.status) return;
-            // A Head or Dean gives their titles and name — a new holder a
-            // new password too — before the sign-in finishes (2026-12-08).
-            if (isHeldSignIn(res.data)) {
-              void this.router.navigate(['/auth/complete-profile'], {
-                queryParams: { redirect: this.afterSignIn() },
-              });
+            if (isDeviceCodeRequired(res.data)) {
+              this.codeError.set('');
+              this.codeStep.set(res.data);
               return;
             }
-            void this.router.navigateByUrl(this.afterSignIn());
+            this.signedIn(res.data);
           },
           error: (err: unknown) => this.explainFailure(err),
         })
     );
+  }
+
+  /** The code from the email finishes the sign-in. */
+  submitCode(entry: IDeviceCodeEntry): void {
+    const held = this.codeStep();
+    if (!held || this.checkingCode()) return;
+    this.checkingCode.set(true);
+    this.codeError.set('');
+    this.sub.add(
+      this.authService
+        .verifyDeviceCode(held.challengeId, entry.code, entry.remember)
+        .pipe(finalize(() => this.checkingCode.set(false)))
+        .subscribe({
+          next: (res) => {
+            if (res.status) this.signedIn(res.data);
+          },
+          error: (err: unknown) => this.codeRefused(err),
+        })
+    );
+  }
+
+  resendCode(): void {
+    const held = this.codeStep();
+    if (!held) return;
+    this.codeError.set('');
+    this.sub.add(
+      this.authService.resendDeviceCode(held.challengeId).subscribe({
+        next: (res) => {
+          this.codeStep.set({ ...held, ...res.data });
+          this.toast.showNotification(
+            'success',
+            'New code sent',
+            `Check ${res.data.sentTo}. Only the newest code works.`
+          );
+        },
+        error: (err: unknown) => this.codeRefused(err),
+      })
+    );
+  }
+
+  /** Back to the email and password (keeps what was typed). */
+  leaveCodeStep(): void {
+    this.codeStep.set(null);
+    this.codeError.set('');
+  }
+
+  private codeRefused(err: unknown): void {
+    const problem = deviceCodeProblem(err);
+    const held = this.codeStep();
+    if (problem.startAgain) {
+      this.leaveCodeStep();
+      this.toast.showNotification('warning', 'Sign in again', problem.message);
+      return;
+    }
+    if (held && problem.resendInSeconds !== null) {
+      this.codeStep.set({ ...held, resendInSeconds: problem.resendInSeconds });
+    }
+    this.codeError.set(problem.message);
+  }
+
+  private signedIn(data: ISignInOutcome): void {
+    // A Head or Dean gives their titles and name — a new holder a new
+    // password too — before the sign-in finishes (2026-12-08).
+    if (isHeldSignIn(data)) {
+      void this.router.navigate(['/auth/complete-profile'], {
+        queryParams: { redirect: this.afterSignIn() },
+      });
+      return;
+    }
+    void this.router.navigateByUrl(this.afterSignIn());
   }
 
   /**

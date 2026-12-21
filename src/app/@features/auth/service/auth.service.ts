@@ -9,6 +9,13 @@ import { environment } from '../../../../environments/environment';
 import { IAPIResponse } from '../../../@core/models/api-response.model';
 import { STORAGE_KEYS } from '../../../@core/models/storage.model';
 import { AppState } from '../../../@core/store/app.state';
+import {
+  clearStorageKeepingDevice,
+  deviceKey,
+  IDeviceCodeRequired,
+  IDeviceCodeResent,
+  isDeviceCodeRequired,
+} from '../../../@core/security/device-sign-in';
 import { saveProfile } from '../../../@core/store/profile/profile.action';
 import {
   IAccessRefreshToken,
@@ -148,11 +155,18 @@ export class AuthenticationService {
     }
   }
 
-  public signIn(payload: ILogIn): Observable<IAPIResponse<ISignInOutcome>> {
+  /**
+   * Sign in. A browser this account has not remembered gets no session yet:
+   * the answer says a code went to their email (2026-12-20), and
+   * `verifyDeviceCode` finishes the sign-in.
+   */
+  public signIn(
+    payload: ILogIn
+  ): Observable<IAPIResponse<ISignInOutcome | IDeviceCodeRequired>> {
     return this.http
-      .post<IAPIResponse<ISignInOutcome>>(
+      .post<IAPIResponse<ISignInOutcome | IDeviceCodeRequired>>(
         `${this.authUrl}/lecturers/signin`,
-        payload,
+        { ...payload, deviceKey: deviceKey() },
         {
           // The login page explains its own failures (see authErrorText).
           headers: { 'X-Silent-Error': 'true' },
@@ -160,15 +174,44 @@ export class AuthenticationService {
       )
       .pipe(
         tap((resp) => {
-          // Held for the holder's details: no session yet (2026-12-08).
-          if (isHeldSignIn(resp.data)) {
-            this.holdSignIn(resp.data);
-            return;
-          }
-          this.holdSignIn(null);
-          this.adoptSession(resp.data);
+          if (isDeviceCodeRequired(resp.data)) return;
+          this.finishSignIn(resp.data);
         })
       );
+  }
+
+  /** The code from the email: the session sign-in withheld (2026-12-20). */
+  public verifyDeviceCode(
+    challengeId: string,
+    code: string,
+    rememberDevice: boolean
+  ): Observable<IAPIResponse<ISignInOutcome>> {
+    return this.http
+      .post<
+        IAPIResponse<ISignInOutcome>
+      >(`${this.authUrl}/device-code/verify`, { challengeId, code, rememberDevice, deviceKey: deviceKey() }, { headers: { 'X-Silent-Error': 'true' } })
+      .pipe(tap((resp) => this.finishSignIn(resp.data)));
+  }
+
+  /** A new code, at most once a minute. */
+  public resendDeviceCode(
+    challengeId: string
+  ): Observable<IAPIResponse<IDeviceCodeResent>> {
+    return this.http.post<IAPIResponse<IDeviceCodeResent>>(
+      `${this.authUrl}/device-code/resend`,
+      { challengeId, deviceKey: deviceKey() },
+      { headers: { 'X-Silent-Error': 'true' } }
+    );
+  }
+
+  /** A session, or a sign-in held for the holder's details (2026-12-08). */
+  private finishSignIn(data: ISignInOutcome): void {
+    if (isHeldSignIn(data)) {
+      this.holdSignIn(data);
+      return;
+    }
+    this.holdSignIn(null);
+    this.adoptSession(data);
   }
 
   public signUp(payload: ISignUp): Observable<IAPIResponse<any>> {
@@ -322,7 +365,8 @@ export class AuthenticationService {
   ): Observable<IAPIResponse<{ token: string }>> {
     return this.http.patch<IAPIResponse<{ token: string }>>(
       `${this.authUrl}/verify-email/${accountId}`,
-      { token },
+      // The browser that proves the mailbox is remembered (2026-12-20).
+      { token, deviceKey: deviceKey() },
       { headers: { 'X-Silent-Error': 'true' } }
     );
   }
@@ -344,6 +388,8 @@ export class AuthenticationService {
       {
         ...payload,
         requestId,
+        // A reset forgets every device but this one (2026-12-20).
+        deviceKey: deviceKey(),
       },
       { headers: { 'X-Silent-Error': 'true' } }
     );
@@ -373,7 +419,8 @@ export class AuthenticationService {
     const refreshToken = this.getRefreshToken;
     const token = this.getToken;
 
-    localStorage.clear();
+    // The browser's device key stays: signing out does not forget the device.
+    clearStorageKeepingDevice();
     this.router.navigate(['auth']);
 
     if (!token) return;

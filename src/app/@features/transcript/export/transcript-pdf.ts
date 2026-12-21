@@ -168,6 +168,19 @@ export function buildTranscriptPdf(
  * chain through Acheva, and saying otherwise on the masthead would be a claim
  * of authority rather than a matter of layout.
  */
+/** An alumnus's grades come from archived paper sheets, not the result chain. */
+function sourcePhrase(transcript: ITranscript): string {
+  return transcript.source === 'ARCHIVE'
+    ? "the department's archived result sheets"
+    : 'published departmental results';
+}
+
+function compiledFrom(transcript: ITranscript): string {
+  return transcript.source === 'ARCHIVE'
+    ? "Compiled from the department's old result sheets, approved by its Head."
+    : 'Compiled from results published through the departmental approval chain.';
+}
+
 function maskHead(transcript: ITranscript): Record<string, unknown>[] {
   return [
     { text: transcript.institution.toUpperCase(), style: 'institution' },
@@ -175,9 +188,7 @@ function maskHead(transcript: ITranscript): Record<string, unknown>[] {
     { text: 'Owerri Nigeria', style: 'addressLine' },
     { text: "STUDENT'S ACADEMIC RECORD", style: 'documentTitle' },
     {
-      text:
-        'Issued electronically through Acheva from published departmental ' +
-        "results. This is not the Registrar's official transcript.",
+      text: `Issued electronically through Acheva from ${sourcePhrase(transcript)}. This is not the Registrar's official transcript.`,
       style: 'disclaimer',
     },
   ];
@@ -619,8 +630,7 @@ function attribution(
           {
             text:
               `Issued from Acheva on ${formatShortDate(transcript.generatedAt)}. ` +
-              'Compiled from results published through the departmental ' +
-              'approval chain.',
+              compiledFrom(transcript),
             fontSize: 6.5,
             color: '#777777',
             margin: [0, 2, 0, 0],
