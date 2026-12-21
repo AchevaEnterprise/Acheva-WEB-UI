@@ -10,6 +10,9 @@
             {{ sheet.set.admissionYear }} set · {{ sheet.levelLabel }} ·
             {{ sheet.session }} · {{ semesterLabel(sheet.semester) }} ·
             {{ plural(sheet.rows.length, 'student') }}
+            @if (sheet.from) {
+              · from {{ sheet.from }}
+            }
           </p>
         </div>
         <span
@@ -26,7 +29,7 @@
         @switch (sheet.status) {
           @case ('PENDING_HOD') {
             @if (sheet.errors) {
-              The office must fix {{ plural(sheet.errors, 'problem') }}
+              {{ Sender() }} must fix {{ plural(sheet.errors, 'problem') }}
               before this can be approved. Return it with what to fix.
             } @else {
               Approve it and its students go on record as alumni of the
@@ -35,7 +38,8 @@
             }
           }
           @case ('RETURNED') {
-            You returned it: “{{ sheet.returnReason }}” The office is fixing it.
+            You returned it: “{{ sheet.returnReason }}” {{ Sender() }}
+            {{ sender() === 'the office' ? 'is' : 'are' }} fixing it.
           }
           @case ('APPROVED') {
             Approved {{ sheet.decidedAt | date: 'd MMM y' }}. These grades are
@@ -59,7 +63,7 @@
         }
         @if (waiting()) {
           <app-button
-            label="Return to the office"
+            [label]="'Return to ' + sender()"
             type="outline"
             class="btn-md"
             data-testid="review-return"

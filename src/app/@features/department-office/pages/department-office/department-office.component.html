@@ -92,8 +92,11 @@
                       <span
                         class="acva-caption text-neutral-500 office-table__sub"
                         >{{ sheet.admissionYear }} set ·
-                        {{ sheet.levelLabel }}</span
-                      >
+                        {{ sheet.levelLabel }}
+                        @if (sheet.from) {
+                          · from {{ sheet.from }}
+                        }
+                      </span>
                     </td>
                     <td class="mat-column-session">
                       {{ sheet.session }} · {{ semesterLabel(sheet.semester) }}

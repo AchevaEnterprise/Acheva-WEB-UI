@@ -41,7 +41,9 @@
     "test:empty-pages": "node scripts/empty-pages-harness.mjs",
     "test:e2e-chain": "node scripts/e2e-signup-to-publish.mjs",
     "test:admin-console-ui": "node scripts/admin-console-ui-harness.mjs",
-    "test:extra-year-ui": "node scripts/extra-year-ui-harness.mjs"
+    "test:extra-year-ui": "node scripts/extra-year-ui-harness.mjs",
+    "test:alumni-ui": "node scripts/alumni-ui-harness.mjs",
+    "test:old-results-records-ui": "node scripts/old-results-records-ui-harness.mjs"
   },
   "private": true,
   "dependencies": {

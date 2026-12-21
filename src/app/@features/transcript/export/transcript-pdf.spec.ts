@@ -177,6 +177,14 @@ describe('buildTranscriptPdf — the masthead', () => {
     expect(text).toContain("not the Registrar's official transcript");
   });
 
+  it('says where the grades come from: the result chain, or an alumnus\'s archive', () => {
+    expect(allText(buildTranscriptPdf(transcript()))).toContain('from published departmental results');
+    const archive = allText(buildTranscriptPdf(transcript({ source: 'ARCHIVE' })));
+    expect(archive).toContain("from the department's archived result sheets");
+    expect(archive).not.toContain('published departmental results');
+    expect(archive).toContain("not the Registrar's official transcript");
+  });
+
   it('asserts no degree classification of its own', () => {
     // The tables are printed; which band applies is the Senate's call at
     // graduation. A CGPA that is still moving has no class.
