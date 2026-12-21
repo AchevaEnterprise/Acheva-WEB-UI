@@ -1,0 +1,73 @@
+<section class="devices" aria-labelledby="devices-title">
+  <header class="devices__head">
+    <div class="devices__intro">
+      <h3 id="devices-title" class="acva-para-2 fw-500">Devices</h3>
+      <p class="acva-caption muted">
+        Browsers signed in to your account. A browser you haven't used before
+        needs a code from your email.
+      </p>
+    </div>
+    @if (others() > 0) {
+      <button
+        type="button"
+        class="btn-text"
+        [disabled]="busy() !== null"
+        (click)="signOutOthers()"
+      >
+        {{ busy() === 'others' ? 'Signing out…' : 'Sign out everywhere else' }}
+      </button>
+    }
+  </header>
+
+  @if (devices(); as rows) {
+    @if (failed()) {
+      <p class="acva-para-1 muted devices__empty">
+        Your devices could not be loaded.
+        <button type="button" class="btn-text" (click)="load()">Retry</button>
+      </p>
+    } @else {
+      <ul class="devices__list">
+        @for (device of rows; track device.id) {
+          <li class="device" [class.device--current]="device.current">
+            <div class="device__main">
+              <span class="device__name">
+                <span class="acva-para-1 fw-500">{{ device.label }}</span>
+                @if (device.current) {
+                  <span class="device__chip">This device</span>
+                }
+              </span>
+              <span class="acva-caption muted">
+                {{ standing(device) }} ·
+                @if (device.current) {
+                  in use now
+                } @else {
+                  last used {{ device.lastSeenAt | date: 'd MMM y' }},
+                  {{ device.lastSeenAt | date: 'shortTime' }}
+                }
+              </span>
+              <span class="acva-caption muted">
+                First signed in {{ device.firstSeenAt | date: 'd MMM y' }}
+              </span>
+            </div>
+            @if (!device.current) {
+              <button
+                type="button"
+                class="btn-text"
+                [attr.aria-label]="'Remove ' + device.label"
+                [disabled]="busy() !== null"
+                (click)="remove(device)"
+              >
+                {{ busy() === device.id ? 'Removing…' : 'Remove' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="devices__list" aria-busy="true">
+      <app-skeleton height="3rem" />
+      <app-skeleton height="3rem" />
+    </div>
+  }
+</section>

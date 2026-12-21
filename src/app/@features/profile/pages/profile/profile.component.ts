@@ -7,6 +7,7 @@ import {
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -23,6 +24,7 @@ import { IHistoryItem } from '../../../history/models/history.model';
 import { HistoryService } from '../../../history/services/history.service';
 import { historyBadge } from '../../../history/utils/history-status';
 import { ChangePasswordDialogComponent } from '../../components/change-password-dialog.component';
+import { DevicesCardComponent } from '../../components/devices-card/devices-card.component';
 import { EditNameDialogComponent } from '../../components/edit-name-dialog.component';
 import { IStaffProfile } from '../../models/profile.model';
 import { ProfileService } from '../../services/profile.service';
@@ -42,6 +44,7 @@ import { ProfileService } from '../../services/profile.service';
     ButtonComponent,
     SkeletonComponent,
     StatusBadgeComponent,
+    DevicesCardComponent,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -61,6 +64,7 @@ export class ProfileComponent implements OnInit {
   /** The linked account being switched to, while the switch is under way. */
   readonly switching = signal<string | null>(null);
   readonly activity = signal<readonly IHistoryItem[] | null>(null);
+  private readonly devicesCard = viewChild(DevicesCardComponent);
 
   readonly name = computed(() => {
     const account = this.profile()?.account;
@@ -172,8 +176,9 @@ export class ProfileComponent implements OnInit {
           this.toast.showNotification(
             'success',
             'Password changed',
-            'Your other devices have been signed out.'
+            'Your other devices are signed out, and each needs a code from your email to sign in again.'
           );
+          this.devicesCard()?.load();
         }
       });
   }

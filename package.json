@@ -32,6 +32,7 @@
     "test:missing-marks-ui": "node scripts/missing-marks-ui-harness.mjs",
     "test:result-corrections-ui": "node scripts/result-corrections-ui-harness.mjs",
     "test:mobile": "node scripts/mobile-audit.mjs",
+    "test:device-code-ui": "node scripts/device-code-ui-harness.mjs",
     "test:transfers-ui": "node scripts/transfers-ui-harness.mjs",
     "test:handover-ui": "node scripts/advisor-handover-ui-harness.mjs",
     "test:transfer-effect": "node scripts/transfer-effect-ui-harness.mjs",

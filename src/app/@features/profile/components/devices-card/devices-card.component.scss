@@ -1,0 +1,101 @@
+@use '../../../../../../public/styles/abstracts/media-query' as *;
+
+// The profile page's card, which is scoped to that page.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.muted {
+  color: #6b7280;
+}
+
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+
+  @include acva-media-query-max(acva-sm) {
+    padding: 16px;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 40rem;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-text {
+    min-height: 44px;
+  }
+}
+
+.device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+
+  &--current {
+    border-color: #7bf;
+    background: rgb(119 187 255 / 8%);
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #2793ff;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+}
