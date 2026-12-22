@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { featureGuard } from '../../@core/guards/feature.guard';
 
 export const routes: Routes = [
   {
@@ -27,8 +28,10 @@ export const routes: Routes = [
   },
   {
     path: ':regNo/moderate/:courseId',
+    canActivate: [featureGuard],
     data: {
       title: 'Moderation',
+      feature: 'moderation',
       breadcrumbs: [
         { label: 'Students', link: '/students' },
         { label: 'Moderation' },

@@ -31,7 +31,7 @@
        Logout always sit at the bottom however many items an office has. -->
   <nav class="side-nav__scroll min-h-0 flex-1 overflow-y-auto">
     <ul class="list-none p-[0.938rem] m-0 flex flex-col items-center">
-      @for (menu of appMenu(); track $index) {
+      @for (menu of appMenu(); track menu.route) {
         @if (menu.isActive) {
           <li
             *appRoleAccess="menu.accessRole"

@@ -19,6 +19,7 @@ import { DepartmentOfficeBadgeService } from '../../@features/department-office/
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { TAB_ROUTES } from '../bottom-nav/bottom-nav.component';
 import { displayName } from '../../@core/utility/official-name';
+import { FeaturesService } from '../../@core/features/features.service';
 
 const OFFICE_NAMES: Readonly<Record<string, string>> = {
   [RoleEnum.DEAN]: 'Dean',
@@ -162,6 +163,7 @@ export class MoreSheetComponent {
   private readonly ref = inject(MatBottomSheetRef<MoreSheetComponent>);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthenticationService);
+  private readonly features = inject(FeaturesService);
   private readonly toast = inject(ToastService);
   private readonly utils = inject(UtilityService);
   readonly messaging = inject(MessagingService);
@@ -203,7 +205,10 @@ export class MoreSheetComponent {
     const role = this.activeRole();
     const tabs = TAB_ROUTES[role] ?? [];
     return MENU.filter(
-      (menu) => menu.accessRole.includes(role) && !tabs.includes(menu.route)
+      (menu) =>
+        menu.accessRole.includes(role) &&
+        !tabs.includes(menu.route) &&
+        this.features.allows(menu.feature)
     );
   });
 

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { RoleEnum } from '../auth/model/auth.model';
 import { AuthenticationService } from '../auth/service/auth.service';
+import { featureGuard } from '../../@core/guards/feature.guard';
 
 export const routes: Routes = [
   {
@@ -58,8 +59,10 @@ export const routes: Routes = [
       },
       {
         path: 'payout-account',
+        canActivate: [featureGuard],
         data: {
           title: 'Payout Account',
+          feature: 'dues',
         },
         loadComponent: () =>
           import(
@@ -68,8 +71,10 @@ export const routes: Routes = [
       },
       {
         path: 'departmental-dues',
+        canActivate: [featureGuard],
         data: {
           title: 'Departmental Dues',
+          feature: 'dues',
         },
         loadComponent: () =>
           import(

@@ -3,6 +3,8 @@ import {
   DestroyRef,
   computed,
   inject,
+  Injector,
+  effect,
   OnInit,
   signal,
 } from '@angular/core';
@@ -27,6 +29,7 @@ import { SideBarComponent } from './side-bar/side-bar.component';
 import { ToolBarComponent } from './tool-bar/tool-bar.component';
 import { BottomNavComponent } from './bottom-nav/bottom-nav.component';
 import { ViewportService } from '../@core/utility/viewport.service';
+import { FeaturesService } from '../@core/features/features.service';
 
 @Component({
   selector: 'app-layout',
@@ -49,6 +52,8 @@ export class LayoutComponent implements OnInit {
   private readonly messaging = inject(MessagingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly features = inject(FeaturesService);
+  private readonly injector = inject(Injector);
 
   /**
    * Whether the routed page owns the whole viewport.
@@ -92,6 +97,34 @@ export class LayoutComponent implements OnInit {
     // this.store.dispatch(loadProfile());
 
     this.followOfficeChanges();
+    this.followFeatures();
+  }
+
+  /**
+   * What the university has switched on (white-label §7), for the menu, the
+   * tabs and the page guards: asked when the shell starts and afresh when
+   * the signed-in account changes (a linked account may be elsewhere), then
+   * again on a page change once the answer is a minute old. A refusal from
+   * the API asks at once (the error interceptor).
+   */
+  private followFeatures(): void {
+    let accountId: string | undefined;
+    effect(
+      () => {
+        const id = this.authService.activeAccount()?.id;
+        if (id === accountId) return;
+        accountId = id;
+        this.features.forget();
+        if (id) this.features.refresh().subscribe();
+      },
+      { injector: this.injector }
+    );
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.features.refreshIfStale());
   }
 
   /**

@@ -66,6 +66,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/result-chart-active.svg',
     inactive_icon: 'icons/menu/result-chart-inactive.svg',
     route: 'dvc-results',
+    feature: 'management',
     isActive: true,
     accessRole: [RoleEnum.HOD, RoleEnum.DEAN, RoleEnum.COURSE_ADVISOR],
   },
@@ -77,6 +78,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/result-correction-active.svg',
     inactive_icon: 'icons/menu/result-correction-inactive.svg',
     route: 'result-corrections',
+    feature: 'corrections',
     isActive: true,
     accessRole: [
       RoleEnum.DEAN,
@@ -91,6 +93,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/messages-active.svg',
     inactive_icon: 'icons/menu/messages-inactive.svg',
     route: 'messages',
+    feature: 'messaging',
     isActive: true,
     // Everyone. Messaging is the one feature with no role boundary at the
     // door — who you may write TO is decided server-side, per conversation.
@@ -141,6 +144,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/payment-history-active.svg',
     inactive_icon: 'icons/menu/payment-history-inactive.svg',
     route: 'school-fees',
+    feature: 'school-fees',
     isActive: true,
     accessRole: [RoleEnum.HOD, RoleEnum.COURSE_ADVISOR],
   },
@@ -149,6 +153,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/courses-active.svg',
     inactive_icon: 'icons/menu/courses-inactive.svg',
     route: 'registration',
+    feature: 'registration',
     isActive: true,
     accessRole: [RoleEnum.COURSE_ADVISOR],
   },
@@ -157,6 +162,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/result-chart-active.svg',
     inactive_icon: 'icons/menu/result-chart-inactive.svg',
     route: 'moderation',
+    feature: 'moderation',
     isActive: true,
     accessRole: [
       RoleEnum.DEAN,
@@ -170,6 +176,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/courses-active.svg',
     inactive_icon: 'icons/menu/courses-inactive.svg',
     route: 'transfers',
+    feature: 'transfers',
     isActive: true,
     // A Course Advisor raises one and a Head approves it. Deans see the menu
     // entry because a Head's queue is a Dean's business too, and the page is
@@ -198,6 +205,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/students-active.svg',
     inactive_icon: 'icons/menu/students-inactive.svg',
     route: 'department-office',
+    feature: 'old-results',
     isActive: true,
     accessRole: [RoleEnum.HOD],
   },
@@ -206,6 +214,7 @@ export const MENU: IMenu[] = [
     active_icon: 'icons/menu/dues-management-active.svg',
     inactive_icon: 'icons/menu/dues-management-inactive.svg',
     route: 'dues-management',
+    feature: 'dues',
     isActive: true,
     // HOD only: it is their department's money, their roster and their
     // decision who to chase. A Dean seeing it would be reading another

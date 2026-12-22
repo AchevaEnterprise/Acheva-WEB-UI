@@ -32,6 +32,7 @@ import {
 } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
 import { TranscriptExportService } from '../../../transcript/export/transcript-export.service';
+import { FeaturesService } from '../../../../@core/features/features.service';
 
 interface LevelTab {
   value: LevelsEnum;
@@ -80,6 +81,9 @@ export class StudentProfileComponent implements OnInit {
   loadingStudent = signal(true);
   loadingResults = signal(false);
   downloadingTranscript = signal(false);
+  private readonly features = inject(FeaturesService);
+  /** The academic record PDF is a feature a university can switch off (white-label §7). */
+  readonly transcriptsOn = computed(() => this.features.allows('transcripts'));
 
   student = signal<IStudent | null>(null);
   /** Per-level → session map populated by `getStudentResultsBySessions`. */

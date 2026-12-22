@@ -19,6 +19,7 @@ import { ResultCorrectionsBadgeService } from '../../@features/result-correction
 import { DepartmentOfficeBadgeService } from '../../@features/department-office/services/department-office-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
+import { FeaturesService } from '../../@core/features/features.service';
 
 interface ITab {
   readonly label: string;
@@ -138,6 +139,7 @@ export class BottomNavComponent {
   private readonly router = inject(Router);
   private readonly sheet = inject(MatBottomSheet);
   private readonly auth = inject(AuthenticationService);
+  private readonly features = inject(FeaturesService);
   private readonly moderation = inject(ModerationInboxBadgeService);
   readonly messaging = inject(MessagingService);
   readonly dvc = inject(DvcResultsBadgeService);
@@ -150,8 +152,10 @@ export class BottomNavComponent {
     const routes =
       TAB_ROUTES[this.auth.activeAccount()?.role ?? RoleEnum.LECTURER] ??
       TAB_ROUTES[RoleEnum.LECTURER];
-    return routes.map((route) => {
+    // A page whose feature is off leaves its tab (white-label §7).
+    return routes.flatMap((route) => {
       const entry = MENU.find((menu) => menu.route === route);
+      if (!this.features.allows(entry?.feature)) return [];
       return {
         route,
         label: SHORT_LABELS[route] ?? entry?.label ?? route,
