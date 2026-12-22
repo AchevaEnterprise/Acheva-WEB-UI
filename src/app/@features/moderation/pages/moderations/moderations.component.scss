@@ -78,7 +78,9 @@ $shell-min-height: calc(100dvh - 9rem);
 
   &--active {
     background: #fff;
-    color: rgb(37 99 235);
+
+    // The brand's dark ink, 5:1 on white for Acheva's blue.
+    color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
     box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
   }
 }
@@ -139,13 +141,13 @@ $shell-min-height: calc(100dvh - 9rem);
     }
 
     &:focus-visible {
-      outline: 2px solid #2563eb;
+      outline: 2px solid color-mix(in srgb, var(--brand-primary) 83%, #000);
       outline-offset: -2px;
     }
   }
 
   &__row--mine {
-    box-shadow: inset 4px 0 0 #2563eb;
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--brand-primary) 83%, #000);
   }
 
   &__primary {
@@ -174,7 +176,7 @@ $shell-min-height: calc(100dvh - 9rem);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  background: #eef2ff;
+  background: color-mix(in srgb, var(--brand-primary) 9%, #fff);
   color: #4338ca;
 }
 
@@ -194,14 +196,14 @@ $shell-min-height: calc(100dvh - 9rem);
   }
 
   &[data-variant='pending'] {
-    background: #e8f3ff;
-    color: #134980;
-    border: 1px solid rgb(39 147 255 / 22%);
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 22%, transparent);
   }
 
   &[data-variant='ready'] {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 73%, #000);
   }
 
   &[data-variant='published'] {

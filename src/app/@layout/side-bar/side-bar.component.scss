@@ -15,7 +15,7 @@
 }
 
 .checkmark {
-  color: #2793ff;
+  color: var(--brand-primary);
   font-size: 16px;
   font-weight: 500;
 }
@@ -37,18 +37,22 @@
   min-width: 1.125rem;
   padding: 0.125rem 0.3125rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, #d4e9ff 0%, #b8dcff 100%);
-  color: #134980;
-  border: 1px solid rgb(39 147 255 / 35%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand-primary) 20%, #fff) 0%,
+    color-mix(in srgb, var(--brand-secondary) 52%, #fff) 100%
+  );
+  color: color-mix(in srgb, var(--brand-primary) 50%, #000);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
   text-align: center;
   box-shadow: 0 0 0 2px #f4f7fa;
 }
 
 .side-nav__link.router-link-active .side-nav__menu-badge {
   background: rgb(255 255 255 / 92%);
-  color: #134980;
+  color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   border-color: rgb(255 255 255 / 55%);
-  box-shadow: 0 0 0 2px #2793ff;
+  box-shadow: 0 0 0 2px var(--brand-primary);
 }
 
 .side-nav__menu-badge--collapsed {

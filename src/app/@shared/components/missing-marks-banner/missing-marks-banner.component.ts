@@ -43,8 +43,8 @@ const plural = (count: number, one: string, many: string): string =>
       padding: 12px 16px;
       margin-bottom: 16px;
       border-radius: 8px;
-      border: 1px solid #77bbff;
-      background: #f3f9ff;
+      border: 1px solid var(--brand-secondary);
+      background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
     }
 
     .mmb-tag {
@@ -59,7 +59,7 @@ const plural = (count: number, one: string, many: string): string =>
     }
 
     .mmb-parts {
-      color: #1f6fc4;
+      color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
     }
   `,
 })

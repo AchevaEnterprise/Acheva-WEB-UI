@@ -19,6 +19,7 @@ import {
   ITranscriptStudent,
   ITranscriptTotals,
 } from '../models/transcript.model';
+import { brandNow, poweredBy } from '../../../@core/brand/brand-now';
 
 /**
  * Builds the student academic record as a pdfmake document, laid out to match
@@ -188,7 +189,7 @@ function maskHead(transcript: ITranscript): Record<string, unknown>[] {
     { text: 'Owerri Nigeria', style: 'addressLine' },
     { text: "STUDENT'S ACADEMIC RECORD", style: 'documentTitle' },
     {
-      text: `Issued electronically through Acheva from ${sourcePhrase(transcript)}. This is not the Registrar's official transcript.`,
+      text: `Issued electronically through ${brandNow().name} from ${sourcePhrase(transcript)}. This is not the Registrar's official transcript.`,
       style: 'disclaimer',
     },
   ];
@@ -586,7 +587,7 @@ function attribution(
         ...advisorLine,
         {
           text:
-            `Generated from Acheva on ${formatShortDate(transcript.generatedAt)}. ` +
+            `Generated from ${brandNow().name} on ${formatShortDate(transcript.generatedAt)}${poweredBy()}. ` +
             'Preview only — a serial is issued when the document is downloaded.',
           fontSize: 7,
           color: '#777777',
@@ -629,7 +630,7 @@ function attribution(
           },
           {
             text:
-              `Issued from Acheva on ${formatShortDate(transcript.generatedAt)}. ` +
+              `Issued from ${brandNow().name} on ${formatShortDate(transcript.generatedAt)}${poweredBy()}. ` +
               compiledFrom(transcript),
             fontSize: 6.5,
             color: '#777777',

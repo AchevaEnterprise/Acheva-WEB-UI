@@ -39,6 +39,7 @@ import { DuesService } from '../../../service/dues.service';
 import { formatNaira, toKobo } from '../../../utils/naira';
 import { MoneyInputDirective } from '../../../../../@core/directives/money-input.directive';
 import { nairaInputValue } from '../../../../../@core/utility/money-input';
+import { BrandService } from '../../../../../@core/brand/brand.service';
 
 /** One to three. Four is not a payment plan. */
 const MAX_INSTALMENTS = 3;
@@ -127,6 +128,7 @@ interface IDuesFormValue {
   ],
 })
 export class DepartmentalDuesComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly dues = inject(DuesService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
@@ -391,7 +393,7 @@ export class DepartmentalDuesComponent implements OnInit {
             'success',
             'Dues saved',
             changedAfterPayments
-              ? 'The new total is in the history below, and Acheva has been told.'
+              ? `The new total is in the history below, and ${this.brand.name()} has been told.`
               : this.isPublished()
                 ? 'Your students will see the updated plan.'
                 : 'Saved as a draft. Publish it when you are ready.'

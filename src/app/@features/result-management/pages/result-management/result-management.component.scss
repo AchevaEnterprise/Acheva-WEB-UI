@@ -10,10 +10,10 @@
   gap: 1.5rem;
   margin-top: 1.5rem;
   padding: 1rem 1.5rem;
-  border: 1px solid #7bf;
+  border: 1px solid var(--brand-secondary);
   border-radius: 8px;
-  background: rgb(119 187 255 / 12%);
-  color: #1a6fd1;
+  background: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 79.5%, #000);
 
   ul {
     margin: 0.5rem 0 0;

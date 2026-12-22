@@ -31,7 +31,7 @@
 
       &:focus {
         outline: none;
-        border-color: #2793ff;
+        border-color: var(--brand-primary);
       }
     }
   }
@@ -57,8 +57,8 @@
     }
 
     &--active {
-      background: #e8f3ff;
-      color: #134980;
+      background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+      color: color-mix(in srgb, var(--brand-primary) 50%, #000);
       font-weight: 600;
     }
   }
@@ -79,8 +79,8 @@
   font-weight: 600;
 
   &--active {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &--pending {
@@ -104,8 +104,8 @@
   font-weight: 600;
 
   &[data-status='ACTIVE'] {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &[data-status='PENDING_CA_APPROVAL'] {
@@ -192,8 +192,8 @@
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
     white-space: nowrap;
 
     &--unregistered {
@@ -208,8 +208,8 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  background: #e8f3ff;
-  color: #134980;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   white-space: nowrap;
 }
 
@@ -278,8 +278,8 @@
   justify-self: start;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #eef4fb;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-primary) 6.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   font-size: 0.6875rem;
   font-weight: 500;
 }
@@ -299,20 +299,20 @@
 }
 
 .xy-btn--primary {
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
 }
 
 .xy-btn--primary:hover:not(:disabled) {
-  background: #1a84ee;
+  background: color-mix(in srgb, var(--brand-primary) 90%, #000);
 }
 
 .xy-btn--ghost {
-  border-color: #c7dcf5;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
   background: #fff;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .xy-btn--ghost:hover:not(:disabled) {
-  background: #f2f8ff;
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
 }

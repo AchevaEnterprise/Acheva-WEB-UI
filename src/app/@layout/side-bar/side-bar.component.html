@@ -6,11 +6,15 @@
     class="flex shrink-0 items-center justify-between p-[0.938rem] w-full h-[5rem]"
   >
     <button class="cursor-pointer" (click)="toggleSideBar()">
-      <app-svg
-        svgWidth="3rem"
-        svgHeight="3rem"
-        src="icons/logos/acheva-letter.svg"
-      ></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg
+          svgWidth="3rem"
+          svgHeight="3rem"
+          src="icons/logos/acheva-letter.svg"
+        ></app-svg>
+      } @else {
+        <app-brand-logo variant="icon" />
+      }
     </button>
 
     @if (expanded()) {
@@ -35,12 +39,12 @@
         @if (menu.isActive) {
           <li
             *appRoleAccess="menu.accessRole"
-            class="w-full mb-[0.625rem] hover:bg-[#D4E9FF] hover:text-[#000] rounded-[1rem] cursor-pointer"
+            class="w-full mb-[0.625rem] hover:bg-brand/20 hover:text-[#000] rounded-[1rem] cursor-pointer"
           >
             <a
               class="side-nav__link flex items-center gap-2 pl-[0.6938rem] h-[3rem] no-underline rounded-[1rem] transition-all duration-200 ease-in-out acva-para-2"
               [routerLink]="menu.route"
-              routerLinkActive="bg-gradient-to-b from-[#2793FF] to-[#77BBFF] text-white"
+              routerLinkActive="bg-gradient-to-b from-brand to-brand-secondary text-white"
               [attr.aria-label]="
                 menu.route === 'moderation' &&
                 moderationInbox.pendingCount() > 0
@@ -315,7 +319,7 @@
       </mat-menu>
     </div>
     <button
-      class="flex items-center gap-2 p-3 cursor-pointer text-[#134980]"
+      class="flex items-center gap-2 p-3 cursor-pointer text-brand-strong"
       (click)="logout()"
     >
       <app-svg

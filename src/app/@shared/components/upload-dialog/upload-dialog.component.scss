@@ -7,6 +7,6 @@
 }
 
 .upload-box.fileover {
-  border-color: #3f51b5;
-  background: #f0f3ff;
+  border-color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 8%, #fff);
 }

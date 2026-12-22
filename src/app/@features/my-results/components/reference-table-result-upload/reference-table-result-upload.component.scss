@@ -55,7 +55,7 @@
 
   &:hover,
   &:focus-visible {
-    background: #eaf4ff;
+    background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
   }
 }
 

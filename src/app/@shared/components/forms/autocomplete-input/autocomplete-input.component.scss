@@ -15,7 +15,7 @@
 }
 
 .autocomplete-input:focus {
-  border-color: #007bff;
+  border-color: color-mix(in srgb, var(--brand-primary) 86.5%, #000);
 }
 
 .suggestions-list {

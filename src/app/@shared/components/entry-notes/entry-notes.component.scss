@@ -31,7 +31,7 @@
   }
 
   thead th {
-    background: #f6faff;
+    background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
     color: #4b5563;
     font-weight: 500;
     font-size: 0.75rem;
@@ -47,15 +47,15 @@
 }
 
 .en-after td {
-  color: #1f6fc4;
+  color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
   font-weight: 500;
 }
 
 .en-section {
   padding: 16px;
-  border: 1px solid #d6e9ff;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 19%, #fff);
   border-radius: 8px;
-  background: #fbfdff;
+  background: color-mix(in srgb, var(--brand-primary) 2%, #fff);
 
   & + & {
     margin-top: 16px;
@@ -70,14 +70,14 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: #eaf4ff;
-  color: #1f6fc4;
-  border: 1px solid #7bf;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
+  border: 1px solid var(--brand-secondary);
 }
 
 .en-tag--corrected {
-  background: #2793ff;
-  border-color: #2793ff;
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
   color: #fff;
 }
 

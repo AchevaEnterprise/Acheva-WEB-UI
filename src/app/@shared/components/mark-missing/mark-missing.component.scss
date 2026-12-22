@@ -19,6 +19,6 @@
   margin: 16px 0 0;
   padding: 8px 16px;
   border-radius: 8px;
-  background: #eaf4ff;
-  color: #1f6fc4;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
 }

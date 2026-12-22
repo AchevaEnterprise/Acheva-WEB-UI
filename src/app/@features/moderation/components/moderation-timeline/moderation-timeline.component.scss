@@ -25,11 +25,15 @@
     }
 
     &--completed::after {
-      background: #2793ff;
+      background: var(--brand-primary);
     }
 
     &--active::after {
-      background: linear-gradient(180deg, #2793ff 0%, #e5e7eb 100%);
+      background: linear-gradient(
+        180deg,
+        var(--brand-primary) 0%,
+        #e5e7eb 100%
+      );
     }
   }
 
@@ -46,13 +50,14 @@
   }
 
   &__step--completed &__dot {
-    background: #2793ff;
-    box-shadow: 0 0 0 1px #2793ff;
+    background: var(--brand-primary);
+    box-shadow: 0 0 0 1px var(--brand-primary);
   }
 
   &__step--active &__dot {
-    background: #2793ff;
-    box-shadow: 0 0 0 4px rgb(39 147 255 / 16%);
+    background: var(--brand-primary);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--brand-primary) 16%, transparent);
   }
 
   &__copy {
@@ -81,12 +86,12 @@
   }
 
   &__step--active &__state {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 600;
   }
 
   &__step--completed &__state {
-    color: #0c4a96;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
     font-weight: 600;
   }
 }

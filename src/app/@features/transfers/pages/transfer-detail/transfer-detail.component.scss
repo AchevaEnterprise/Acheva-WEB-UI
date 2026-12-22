@@ -17,7 +17,7 @@
 }
 
 .td-arrow {
-  color: #2793ff;
+  color: var(--brand-primary);
   font-weight: 600;
   margin: 0 4px;
 }
@@ -32,8 +32,8 @@
   padding: 24px;
 
   &--note {
-    border-color: rgb(39 147 255 / 25%);
-    background: rgb(39 147 255 / 4%);
+    border-color: color-mix(in srgb, var(--brand-primary) 25%, transparent);
+    background: color-mix(in srgb, var(--brand-primary) 4%, transparent);
   }
 }
 
@@ -42,10 +42,10 @@
 
 .td-scheduled {
   padding: 16px 24px;
-  border: 1px solid rgb(39 147 255 / 30%);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 30%, transparent);
   border-radius: 8px;
-  background: rgb(39 147 255 / 6%);
-  color: #0b4f99;
+  background: color-mix(in srgb, var(--brand-primary) 6%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55.5%, #000);
 }
 
 .td-returned {

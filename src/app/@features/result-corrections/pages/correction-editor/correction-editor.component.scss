@@ -7,7 +7,7 @@
 .ce-back {
   display: inline-block;
   margin-top: 16px;
-  color: #2793ff;
+  color: var(--brand-primary);
 }
 
 // Two columns from 1024 px; one, the aside after, below.
@@ -69,9 +69,9 @@
 .ce-callout {
   margin-bottom: 24px;
   padding: 16px 24px;
-  border-left: 3px solid #2793ff;
+  border-left: 3px solid var(--brand-primary);
   border-radius: 8px;
-  background: rgb(119 187 255 / 14%);
+  background: rgb(var(--brand-secondary-rgb), 0.14);
 
   p {
     margin: 0;
@@ -112,7 +112,7 @@
     }
 
     &--grade dd {
-      color: #1f6fc4;
+      color: var(--rc-ink);
       font-weight: 500;
     }
   }
@@ -121,8 +121,8 @@
 .ce-missing {
   padding: 0 8px;
   border-radius: 999px;
-  background: rgb(119 187 255 / 24%);
-  color: #1f6fc4;
+  background: rgb(var(--brand-secondary-rgb), 0.24);
+  color: var(--rc-ink);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -147,11 +147,11 @@
   cursor: pointer;
 
   &:hover {
-    border-color: #7bf;
+    border-color: var(--brand-secondary);
   }
 
   &:focus-within {
-    outline: 2px solid rgb(39 147 255 / 35%);
+    outline: 2px solid rgb(var(--brand-primary-rgb), 0.35);
   }
 
   input {
@@ -159,7 +159,7 @@
     width: 18px;
     height: 18px;
     margin: 2px 0 0;
-    accent-color: #2793ff;
+    accent-color: var(--brand-primary);
   }
 
   &__text {
@@ -169,8 +169,8 @@
   }
 
   &--on {
-    border-color: #2793ff;
-    background: rgb(119 187 255 / 10%);
+    border-color: var(--brand-primary);
+    background: rgb(var(--brand-secondary-rgb), 0.1);
   }
 }
 
@@ -186,8 +186,8 @@
   resize: vertical;
 
   &:focus {
-    border-color: #2793ff;
-    outline: 2px solid rgb(39 147 255 / 25%);
+    border-color: var(--brand-primary);
+    outline: 2px solid rgb(var(--brand-primary-rgb), 0.25);
   }
 }
 
@@ -224,8 +224,8 @@
     font-variant-numeric: tabular-nums;
 
     &:focus {
-      border-color: #2793ff;
-      outline: 2px solid rgb(39 147 255 / 25%);
+      border-color: var(--brand-primary);
+      outline: 2px solid rgb(var(--brand-primary-rgb), 0.25);
     }
   }
 }
@@ -237,15 +237,15 @@
   gap: 8px 16px;
   padding: 16px;
   border-radius: 8px;
-  background: rgb(119 187 255 / 12%);
+  background: rgb(var(--brand-secondary-rgb), 0.12);
 }
 
 .ce-verdict {
   padding: 2px 8px;
-  border: 1px solid #7bf;
+  border: 1px solid var(--brand-secondary);
   border-radius: 999px;
   background: #fff;
-  color: #1f6fc4;
+  color: var(--rc-ink);
   font-weight: 500;
 }
 
@@ -261,7 +261,7 @@
 
   &--changed td:last-child,
   &--total td:last-child {
-    color: #1f6fc4;
+    color: var(--rc-ink);
     font-weight: 500;
   }
 }
@@ -274,29 +274,24 @@
   align-items: center;
   gap: 8px;
   padding: 24px 16px;
-  border: 1px dashed #7bf;
+  border: 1px dashed var(--brand-secondary);
   border-radius: 8px;
-  background: rgb(119 187 255 / 6%);
+  background: rgb(var(--brand-secondary-rgb), 0.06);
   text-align: center;
   cursor: pointer;
 
-  img {
-    width: 32px;
-    height: 32px;
-  }
-
   &:hover,
   &--over {
-    border-color: #2793ff;
-    background: rgb(119 187 255 / 14%);
+    border-color: var(--brand-primary);
+    background: rgb(var(--brand-secondary-rgb), 0.14);
   }
 
   &:focus-within {
-    outline: 2px solid rgb(39 147 255 / 35%);
+    outline: 2px solid rgb(var(--brand-primary-rgb), 0.35);
   }
 
   &__link {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 400;
   }
 }
@@ -340,9 +335,9 @@
   &__btn {
     min-height: 44px;
     padding: 6px 12px;
-    border: 1px solid #2793ff;
+    border: 1px solid var(--brand-primary);
     background: #fff;
-    color: #2793ff;
+    color: var(--brand-primary);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 400;
@@ -410,23 +405,23 @@
       color: #374151;
 
       &::after {
-        background: #7bf;
+        background: var(--brand-secondary);
       }
 
       .ce-route__dot {
-        border-color: #7bf;
-        background: #7bf;
+        border-color: var(--brand-secondary);
+        background: var(--brand-secondary);
       }
     }
 
     &--current {
-      color: #1f6fc4;
+      color: var(--rc-ink);
       font-weight: 500;
 
       .ce-route__dot {
-        border-color: #2793ff;
-        background: #2793ff;
-        box-shadow: 0 0 0 4px rgb(39 147 255 / 18%);
+        border-color: var(--brand-primary);
+        background: var(--brand-primary);
+        box-shadow: 0 0 0 4px rgb(var(--brand-primary-rgb), 0.18);
       }
     }
   }

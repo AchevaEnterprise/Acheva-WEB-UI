@@ -3,7 +3,7 @@
    bottom-anchoring — rather than a second implementation that drifts. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ground: #f7f9fb;
 
 :host {
@@ -30,8 +30,8 @@ $ground: #f7f9fb;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #dbeafe;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   font-size: 0.8rem;
 }
 
@@ -219,12 +219,13 @@ $ground: #f7f9fb;
 }
 
 .composer__send:focus-visible {
-  outline: 2px solid #12508f;
+  outline: 2px solid color-mix(in srgb, var(--brand-primary) 55%, #000);
   outline-offset: 2px;
 }
 
 .composer__send:hover:not(:disabled) {
-  box-shadow: 0 2px 8px rgb(39 147 255 / 35%);
+  box-shadow: 0 2px 8px
+    color-mix(in srgb, var(--brand-primary) 35%, transparent);
 }
 
 .thread-head__back {

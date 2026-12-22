@@ -43,8 +43,9 @@
       <p class="notice notice--paid acva-para-1">
         Students have started paying. You can still change the total — not below
         {{ money(mostPaidKobo()) }}, the most one student has paid — and you
-        will be asked why. Every change is kept in the history below and Acheva
-        is told. The number of payments stays at {{ paymentCount() }}.
+        will be asked why. Every change is kept in the history below and
+        {{ brand.name() }} is told. The number of payments stays at
+        {{ paymentCount() }}.
       </p>
     }
 
@@ -116,7 +117,7 @@
               <p class="acva-caption text-neutral-500 m-0">
                 From {{ money(config()!.totalAmount) }} to
                 {{ money(totalKobo()) }}. Kept in the history below and sent to
-                Acheva.
+                {{ brand.name() }}.
               </p>
             </div>
           }

@@ -36,14 +36,14 @@
 
   &:hover,
   &:focus-visible {
-    background: #f6fafe;
+    background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
     outline: none;
   }
 
   /* Work owed reads differently from a record of work done. */
 
   &--action {
-    border-left: 3px solid #2793ff;
+    border-left: 3px solid var(--brand-primary);
   }
 
   &__who {
@@ -59,7 +59,7 @@
   }
 
   &__arrow {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 600;
   }
 
@@ -70,7 +70,7 @@
   }
 
   &__open {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 500;
     white-space: nowrap;
   }

@@ -57,7 +57,7 @@
 .rc-back {
   display: inline-block;
   margin-top: 16px;
-  color: #2793ff;
+  color: var(--brand-primary);
 }
 
 // On a phone: the name and its tags take the first line (the grade beside

@@ -28,6 +28,7 @@ import {
 } from '../models/school-fees.model';
 import { SchoolFeesService } from '../services/school-fees.service';
 import { SchoolFeeReceiptsDialogComponent } from './receipts-dialog.component';
+import { BrandService } from '../../../@core/brand/brand.service';
 
 const STATUS_LABEL: Record<SchoolFeeStatus, string> = {
   PAID: 'Paid in full',
@@ -66,6 +67,7 @@ const STATUS_LABEL: Record<SchoolFeeStatus, string> = {
   styleUrl: './school-fees.component.scss',
 })
 export class SchoolFeesComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly api = inject(SchoolFeesService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);

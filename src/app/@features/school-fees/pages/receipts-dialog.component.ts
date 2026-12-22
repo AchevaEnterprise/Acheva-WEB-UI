@@ -108,13 +108,13 @@ import { SchoolFeesService } from '../services/school-fees.service';
       margin-left: 8px;
       padding: 1px 10px;
       border-radius: 999px;
-      box-shadow: inset 0 0 0 1px #77bbff;
-      color: #2793ff;
+      box-shadow: inset 0 0 0 1px var(--brand-secondary);
+      color: var(--brand-primary);
       font-weight: 500;
     }
     .receipts-dialog__chip--ok {
       box-shadow: none;
-      background: rgb(119 187 255 / 18%);
+      background: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
     }
     .receipts-dialog__links {
       display: flex;
@@ -122,9 +122,9 @@ import { SchoolFeesService } from '../services/school-fees.service';
     }
     .receipts-dialog__link {
       padding: 6px 12px;
-      border: 1px solid #2793ff;
+      border: 1px solid var(--brand-primary);
       background: #fff;
-      color: #2793ff;
+      color: var(--brand-primary);
       cursor: pointer;
       border-radius: 8px;
       text-decoration: none;
@@ -138,10 +138,10 @@ import { SchoolFeesService } from '../services/school-fees.service';
     }
     .receipts-dialog__close {
       padding: 8px 20px;
-      border: 1px solid #77bbff;
+      border: 1px solid var(--brand-secondary);
       border-radius: 8px;
       background: #fff;
-      color: #2793ff;
+      color: var(--brand-primary);
       font-weight: 500;
       cursor: pointer;
     }

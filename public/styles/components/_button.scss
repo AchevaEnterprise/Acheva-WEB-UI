@@ -15,10 +15,10 @@
       filled-container-height: '50px',
       outlined-container-shape: '8px',
       outlined-container-height: '50px',
-      outlined-label-text-color: #2793ff,
+      outlined-label-text-color: var(--brand-primary),
       text-container-shape: '8px',
       text-container-height: '50px',
-      text-label-text-color: #2793ff,
+      text-label-text-color: var(--brand-primary),
       filled-disabled-container-color: #d9e1ec,
     )
   );
@@ -71,12 +71,12 @@
 }
 
 .mat-mdc-unelevated-button.btn-solid {
-  background: #2793ff !important;
+  background: var(--brand-primary) !important;
 
   @apply px-4;
 
   &:hover:not(:disabled) {
-    background: #1d7fe0 !important;
+    background: color-mix(in srgb, var(--brand-primary) 86%, #000) !important;
   }
 }
 
@@ -85,7 +85,7 @@
    plain text. */
 
 .mat-mdc-button.mdc-button {
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
 }
 
 .mat-mdc-button.mdc-button:disabled {
@@ -97,10 +97,10 @@
 
 .btn-text {
   padding: 6px 12px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   border-radius: 8px;
   background: #fff;
-  color: #2793ff;
+  color: var(--brand-primary);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 400;
@@ -114,7 +114,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: rgb(119 187 255 / 14%);
+    background: color-mix(in srgb, var(--brand-secondary) 14%, transparent);
   }
 }
 

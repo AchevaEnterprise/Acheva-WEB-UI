@@ -50,17 +50,17 @@
 
 .enable-row-btn {
   background: none;
-  border: 1px solid #bfdbfe;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 30.5%, #fff);
   border-radius: 4px;
   padding: 2px 10px;
   font: inherit;
   font-size: 0.6875rem;
   font-weight: 400;
-  color: #2793ff;
+  color: var(--brand-primary);
   cursor: pointer;
 
   &:hover {
-    background: #eff6ff;
+    background: color-mix(in srgb, var(--brand-primary) 7%, #fff);
   }
 }
 
@@ -83,7 +83,7 @@
 
   &:hover,
   &:focus-visible {
-    background: #eaf4ff;
+    background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
   }
 }
 

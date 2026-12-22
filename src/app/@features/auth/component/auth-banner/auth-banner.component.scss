@@ -1,7 +1,7 @@
 #create-account-banner {
   width: 100%;
   height: 100vh;
-  background: #d4e9ff;
+  background: color-mix(in srgb, var(--brand-primary) 20%, #fff);
   position: relative;
   padding: 2rem 0.4rem 1rem;
   overflow: hidden;

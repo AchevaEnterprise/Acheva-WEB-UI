@@ -3,7 +3,7 @@
    than WhatsApp green, which is off-palette here. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ground: #f7f9fb;
 
 /* The layout shell gives routed content a definite height, so the page claims
@@ -63,7 +63,8 @@ $ground: #f7f9fb;
   font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgb(39 147 255 / 40%);
+  box-shadow: 0 4px 14px
+    color-mix(in srgb, var(--brand-primary) 40%, transparent);
   transition: transform 0.12s ease;
 }
 
@@ -72,7 +73,7 @@ $ground: #f7f9fb;
 }
 
 .fab:focus-visible {
-  outline: 3px solid #12508f;
+  outline: 3px solid color-mix(in srgb, var(--brand-primary) 55%, #000);
   outline-offset: 2px;
 }
 
@@ -120,7 +121,7 @@ $ground: #f7f9fb;
 /* Brand blue for the connected state — a green dot would be off-palette. */
 
 .live--on {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .live--on::before {
@@ -178,7 +179,7 @@ $ground: #f7f9fb;
 }
 
 .thread--active {
-  background: #eaf4ff;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
 }
 
 .thread:focus-visible {
@@ -242,7 +243,7 @@ $ground: #f7f9fb;
 }
 
 .thread__tag {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   margin-right: 4px;
 }
 
@@ -253,8 +254,8 @@ $ground: #f7f9fb;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #dbeafe;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   font-size: 0.8rem;
 }
 

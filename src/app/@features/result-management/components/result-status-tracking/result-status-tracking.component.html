@@ -16,9 +16,11 @@
   <!-- INFO CARD -->
   @if (result()?.updatedAt) {
     <div
-      class="bg-[#D4E9FF] border-[#93C9FF] border-[1px] rounded-[8px] px-3 min-h-[2.75rem] py-4 mb-4"
+      class="bg-brand/20 border-brand/50 border-[1px] rounded-[8px] px-3 min-h-[2.75rem] py-4 mb-4"
     >
-      <p class="acva-para-1 fw-500 text-[#207AD4]">
+      <p
+        class="acva-para-1 fw-500 text-[color-mix(in_srgb,var(--brand-primary)_83%,#000)]"
+      >
         Last updated:
         {{ result()?.updatedAt | date: 'MMM d, YYYY h:mm a' }}
       </p>

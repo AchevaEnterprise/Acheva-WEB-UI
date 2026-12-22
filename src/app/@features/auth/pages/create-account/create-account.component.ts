@@ -46,10 +46,15 @@ import {
 } from '../../../../@core/utility/official-name';
 import { ISignUp, RoleEnum } from '../../model/auth.model';
 import { AuthenticationService } from '../../service/auth.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
+import { BrandFooterComponent } from '../../../../@shared/components/brand-footer/brand-footer.component';
+import { BrandLogoComponent } from '../../../../@shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-create-account',
   imports: [
+    BrandFooterComponent,
+    BrandLogoComponent,
     RouterLink,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -69,6 +74,7 @@ import { AuthenticationService } from '../../service/auth.service';
   styleUrl: './create-account.component.scss',
 })
 export class CreateAccountComponent implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);

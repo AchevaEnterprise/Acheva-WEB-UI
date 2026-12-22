@@ -13,6 +13,7 @@ import {
   pageCode,
   totalsCells,
 } from '../utils/sheet-format';
+import { brandHex, brandNow, poweredBy } from '../../../@core/brand/brand-now';
 
 /**
  * The DVC sheet as a pdfmake document — the user's paper, A4 landscape (A3
@@ -715,7 +716,7 @@ export function buildSheetPdf(
   const standing = input.official
     ? {
         text: 'Approved by the DVC (Acad) — this sheet is the official record of these results.',
-        color: '#2793FF',
+        color: brandHex('primary'),
       }
     : input.draft
       ? {
@@ -725,9 +726,9 @@ export function buildSheetPdf(
       : null;
 
   const watermark = input.official
-    ? { text: 'APPROVED', color: '#2793FF', opacity: 0.1 }
+    ? { text: 'APPROVED', color: brandHex('primary'), opacity: 0.1 }
     : input.draft
-      ? { text: 'DRAFT', color: '#77BBFF', opacity: 0.14 }
+      ? { text: 'DRAFT', color: brandHex('secondary'), opacity: 0.14 }
       : null;
 
   return {
@@ -758,8 +759,8 @@ export function buildSheetPdf(
       columns: [
         {
           text: verification
-            ? `Prepared on Acheva · ${generated} · Serial ${verification.serial} — scan the code or enter the serial at ${verifyHost(verification.verifyUrl)}; it must match this page.`
-            : `Prepared on Acheva · ${generated}`,
+            ? `Prepared on ${brandNow().name}${poweredBy()} · ${generated} · Serial ${verification.serial} — scan the code or enter the serial at ${verifyHost(verification.verifyUrl)}; it must match this page.`
+            : `Prepared on ${brandNow().name}${poweredBy()} · ${generated}`,
           fontSize: 7,
           color: '#555555',
         },

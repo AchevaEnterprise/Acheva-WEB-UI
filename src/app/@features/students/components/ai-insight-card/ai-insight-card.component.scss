@@ -56,7 +56,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid #2793ff;
+      outline: 2px solid var(--brand-primary);
       outline-offset: 2px;
     }
   }
@@ -84,10 +84,10 @@
 }
 
 .variant-info {
-  border-left-color: #2793ff;
+  border-left-color: var(--brand-primary);
 
   .insight-card__icon {
-    background-color: #e0eaff;
-    color: #2793ff;
+    background-color: color-mix(in srgb, var(--brand-primary) 15.5%, #fff);
+    color: var(--brand-primary);
   }
 }

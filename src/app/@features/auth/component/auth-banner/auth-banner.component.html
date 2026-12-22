@@ -1,11 +1,15 @@
 <section id="create-account-banner">
   <div class="acheva-logo-container">
-    <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
+    @if (brand.isDefault()) {
+      <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
 
-    <app-svg
-      class="company-logo-name"
-      src="icons/logos/company-name-logo.svg"
-    ></app-svg>
+      <app-svg
+        class="company-logo-name"
+        src="icons/logos/company-name-logo.svg"
+      ></app-svg>
+    } @else {
+      <app-brand-logo />
+    }
   </div>
 
   <div class="poligons-overlays">

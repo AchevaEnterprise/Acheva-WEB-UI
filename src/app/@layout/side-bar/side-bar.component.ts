@@ -30,10 +30,13 @@ import { ModerationInboxBadgeService } from '../../@features/moderation/services
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
 import { SvgComponent } from '../../@shared/components/svg/svg.component';
 import { FeaturesService } from '../../@core/features/features.service';
+import { BrandService } from '../../@core/brand/brand.service';
+import { BrandLogoComponent } from '../../@shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-side-bar',
   imports: [
+    BrandLogoComponent,
     RouterLink,
     RouterLinkActive,
     SvgComponent,
@@ -45,6 +48,7 @@ import { FeaturesService } from '../../@core/features/features.service';
   styleUrl: './side-bar.component.scss',
 })
 export class SideBarComponent {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly utils = inject(UtilityService);

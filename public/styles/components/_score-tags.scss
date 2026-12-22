@@ -1,7 +1,7 @@
 // Tags on a score — MISSING (a lost script or score), MODERATED and
 // CORRECTED — on every table that shows an entry (2026-12-09). Each is a
 // button: clicking it opens "About this score". Brand blue only, three ways:
-// Missing is the #77BBFF tint, Moderated the outline, Corrected solid brand
+// Missing is the var(--brand-secondary) tint, Moderated the outline, Corrected solid brand
 // blue, so they read apart at a glance.
 
 .score-tag {
@@ -18,25 +18,25 @@
   white-space: nowrap;
   cursor: pointer;
   background: #fff;
-  color: #1f6fc4;
-  border: 1px solid #7bf;
+  color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
+  border: 1px solid var(--brand-secondary);
 
   &:hover {
-    background: #eaf4ff;
+    background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
   }
 
   &:focus-visible {
-    outline: 2px solid #2793ff;
+    outline: 2px solid var(--brand-primary);
     outline-offset: 2px;
   }
 }
 
 .score-tag--missing {
-  background: #eaf4ff;
-  border-color: #2793ff;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
+  border-color: var(--brand-primary);
 
   &:hover {
-    background: #d6e9ff;
+    background: color-mix(in srgb, var(--brand-primary) 19%, #fff);
   }
 }
 
@@ -44,12 +44,12 @@
 // blue, the one tag that never goes away.
 
 .score-tag--corrected {
-  background: #2793ff;
-  border-color: #2793ff;
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
   color: #fff;
 
   &:hover {
-    background: #1f84ea;
+    background: color-mix(in srgb, var(--brand-primary) 90%, #000);
   }
 }
 
@@ -65,6 +65,6 @@
     font-size: 0.625rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #1f6fc4;
+    color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
   }
 }

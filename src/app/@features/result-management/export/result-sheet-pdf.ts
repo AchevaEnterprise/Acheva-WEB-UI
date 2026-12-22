@@ -5,6 +5,7 @@ import {
   formatSheetDate,
   hasFootnotes,
 } from './result-sheet-columns';
+import { brandNow, poweredBy } from '../../../@core/brand/brand-now';
 
 /**
  * Builds FUTO's Official Grade Report as a pdfmake document.
@@ -160,7 +161,7 @@ export function buildResultSheetPdf(
             ? verificationBlock(sheet, provenance)
             : {
                 text:
-                  `Generated from Acheva on ${formatSheetDate(sheet.generatedAt)}. ` +
+                  `Generated from ${brandNow().name} on ${formatSheetDate(sheet.generatedAt)}${poweredBy()}. ` +
                   `Approvals shown above are recorded electronically.`,
                 style: 'provenance',
               },
@@ -251,7 +252,7 @@ function verificationBlock(
           },
           {
             text:
-              `Issued from Acheva on ${formatSheetDate(sheet.generatedAt)}. ` +
+              `Issued from ${brandNow().name} on ${formatSheetDate(sheet.generatedAt)}${poweredBy()}. ` +
               `Approvals above are recorded electronically.`,
             fontSize: 6.5,
             color: '#777777',

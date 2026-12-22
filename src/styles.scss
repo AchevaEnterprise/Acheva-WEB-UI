@@ -6,6 +6,18 @@
 @use 'tailwindcss';
 @use '@angular/material' as mat;
 @use '../public/styles/acheva-mat-theme' as acheva-mat-theme;
+@use '../public/styles/brand';
+
+// The brand's colours as Tailwind colours: `bg-brand`, `text-brand-strong`,
+// `bg-brand/10` (a 10% tint), `from-brand to-brand-secondary`. `inline`
+// writes the variable itself into each class, so a partner's colours,
+// set on <html> at run time, reach every class (see public/styles/_brand.scss).
+/* stylelint-disable-next-line scss/at-rule-no-unknown -- Tailwind's, passed through by Sass */
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-strong: color-mix(in srgb, var(--brand-primary) 50%, #000);
+}
 
 // Reset Tailwind's border-style to avoid conflicts with Angular Material
 @layer base {
@@ -64,19 +76,19 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #7bf;
+  background-color: var(--brand-secondary);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #2793ff;
+  background-color: var(--brand-primary);
 }
 
 // /* For Firefox */
 
 * {
   scrollbar-width: thin; /* "auto" | "thin" | "none" */
-  scrollbar-color: #7bf #f1f1f1; /* thumb color | track color */
+  scrollbar-color: var(--brand-secondary) #f1f1f1; /* thumb color | track color */
 }
 
 .no-select {

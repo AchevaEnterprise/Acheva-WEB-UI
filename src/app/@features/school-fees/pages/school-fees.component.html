@@ -28,7 +28,9 @@
   @if (unavailable()) {
     <app-empty-state
       iconSrc="images/general/empty-doc.svg"
-      description="School fees are not available here yet. Once Acheva sets them up for your university, this list fills in."
+      description="School fees are not available here yet. Once {{
+        brand.name()
+      }} sets them up for your university, this list fills in."
     />
   }
   @if (list(); as current) {
@@ -43,7 +45,9 @@
         [description]="
           'School fees for ' +
           current.session +
-          ' have not been published yet. Acheva sets them; this list fills in once students can pay.'
+          ' have not been published yet. ' +
+          brand.name() +
+          ' sets them; this list fills in once students can pay.'
         "
       />
     } @else {

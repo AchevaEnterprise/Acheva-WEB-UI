@@ -10,6 +10,7 @@ import { AuthenticationService } from '../../@features/auth/service/auth.service
 import { openPageFeatures } from '../features/page-feature';
 import { FeaturesService } from '../features/features.service';
 import { ToastService } from '../utility/toast.service';
+import { brandNow } from '../brand/brand-now';
 
 let refreshInProgress = false;
 let refreshSubject = new Subject<string>();
@@ -274,7 +275,7 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
         toast.showNotification(
           'error',
           'Could Not Connect',
-          "Your last action didn't reach Acheva. Check your internet connection and try again."
+          `Your last action didn't reach ${brandNow().name}. Check your internet connection and try again.`
         );
       }
 
@@ -295,7 +296,7 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           'error',
           'Service Unavailable',
           error.error?.message ||
-            'Acheva is temporarily unavailable. Please try again in a few minutes.'
+            `${brandNow().name} is temporarily unavailable. Please try again in a few minutes.`
         );
       }
 

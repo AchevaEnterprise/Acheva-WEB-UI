@@ -92,8 +92,9 @@ export interface INoteDialogData {
       resize: vertical;
     }
     .note__field textarea:focus {
-      outline: 2px solid rgb(39 147 255 / 35%);
-      border-color: #2793ff;
+      outline: 2px solid
+        color-mix(in srgb, var(--brand-primary) 35%, transparent);
+      border-color: var(--brand-primary);
     }
     .note__actions {
       display: flex;
@@ -102,9 +103,9 @@ export interface INoteDialogData {
     }
     .note__btn {
       padding: 8px 16px;
-      border: 1px solid #2793ff;
+      border: 1px solid var(--brand-primary);
       border-radius: 8px;
-      background: #2793ff;
+      background: var(--brand-primary);
       color: #fff;
       font: inherit;
       font-size: 0.875rem;
@@ -117,7 +118,7 @@ export interface INoteDialogData {
     }
     .note__btn--outline {
       background: #fff;
-      color: #2793ff;
+      color: var(--brand-primary);
     }
   `,
 })

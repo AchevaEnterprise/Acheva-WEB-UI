@@ -28,6 +28,7 @@ import { DevicesCardComponent } from '../../components/devices-card/devices-card
 import { EditNameDialogComponent } from '../../components/edit-name-dialog.component';
 import { IStaffProfile } from '../../models/profile.model';
 import { ProfileService } from '../../services/profile.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
 
 /**
  * My profile (2026-12-08) — opened from the name at the top right (and More
@@ -50,6 +51,7 @@ import { ProfileService } from '../../services/profile.service';
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly profiles = inject(ProfileService);
   private readonly history = inject(HistoryService);
   private readonly auth = inject(AuthenticationService);

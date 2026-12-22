@@ -5,6 +5,7 @@ import { ToastService } from '../../../../@core/utility/toast.service';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SvgBackgroudComponent } from '../../component/svg-backgroud/svg-backgroud.component';
 import { AuthenticationService } from '../../service/auth.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
 
 @Component({
   selector: 'app-verify-email',
@@ -13,6 +14,7 @@ import { AuthenticationService } from '../../service/auth.service';
   styleUrl: './verify-email.component.scss',
 })
 export class VerifyEmailComponent implements OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);

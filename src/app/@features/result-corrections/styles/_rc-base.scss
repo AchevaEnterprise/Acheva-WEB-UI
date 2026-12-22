@@ -6,6 +6,15 @@
 // it uses, and Angular caps a component's styles at 8 kB (angular.json), so
 // the correction page takes only this file.
 
+// Brand colours here take their short forms, to stay under that cap: the
+// dark blue is `--rc-ink`, and a translucent brand colour is
+// `rgb(var(--brand-primary-rgb), 0.35)`, the same colour as
+// `color-mix(in srgb, var(--brand-primary) 35%, transparent)` in fewer bytes.
+
+:host {
+  --rc-ink: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
+}
+
 .rc-head {
   display: flex;
   flex-wrap: wrap;
@@ -31,9 +40,9 @@
   gap: 8px;
   min-height: 40px;
   padding: 8px 16px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   border-radius: 8px;
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
   font: inherit;
   font-size: 0.875rem;
@@ -47,15 +56,15 @@
   }
 
   &:hover:not(:disabled) {
-    background: #1f84ea;
+    background: color-mix(in srgb, var(--brand-primary) 90%, #000);
   }
 
   &--outline {
     background: #fff;
-    color: #2793ff;
+    color: var(--brand-primary);
 
     &:hover:not(:disabled) {
-      background: #eaf4ff;
+      background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
     }
   }
 
@@ -120,7 +129,7 @@
   }
 
   &__now {
-    color: #1f6fc4;
+    color: var(--rc-ink);
     font-weight: 500;
   }
 }
@@ -161,7 +170,7 @@
   }
 
   .rc-steps__on {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 500;
   }
 }

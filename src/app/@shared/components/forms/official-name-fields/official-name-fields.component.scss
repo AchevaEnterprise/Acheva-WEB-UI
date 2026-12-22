@@ -31,14 +31,14 @@
   margin: 0;
   padding: 12px 16px;
   border-radius: 8px;
-  background: #eef6ff;
+  background: color-mix(in srgb, var(--brand-primary) 8%, #fff);
   color: #374151;
 }
 
 .name-fields__name {
   display: block;
   margin-top: 4px;
-  color: #1d6fc7;
+  color: color-mix(in srgb, var(--brand-primary) 77%, #000);
   font-weight: 500;
 }
 

@@ -1,8 +1,16 @@
 <div id="container">
-  <img
-    src="icons/logos/acheva-letter.svg"
-    alt="Acheva"
-    width="50"
-    height="50"
-  />
+  @if (brand.isDefault()) {
+    <img
+      src="icons/logos/acheva-letter.svg"
+      alt="Acheva"
+      width="50"
+      height="50"
+    />
+  } @else {
+    @if (brand.icon(); as icon) {
+      <img [src]="icon" [alt]="brand.name()" width="50" height="50" />
+    } @else {
+      <mat-spinner diameter="40" aria-label="Loading"></mat-spinner>
+    }
+  }
 </div>

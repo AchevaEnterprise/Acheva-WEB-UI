@@ -7,6 +7,7 @@ import {
 
 import { AcademicTermService } from '../../../@core/services/academic-term.service';
 import { SkeletonComponent } from '../skeleton/skeleton.component';
+import { BrandService } from '../../../@core/brand/brand.service';
 
 /**
  * "2026/2027 session · First semester" — on every dashboard, so nobody has
@@ -22,6 +23,7 @@ import { SkeletonComponent } from '../skeleton/skeleton.component';
   styleUrl: './academic-term.component.scss',
 })
 export class AcademicTermComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly academicTerm = inject(AcademicTermService);
   readonly term = this.academicTerm.term;
 

@@ -138,8 +138,8 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: #e8f3ff;
-      color: #134980;
+      background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+      color: color-mix(in srgb, var(--brand-primary) 50%, #000);
       font-weight: 600;
       font-size: 0.75rem;
       display: grid;
@@ -180,7 +180,7 @@
     }
 
     .ql-container.ql-snow:focus-within {
-      border-color: #2793ff;
+      border-color: var(--brand-primary);
     }
   }
 }

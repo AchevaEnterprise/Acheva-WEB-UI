@@ -1,9 +1,9 @@
-/* School Fees — who has paid. Brand blue and its #77BBFF tint only; nothing
+/* School Fees — who has paid. Brand blue and its var(--brand-secondary) tint only; nothing
    heavier than 500. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 
 :host {
   display: block;
@@ -41,7 +41,7 @@ $tint: rgb(119 187 255 / 18%);
   cursor: pointer;
 
   &:hover {
-    border-color: #7bf;
+    border-color: var(--brand-secondary);
   }
 
   &__count {
@@ -107,7 +107,8 @@ $tint: rgb(119 187 255 / 18%);
   &__search:focus {
     outline: none;
     border-color: $brand;
-    box-shadow: 0 0 0 3px rgb(39 147 255 / 15%);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--brand-primary) 15%, transparent);
   }
 }
 
@@ -174,7 +175,7 @@ $tint: rgb(119 187 255 / 18%);
   &--outline {
     background: transparent;
     color: $brand;
-    box-shadow: inset 0 0 0 1px #7bf;
+    box-shadow: inset 0 0 0 1px var(--brand-secondary);
   }
 
   &--muted {
@@ -204,9 +205,9 @@ $tint: rgb(119 187 255 / 18%);
   display: block;
   margin-top: 4px;
   padding: 6px 12px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   background: #fff;
-  color: #2793ff;
+  color: var(--brand-primary);
   cursor: pointer;
   text-align: left;
   border-radius: 8px;

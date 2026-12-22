@@ -12,7 +12,7 @@ tr.table-element-row:not(.table-expanded-row):hover {
 }
 
 tr.table-expanded-row {
-  background: #e5f3ff;
+  background: color-mix(in srgb, var(--brand-primary) 11.5%, #fff);
 }
 
 .table-element-row td {
@@ -34,13 +34,17 @@ tr.table-expanded-row {
 // Folder icon styling
 
 .folder-icon {
-  color: #3b82f6;
+  color: color-mix(in srgb, var(--brand-primary) 99%, #fff);
 }
 
 // Result count badge
 
 .result-count-badge {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-primary) 99%, #fff),
+    color-mix(in srgb, var(--brand-primary) 73%, #000)
+  );
   color: white;
   font-weight: 600;
   border-radius: 12px;
@@ -52,7 +56,7 @@ tr.table-expanded-row {
 
 .expanded-content {
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-  border-left: 4px solid #3b82f6;
+  border-left: 4px solid color-mix(in srgb, var(--brand-primary) 99%, #fff);
   margin: 8px 0;
   border-radius: 8px;
 }
@@ -60,7 +64,7 @@ tr.table-expanded-row {
 // Individual result row hover
 
 .result-row:hover {
-  background: #e0f2fe;
+  background: color-mix(in srgb, var(--brand-primary) 13.5%, #fff);
   transform: translateX(2px);
   transition: all 0.2s ease;
 }

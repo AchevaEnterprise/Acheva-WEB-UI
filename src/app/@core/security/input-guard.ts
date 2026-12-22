@@ -90,7 +90,7 @@ function showHint(el: HTMLElement, message: string): void {
       padding: '8px 12px',
       background: '#ffffff',
       color: '#1f2937',
-      border: '1px solid #77bbff',
+      border: '1px solid var(--brand-secondary)',
       borderRadius: '8px',
       boxShadow: '0 2px 8px rgba(0,0,0,.08)',
       font: '400 0.75rem/1.4 inherit',

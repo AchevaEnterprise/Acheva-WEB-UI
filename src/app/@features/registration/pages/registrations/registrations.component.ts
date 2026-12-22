@@ -27,6 +27,7 @@ import {
   IExtraYearProposal,
   RegistrationService,
 } from '../../services/registration.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
 
 const SEMESTERS = ['1ST SEMESTER', '2ND SEMESTER'] as const;
 
@@ -52,6 +53,7 @@ const SEMESTERS = ['1ST SEMESTER', '2ND SEMESTER'] as const;
   styleUrl: './registrations.component.scss',
 })
 export class RegistrationsComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly registrationService = inject(RegistrationService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
@@ -346,7 +348,7 @@ export class RegistrationsComponent implements OnInit {
       return (
         `${review.courseCode} will be registered for them for that semester, ` +
         'and the student will see the result. It will count toward their CGPA. ' +
-        'Their other courses are still registered by Acheva once their school ' +
+        `Their other courses are still registered by ${this.brand.name()} once their school ` +
         'fees are paid. Fully audited.'
       );
     }

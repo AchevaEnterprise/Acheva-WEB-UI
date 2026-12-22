@@ -59,8 +59,8 @@
   }
 
   &__item--mine &__bubble {
-    background: #dbeafe;
-    color: #1e3a8a;
+    background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 48.5%, #000);
   }
 
   &__meta {
@@ -78,7 +78,7 @@
   }
 
   &__item--mine &__author {
-    color: #1e3a8a;
+    color: color-mix(in srgb, var(--brand-primary) 48.5%, #000);
   }
 
   &__role {

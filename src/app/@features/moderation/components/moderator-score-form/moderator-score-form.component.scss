@@ -72,9 +72,9 @@
     gap: 1rem;
     padding: 0.875rem 1rem;
     border-radius: 8px;
-    background: #e8f3ff;
-    border: 1px solid #bfdbfe;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 30.5%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
 
     &--fail {
       background: #fef2f2;

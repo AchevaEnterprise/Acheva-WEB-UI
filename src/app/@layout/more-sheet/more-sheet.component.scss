@@ -53,8 +53,8 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgb(119 187 255 / 24%);
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 24%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   font-weight: 500;
 }
 
@@ -83,7 +83,7 @@
   cursor: pointer;
 
   &:active {
-    background: rgb(119 187 255 / 12%);
+    background: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
   }
 }
 
@@ -106,7 +106,7 @@
   min-width: 22px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
   text-align: center;
 }
@@ -151,16 +151,16 @@
 .more__chip {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid #7bf;
+  border: 1px solid var(--brand-secondary);
   border-radius: 999px;
   background: #fff;
-  color: #2793ff;
+  color: var(--brand-primary);
   font-family: inherit;
   cursor: pointer;
 }
 
 .more__chip--on {
-  border-color: #2793ff;
-  background: #2793ff;
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
   color: #fff;
 }
