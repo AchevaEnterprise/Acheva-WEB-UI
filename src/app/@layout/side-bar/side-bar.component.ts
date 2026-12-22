@@ -29,6 +29,7 @@ import { DepartmentOfficeBadgeService } from '../../@features/department-office/
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
 import { SvgComponent } from '../../@shared/components/svg/svg.component';
+import { FeaturesService } from '../../@core/features/features.service';
 
 @Component({
   selector: 'app-side-bar',
@@ -61,7 +62,11 @@ export class SideBarComponent {
    */
   readonly messaging = inject(MessagingService);
 
-  appMenu = signal<IMenu[]>(MENU);
+  private readonly features = inject(FeaturesService);
+  /** The menu, less any page whose feature the university has off (white-label §7). */
+  readonly appMenu = computed<IMenu[]>(() =>
+    MENU.filter((menu) => this.features.allows(menu.feature))
+  );
   activeAccount = this.authService.activeAccount;
   activeRole = computed(() => this.activeAccount()?.role);
 

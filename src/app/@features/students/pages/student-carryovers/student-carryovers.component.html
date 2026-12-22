@@ -67,11 +67,13 @@
                         <app-status-badge [status]="row.status" />
                       </td>
                       <td class="carryovers-table__actions">
-                        <app-button
-                          label="Moderate"
-                          class="btn-sm"
-                          (clickEvent)="moderate(row)"
-                        />
+                        @if (moderationOn()) {
+                          <app-button
+                            label="Moderate"
+                            class="btn-sm"
+                            (clickEvent)="moderate(row)"
+                          />
+                        }
                       </td>
                     </tr>
                   }

@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { take } from 'rxjs';
+import { map, of, switchMap, take } from 'rxjs';
 import { MENU } from '../../../@core/constant/menu';
+import { FeaturesService } from '../../../@core/features/features.service';
 import { AuthenticationService } from '../../auth/service/auth.service';
 import { ModerationService } from './moderation.service';
 
@@ -19,6 +20,7 @@ const MODERATION_MENU_ROUTE = 'moderation';
 export class ModerationInboxBadgeService {
   private readonly moderationService = inject(ModerationService);
   private readonly auth = inject(AuthenticationService);
+  private readonly features = inject(FeaturesService);
 
   readonly pendingCount = signal(0);
 
@@ -29,22 +31,28 @@ export class ModerationInboxBadgeService {
   });
 
   refresh(): void {
-    if (!this.canSeeModerationMenu()) {
-      this.pendingCount.set(0);
-      return;
-    }
-
-    this.moderationService
-      .list({ pendingForMe: true, page: 1, limit: 1 })
-      .pipe(take(1))
+    // The university's features first: until they are known every menu
+    // item reads as on, and the first read would be refused when
+    // moderation is off.
+    this.features
+      .ready()
+      .pipe(
+        take(1),
+        switchMap(() =>
+          this.canSeeModerationMenu()
+            ? this.moderationService
+                .list({ pendingForMe: true, page: 1, limit: 1 })
+                .pipe(
+                  map((resp) =>
+                    resp.status && resp.data ? (resp.data.total ?? 0) : 0
+                  )
+                )
+            : of(0)
+        ),
+        take(1)
+      )
       .subscribe({
-        next: (resp) => {
-          if (resp.status && resp.data) {
-            this.pendingCount.set(resp.data.total ?? 0);
-          } else {
-            this.pendingCount.set(0);
-          }
-        },
+        next: (count) => this.pendingCount.set(count),
         error: () => this.pendingCount.set(0),
       });
   }
@@ -53,6 +61,8 @@ export class ModerationInboxBadgeService {
     const role = this.auth.activeAccount()?.role;
     if (!role) return false;
     const item = MENU.find((m) => m.route === MODERATION_MENU_ROUTE);
+    // Switched off at the university (white-label §7): no count to read.
+    if (!this.features.allows(item?.feature)) return false;
     return item?.accessRole.includes(role) ?? false;
   }
 }

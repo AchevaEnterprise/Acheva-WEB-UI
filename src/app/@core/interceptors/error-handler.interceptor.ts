@@ -4,8 +4,11 @@ import {
   HttpStatusCode,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, Subject, switchMap, take, throwError } from 'rxjs';
+import { Router } from '@angular/router';
+import { catchError, NEVER, Subject, switchMap, take, throwError } from 'rxjs';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
+import { openPageFeatures } from '../features/page-feature';
+import { FeaturesService } from '../features/features.service';
 import { ToastService } from '../utility/toast.service';
 
 let refreshInProgress = false;
@@ -21,9 +24,24 @@ const isAuthStep = (url: string): boolean =>
 /** One sign-out and one toast, however many requests the page had in flight. */
 let lastProfileHold = 0;
 
+/**
+ * 401s the server will never renew past (white-label, 2026-12-22): the
+ * university was closed, or switched off. Signing in again cannot help, so
+ * the session ends once with the server's own sentence.
+ */
+const FINAL_SESSION_CODES: ReadonlySet<string> = new Set([
+  'UNIVERSITY_CLOSED',
+  'FEATURE_OFF',
+]);
+let lastFinalSignOut = 0;
+/** One notice for a switched-off feature, however many requests it refused. */
+let lastFeatureOff = 0;
+
 export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthenticationService);
   const toast = inject(ToastService);
+  const router = inject(Router);
+  const features = inject(FeaturesService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -55,6 +73,24 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       // had ended (a removed device, 2026-12-20, or a deactivated account)
       // was never signed out: the page just stopped loading.
       if (error.status === HttpStatusCode.Unauthorized && isAuthStep(req.url)) {
+        return throwError(() => error);
+      }
+
+      if (
+        error.status === HttpStatusCode.Unauthorized &&
+        FINAL_SESSION_CODES.has(error.error?.code)
+      ) {
+        const now = Date.now();
+        if (now - lastFinalSignOut > 5000) {
+          lastFinalSignOut = now;
+          authService.logOut();
+          toast.showNotification(
+            'warning',
+            'Signed out',
+            error.error?.message ||
+              'Your session has ended. Please sign in again.'
+          );
+        }
         return throwError(() => error);
       }
 
@@ -141,6 +177,46 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       // Requests tagged with X-Silent-Error skip all toasts — used for
       // background enrichment calls where a failure should be invisible to users.
       const silent = req.headers.has('X-Silent-Error');
+
+      // A feature the university has switched off (white-label §7): the menu
+      // learns at once. A page of that feature cannot work, so it is left
+      // for the dashboard and the person reads why; an action they took
+      // says why too. A refused READ from anywhere else (a badge, a card on
+      // the dashboard) stays quiet: nobody asked for it. The session stands.
+      //
+      // The page being left hears nothing more (NEVER): its own "could not
+      // load" toast used to replace the reason (found by
+      // test:feature-switches-ui). The reason goes up a task later, so it
+      // also outlasts the failure toast of an action on a page that stays.
+      if (
+        error.status === HttpStatusCode.Forbidden &&
+        error.error?.code === 'FEATURE_OFF'
+      ) {
+        features.refresh().subscribe();
+        const onItsPage = openPageFeatures(router).has(error.error?.feature);
+        const isRead = req.method === 'GET' || req.method === 'HEAD';
+        const now = Date.now();
+        if (
+          (onItsPage || (!silent && !isRead)) &&
+          now - lastFeatureOff > 3000
+        ) {
+          lastFeatureOff = now;
+          const reason: unknown = error.error?.message;
+          const message =
+            typeof reason === 'string' && reason
+              ? reason
+              : 'This is not available at your university.';
+          setTimeout(() =>
+            toast.showNotification('warning', 'Not available', message)
+          );
+        }
+        if (onItsPage) {
+          void router.navigate(['/dashboard']);
+          return NEVER;
+        }
+        return throwError(() => error);
+      }
+
       if (silent) return throwError(() => error);
 
       if (error.status === HttpStatusCode.Forbidden) {

@@ -119,13 +119,15 @@
               <!-- "Print" is the academic record (the user, 2026-11-11). The old
                    Print button printed the page itself; this produces the
                    transcript PDF the student downloads, ready to print. -->
-              <app-button
-                label="Print"
-                class="btn-sm"
-                [loading]="downloadingTranscript()"
-                [disabled]="downloadingTranscript()"
-                (clickEvent)="downloadTranscript()"
-              />
+              @if (transcriptsOn()) {
+                <app-button
+                  label="Print"
+                  class="btn-sm"
+                  [loading]="downloadingTranscript()"
+                  [disabled]="downloadingTranscript()"
+                  (clickEvent)="downloadTranscript()"
+                />
+              }
             </div>
           </header>
 

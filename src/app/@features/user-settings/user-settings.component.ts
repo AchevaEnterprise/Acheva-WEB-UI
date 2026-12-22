@@ -11,6 +11,8 @@ import { SvgComponent } from '../../@shared/components/svg/svg.component';
 import { RoleAccessDirective } from '../../@core/directives/role-access.directive';
 import { AuthenticationService } from '../auth/service/auth.service';
 import { RoleEnum } from '../auth/model/auth.model';
+import { FeatureKey } from '../../@core/features/feature-catalogue';
+import { FeaturesService } from '../../@core/features/features.service';
 
 /** One thing a Head can go and administer. */
 interface ISettingTile {
@@ -20,6 +22,8 @@ interface ISettingTile {
   readonly icon: string;
   /** Matched against the search box, so a tile is findable by more than its title. */
   readonly keywords: string;
+  /** The switchable feature the page belongs to (white-label §7). */
+  readonly feature?: FeatureKey;
 }
 
 /**
@@ -42,6 +46,7 @@ interface ISettingTile {
 })
 export class UserSettingsComponent {
   private readonly authService = inject(AuthenticationService);
+  private readonly features = inject(FeaturesService);
 
   readonly activeAccount = this.authService.activeAccount;
   readonly RoleEnum = RoleEnum;
@@ -110,6 +115,7 @@ export class UserSettingsComponent {
       description:
         'The bank account your department’s share of every payment settles to. Dues cannot be collected without it.',
       route: 'hod/payout-account',
+      feature: 'dues',
       icon: 'icons/menu/dues-management-inactive.svg',
       keywords:
         'bank account payout settlement money paystack subaccount nuban',
@@ -119,6 +125,7 @@ export class UserSettingsComponent {
       description:
         'Set what your department charges for the session and let students pay in up to three instalments.',
       route: 'hod/departmental-dues',
+      feature: 'dues',
       icon: 'icons/menu/dues-management-inactive.svg',
       keywords: 'dues fees payment money instalments charges naira session',
     },
@@ -127,9 +134,13 @@ export class UserSettingsComponent {
   /** Filtered on label, description AND keywords — a Head searching "fees" finds Dues. */
   readonly filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
-    if (!term) return this.tiles;
+    // Dues settings go when the university has dues off (white-label §7).
+    const tiles = this.tiles.filter((tile) =>
+      this.features.allows(tile.feature)
+    );
+    if (!term) return tiles;
 
-    return this.tiles.filter((tile) =>
+    return tiles.filter((tile) =>
       `${tile.label} ${tile.description} ${tile.keywords}`
         .toLowerCase()
         .includes(term)

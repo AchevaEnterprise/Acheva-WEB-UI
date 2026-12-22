@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout.component';
 import { menuAccessGuard } from '../@core/guards/menu-access.guard';
 import { scoringPatternGuard } from '../@core/guards/scoring-pattern.guard';
+import { featureGuard } from '../@core/guards/feature.guard';
 
 export const routes: Routes = [
   {
@@ -100,8 +101,10 @@ export const routes: Routes = [
       },
       {
         path: 'messages',
+        canActivate: [featureGuard],
         data: {
           title: 'Messages',
+          feature: 'messaging',
           // The chat owns its viewport: two panes that scroll internally, with
           // no shell padding around them. See `LayoutComponent.fullBleed`.
           fullBleed: true,
@@ -198,8 +201,10 @@ export const routes: Routes = [
       },
       {
         path: 'moderation',
+        canActivate: [featureGuard],
         data: {
           title: 'Moderation',
+          feature: 'moderation',
         },
         loadChildren: () =>
           import('../@features/moderation/moderation.routes').then(

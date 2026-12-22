@@ -1,6 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { MENU } from '../constant/menu';
+import { featureOffMessage } from '../features/feature-catalogue';
+import { FeaturesService } from '../features/features.service';
 import { ToastService } from '../utility/toast.service';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
 
@@ -13,6 +16,9 @@ import { AuthenticationService } from '../../@features/auth/service/auth.service
  * with live Assign / Hand over / deactivate controls that then failed on
  * click. The answer comes from `MENU.accessRole`, so the guard and the
  * sidebar cannot disagree about who may enter.
+ *
+ * A page whose feature the university has switched off (`MENU.feature`,
+ * white-label §7) is closed the same way, once the API has said what is on.
  */
 export const menuAccessGuard: CanActivateFn = (route) => {
   const authService = inject(AuthenticationService);
@@ -25,7 +31,23 @@ export const menuAccessGuard: CanActivateFn = (route) => {
   if (!authService.activeAccount()) authService.loadInitialSession();
   const role = authService.activeAccount()?.role;
 
-  if (!entry || (role && entry.accessRole.includes(role))) return true;
+  if (entry && role && entry.accessRole.includes(role)) {
+    const feature = entry.feature;
+    if (!feature) return true;
+    const features = inject(FeaturesService);
+    return features.ready().pipe(
+      map(() => {
+        if (features.allows(feature)) return true;
+        toast.showNotification(
+          'warning',
+          'Not available',
+          featureOffMessage(feature)
+        );
+        return router.createUrlTree(['/dashboard']);
+      })
+    );
+  }
+  if (!entry) return true;
 
   toast.showNotification(
     'warning',

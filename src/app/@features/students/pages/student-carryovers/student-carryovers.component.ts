@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { LevelsEnum } from '../../../../@core/models/school.model';
@@ -10,6 +10,7 @@ import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ResultsService } from '../../../result-management/services/results.service';
 import { IStudent, IStudentSessionsResult } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+import { FeaturesService } from '../../../../@core/features/features.service';
 
 export interface ICarryoverRow {
   resultId: string;
@@ -44,6 +45,9 @@ export class StudentCarryoversComponent implements OnInit {
   private readonly resultsService = inject(ResultsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly features = inject(FeaturesService);
+  /** Moderation is a feature a university can switch off (white-label §7). */
+  readonly moderationOn = computed(() => this.features.allows('moderation'));
 
   loading = signal(true);
   student = signal<IStudent | null>(null);

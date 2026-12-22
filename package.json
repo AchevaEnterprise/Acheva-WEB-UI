@@ -44,7 +44,10 @@
     "test:extra-year-ui": "node scripts/extra-year-ui-harness.mjs",
     "test:alumni-ui": "node scripts/alumni-ui-harness.mjs",
     "test:identity-ui": "node scripts/identity-ui-harness.mjs",
-    "test:old-results-records-ui": "node scripts/old-results-records-ui-harness.mjs"
+    "test:old-results-records-ui": "node scripts/old-results-records-ui-harness.mjs",
+    "test:partner-console-ui": "node scripts/partner-console-ui-harness.mjs",
+    "test:partners-admin-ui": "node scripts/partners-admin-ui-harness.mjs",
+    "test:feature-switches-ui": "node scripts/feature-switches-ui-harness.mjs"
   },
   "private": true,
   "dependencies": {
