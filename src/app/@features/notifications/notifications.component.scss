@@ -38,7 +38,7 @@
     min-width: 22px;
     height: 22px;
     padding: 0 6px;
-    background: #2793ff;
+    background: var(--brand-primary);
     color: #fff;
     border-radius: 11px;
     font-size: 0.75rem;
@@ -54,12 +54,12 @@
 
   &__mark-all-btn {
     background: #fff;
-    border: 1px solid #2793ff;
+    border: 1px solid var(--brand-primary);
     padding: 6px 12px;
     border-radius: 8px;
     font-size: 0.8125rem;
     font-weight: 400;
-    color: #2793ff;
+    color: var(--brand-primary);
     cursor: pointer;
     transition:
       background-color 0.15s ease,
@@ -73,7 +73,7 @@
     }
 
     &:hover:not(:disabled) {
-      background: rgb(39 147 255 / 8%);
+      background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
     }
   }
 
@@ -139,10 +139,10 @@
     }
 
     &--unread {
-      background: rgb(39 147 255 / 4%);
+      background: color-mix(in srgb, var(--brand-primary) 4%, transparent);
 
       &:hover {
-        background: rgb(39 147 255 / 8%);
+        background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
       }
     }
   }
@@ -154,7 +154,7 @@
     transition: background-color 0.15s ease;
 
     .notif-panel__item--unread & {
-      background: #2793ff;
+      background: var(--brand-primary);
     }
   }
 
@@ -209,7 +209,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #2793ff;
+    background: var(--brand-primary);
     flex-shrink: 0;
     align-self: center;
     margin-right: 14px;

@@ -1,3 +1,5 @@
+import { setBrandNow } from '../../../@core/brand/brand-now';
+import { ACHEVA_BRAND, IPublicBrand } from '../../../@core/brand/brand-rules';
 import { ISheet } from '../models/dvc-result.model';
 import {
   buildSheetPdf,
@@ -345,5 +347,46 @@ describe('buildSheetPdf', () => {
 
   it('names the file after the sheet', () => {
     expect(sheetFileName(sheet, 2)).toBe('IG 2 MATHEMATICS OMITTED RESULT YEAR ONE HARMATTAN 2016-2017');
+  });
+});
+
+/** A partner's brand, as `BrandService` keeps it on that partner's address. */
+const REDLINE: IPublicBrand = {
+  ...ACHEVA_BRAND,
+  default: false,
+  name: 'Redline',
+  shortName: 'Redline',
+  colors: {
+    ...ACHEVA_BRAND.colors,
+    '--brand-primary': '#C62828',
+    '--brand-primary-rgb': '198, 40, 40',
+    '--brand-secondary': '#EF9A9A',
+    '--brand-secondary-rgb': '239, 154, 154',
+  },
+  showPoweredBy: true,
+};
+
+describe("buildSheetPdf on a partner's address (white-label §3)", () => {
+  afterEach(() => setBrandNow(ACHEVA_BRAND));
+
+  const footerOf = (doc: ReturnType<typeof buildSheetPdf>) =>
+    texts((doc['footer'] as (p: number, n: number) => unknown)(1, 1)).join(' ');
+
+  it("names the partner, adds Powered by Acheva, and marks the sheet in the partner's colours", () => {
+    setBrandNow(REDLINE);
+    const approved = buildSheetPdf({ sheet, official: true, verification }, codeImage);
+    expect(footerOf(approved)).toContain('Prepared on Redline · Powered by Acheva ·');
+    expect(approved['watermark']).toEqual(jasmine.objectContaining({ text: 'APPROVED', color: '#C62828' }));
+    expect(JSON.stringify((approved['header'] as () => unknown)())).toContain('#C62828');
+    const draft = buildSheetPdf({ sheet, draft: true }, codeImage);
+    expect(draft['watermark']).toEqual(jasmine.objectContaining({ text: 'DRAFT', color: '#EF9A9A' }));
+    expect(JSON.stringify([approved, draft]).toUpperCase()).not.toContain('#2793FF');
+  });
+
+  it('says nothing of Acheva when Acheva has not switched "Powered by" on', () => {
+    setBrandNow({ ...REDLINE, showPoweredBy: false });
+    const doc = buildSheetPdf({ sheet }, codeImage);
+    expect(footerOf(doc)).toContain('Prepared on Redline ·');
+    expect(footerOf(doc) + texts(doc.content).join(' ')).not.toContain('Acheva');
   });
 });

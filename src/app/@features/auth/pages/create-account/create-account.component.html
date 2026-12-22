@@ -2,7 +2,9 @@
   <app-auth-banner
     class="banner-section"
     title="Efficient Grading Made Easy"
-    description="Simplify the complexities of academic assessments with Acheva's
+    description="Simplify the complexities of academic assessments with {{
+      brand.name()
+    }}'s
     user-friendly platform, designed for efficient result compilation and
     analysis"
   />
@@ -10,17 +12,21 @@
   <form [formGroup]="form" class="login-wrapper md:w-full overflow-auto">
     <!-- md-screen -->
     <div class="acheva-logo-container logo-md">
-      <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
 
-      <app-svg
-        class="company-logo-name"
-        src="icons/logos/company-name-logo.svg"
-      ></app-svg>
+        <app-svg
+          class="company-logo-name"
+          src="icons/logos/company-name-logo.svg"
+        ></app-svg>
+      } @else {
+        <app-brand-logo />
+      }
     </div>
 
     <div class="form-section-wrapper">
       <div class="text-center">
-        <p class="acva-para-1">New to Acheva?</p>
+        <p class="acva-para-1">New to {{ brand.name() }}?</p>
         <p class="acva-heading-3 fw-600">Create an Account</p>
         <p class="acva-para-1">
           Sign up to access exclusive resources for lecturers
@@ -270,5 +276,6 @@
         <a class="text-blue-400" routerLink="../login">Log In</a>
       </p>
     </div>
+    <app-brand-footer />
   </form>
 </div>

@@ -1,0 +1,28 @@
+// The brand (white-label §3, 2026-12-22).
+
+// Every brand colour in this app is one of these variables, or a mix of
+// them: `color-mix(in srgb, var(--brand-primary) 17%, #fff)` is a tint,
+// `… 55%, #000)` a shade, `… 35%, transparent)` the colour at 35% opacity.
+// A partner's address sets them on <html> (core/brand/brand.service.ts),
+// and the whole app follows. The values here are Acheva's own.
+
+// Never write a brand colour as a literal again: a partner would see
+// Acheva's blue wherever one is left.
+
+:root {
+  --brand-primary: #2793ff;
+  --brand-primary-rgb: 39, 147, 255;
+  --brand-on-primary: #fff;
+  --brand-secondary: #7bf;
+  --brand-secondary-rgb: 119, 187, 255;
+  --brand-on-secondary: #111827;
+}
+
+// The pictures drawn in Acheva's blues (the sign-in illustration, the email
+// pages' pictures) take a partner's colour on its address: the filter is
+// `rasterTint` in core/brand/brand-rules.ts. Unset on Acheva's addresses,
+// where they show as drawn.
+
+img[src*='images/auth/'] {
+  filter: var(--brand-raster-filter, none);
+}

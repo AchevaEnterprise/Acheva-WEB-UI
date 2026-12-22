@@ -1,3 +1,5 @@
+import { setBrandNow } from '../../../@core/brand/brand-now';
+import { ACHEVA_BRAND, IPublicBrand } from '../../../@core/brand/brand-rules';
 import {
   ITranscript,
   ITranscriptCourse,
@@ -440,5 +442,46 @@ describe('helpers', () => {
     expect(transcriptFileName(transcript())).toBe(
       '20171064153_Academic_Record'
     );
+  });
+});
+
+/** A partner's brand, as `BrandService` keeps it on that partner's address. */
+const REDLINE: IPublicBrand = {
+  ...ACHEVA_BRAND,
+  default: false,
+  name: 'Redline',
+  shortName: 'Redline',
+  colors: {
+    ...ACHEVA_BRAND.colors,
+    '--brand-primary': '#C62828',
+    '--brand-primary-rgb': '198, 40, 40',
+    '--brand-secondary': '#EF9A9A',
+    '--brand-secondary-rgb': '239, 154, 154',
+  },
+  showPoweredBy: true,
+};
+
+describe("buildTranscriptPdf on a partner's address (white-label §3)", () => {
+  afterEach(() => setBrandNow(ACHEVA_BRAND));
+
+  it('names the partner, with Powered by Acheva, on a preview and on an issued copy', () => {
+    setBrandNow(REDLINE);
+    const preview = allText(buildTranscriptPdf(transcript()));
+    expect(preview).toContain('Issued electronically through Redline from');
+    expect(preview).toContain('Generated from Redline on');
+    expect(preview).toContain(' · Powered by Acheva.');
+    const issued = allText(
+      buildTranscriptPdf(transcript(), {
+        serial: 'RED-7F3A-91BD-4KX2',
+        verifyUrl: 'https://verify.redline.example/RED-7F3A-91BD-4KX2',
+        qrDataUrl: 'data:image/png;base64,AAA',
+      })
+    );
+    expect(issued).toContain('Issued from Redline on');
+  });
+
+  it('says nothing of Acheva when Acheva has not switched "Powered by" on', () => {
+    setBrandNow({ ...REDLINE, showPoweredBy: false });
+    expect(allText(buildTranscriptPdf(transcript()))).not.toContain('Acheva');
   });
 });

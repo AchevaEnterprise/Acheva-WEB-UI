@@ -1,7 +1,7 @@
 // Brand tokens (kept locally so this page reads cleanly without forcing a
 // global token rename). Aligned with existing app-wide hex usage.
-$brand-blue: #2793ff;
-$brand-blue-soft: #e0eaff;
+$brand-blue: var(--brand-primary);
+$brand-blue-soft: color-mix(in srgb, var(--brand-primary) 15.5%, #fff);
 $danger-red: #b4294c;
 $danger-red-soft: #fdecef;
 $muted-bg: #f4f7fa;
@@ -404,7 +404,12 @@ $text-muted: rgb(107 114 128);
   }
 
   &--blue {
-    background: linear-gradient(135deg, #2793ff 0%, #4ca6ff 60%, #7bf 100%);
+    background: linear-gradient(
+      135deg,
+      var(--brand-primary) 0%,
+      color-mix(in srgb, var(--brand-primary) 53.5%, var(--brand-secondary)) 60%,
+      var(--brand-secondary) 100%
+    );
     color: #fff;
 
     // Subtle decorative sparkle, kept inside the card.

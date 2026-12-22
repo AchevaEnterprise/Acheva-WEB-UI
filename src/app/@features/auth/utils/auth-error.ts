@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { brandNow } from '../../../@core/brand/brand-now';
 
 export interface IAuthErrorText {
   readonly title: string;
@@ -28,8 +29,7 @@ export function authErrorText(err: unknown): IAuthErrorText {
   if (status === 0) {
     return {
       title: 'No connection',
-      message:
-        "We couldn't reach Acheva. Check your internet connection and try again.",
+      message: `We couldn't reach ${brandNow().name}. Check your internet connection and try again.`,
     };
   }
   if (status === 429) {

@@ -62,9 +62,9 @@ $ink-soft: #6b7280;
    palette here, and "recorded normally" is not an achievement anyway. */
 
 .summary__item--plain {
-  border-color: #bfdcff;
-  background-color: #f2f8ff;
-  color: #12508f;
+  border-color: color-mix(in srgb, var(--brand-primary) 30.5%, #fff);
+  background-color: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .summary__item--note {
@@ -154,7 +154,7 @@ $ink-soft: #6b7280;
 
 .tick input {
   margin-top: 3px;
-  accent-color: #2793ff;
+  accent-color: var(--brand-primary);
   flex: 0 0 auto;
 }
 
@@ -174,14 +174,14 @@ $ink-soft: #6b7280;
 }
 
 .correct__input:focus {
-  outline: 2px solid #2793ff;
+  outline: 2px solid var(--brand-primary);
   outline-offset: 1px;
-  border-color: #2793ff;
+  border-color: var(--brand-primary);
 }
 
 .correct__match {
   margin: 0;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .correct__miss {

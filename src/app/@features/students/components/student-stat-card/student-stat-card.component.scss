@@ -63,6 +63,6 @@
 }
 
 .accent-indigo .stat-card__icon-chip {
-  background-color: #e0eaff;
-  color: #2793ff;
+  background-color: color-mix(in srgb, var(--brand-primary) 15.5%, #fff);
+  color: var(--brand-primary);
 }

@@ -1,5 +1,5 @@
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 
 :host {
   display: block;
@@ -64,7 +64,7 @@ $brand: #2793ff;
 
 .audience--on {
   border-color: $brand;
-  background: #eaf4ff;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
 }
 
 .audience input {

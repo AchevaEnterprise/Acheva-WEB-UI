@@ -3,9 +3,9 @@
 .office-card {
   width: 80%;
   padding: 16px;
-  border: 1px solid #cfe5ff;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 22%, #fff);
   border-radius: 12px;
-  background: #f3f9ff;
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
 
   @media (width <= 767px) {
     width: 100%;
@@ -13,7 +13,7 @@
 }
 
 .office-card__office {
-  color: #1d6fc7;
+  color: color-mix(in srgb, var(--brand-primary) 77%, #000);
 }
 
 .complete__bad {

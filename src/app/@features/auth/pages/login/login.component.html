@@ -2,7 +2,7 @@
   <app-auth-banner
     class="banner-section"
     title="Effortless Grading, Accurate Reporting"
-    description="Enhance educational outcomes by leveraging Acheva's
+    description="Enhance educational outcomes by leveraging {{ brand.name() }}'s
     innovative features for accurate grading, detailed analytics,
     and streamlined reporting."
   />
@@ -10,12 +10,16 @@
   <form [formGroup]="form" class="login-wrapper md:w-full">
     <!-- md-screen -->
     <div class="acheva-logo-container logo-md">
-      <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
 
-      <app-svg
-        class="company-logo-name"
-        src="icons/logos/company-name-logo.svg"
-      ></app-svg>
+        <app-svg
+          class="company-logo-name"
+          src="icons/logos/company-name-logo.svg"
+        ></app-svg>
+      } @else {
+        <app-brand-logo />
+      }
     </div>
 
     @if (codeStep(); as held) {
@@ -115,5 +119,6 @@
         </p>
       </div>
     }
+    <app-brand-footer />
   </form>
 </div>

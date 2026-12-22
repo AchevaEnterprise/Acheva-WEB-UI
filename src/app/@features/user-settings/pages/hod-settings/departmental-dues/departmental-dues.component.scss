@@ -2,7 +2,7 @@
    into. Students choose each amount within the 30% rule, stated in the card. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 $muted: #6b7c8d;
 
@@ -69,8 +69,8 @@ $muted: #6b7c8d;
 /* Paid towards, but still editable — brand blue on its tint. */
 
 .notice--paid {
-  background: rgb(119 187 255 / 12%);
-  border: 1px solid rgb(119 187 255 / 50%);
+  background: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-secondary) 50%, transparent);
   color: $ink;
 }
 
@@ -116,8 +116,8 @@ $muted: #6b7c8d;
 .history__chip {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgb(119 187 255 / 20%);
-  color: #2793ff;
+  background: color-mix(in srgb, var(--brand-secondary) 20%, transparent);
+  color: var(--brand-primary);
   font-weight: 500;
 }
 
@@ -135,10 +135,10 @@ $muted: #6b7c8d;
 
 .link-btn {
   flex: 0 0 auto;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   background: #fff;
   padding: 6px 12px;
-  color: #2793ff;
+  color: var(--brand-primary);
   cursor: pointer;
   text-decoration: none;
   font-family: inherit;
@@ -146,7 +146,7 @@ $muted: #6b7c8d;
 }
 
 .link-btn:hover {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .instalments {
@@ -172,8 +172,8 @@ $muted: #6b7c8d;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e8f3ff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .instalment__remove {
@@ -211,10 +211,10 @@ $muted: #6b7c8d;
 .add-btn {
   align-self: flex-start;
   padding: 8px 14px;
-  border: 1px dashed #bcdcff;
+  border: 1px dashed color-mix(in srgb, var(--brand-primary) 31.5%, #fff);
   border-radius: 8px;
-  background: #f5faff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-primary) 4.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   cursor: pointer;
   font-family: inherit;
 }
@@ -231,7 +231,7 @@ $muted: #6b7c8d;
 /* ── Student preview ─────────────────────────────────────────────────────── */
 
 .preview__total {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .preview__list {

@@ -68,9 +68,9 @@
    success green — the point is "here is your serial", not "well done". */
 
 .export-dialog__issued {
-  color: #1268bf;
-  background-color: #2793ff14;
-  border: 1px solid #2793ff33;
+  color: color-mix(in srgb, var(--brand-primary) 71%, #000);
+  background-color: color-mix(in srgb, var(--brand-primary) 7.8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 20%, transparent);
   border-radius: 8px;
   padding: 8px 12px;
   max-width: 460px;

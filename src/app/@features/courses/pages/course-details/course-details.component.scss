@@ -8,6 +8,6 @@ app-button.disabled {
 .no-weight {
   padding: 12px 16px;
   border-radius: 8px;
-  background: #e8f3ff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }

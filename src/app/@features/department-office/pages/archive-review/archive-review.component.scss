@@ -1,9 +1,9 @@
-/* An old result sheet, as the Head reviews it. Brand blue and its #77BBFF
+/* An old result sheet, as the Head reviews it. Brand blue and its var(--brand-secondary)
    tint only; nothing heavier than 500. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 22%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 22%, transparent);
 
 :host {
   display: block;
@@ -45,11 +45,11 @@ $tint: rgb(119 187 255 / 22%);
 
   &--tint {
     background: $tint;
-    color: #12508f;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   }
 
   &--outline {
-    border-color: #7bf;
+    border-color: var(--brand-secondary);
     background: #fff;
     color: $brand;
   }
@@ -61,8 +61,8 @@ $tint: rgb(119 187 255 / 22%);
   gap: 6px;
   padding: 12px 16px;
   border-radius: 8px;
-  background: rgb(119 187 255 / 14%);
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 14%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 
   &__line {
     display: flex;
@@ -78,7 +78,7 @@ $tint: rgb(119 187 255 / 22%);
   border-radius: 3px;
 
   &--warning {
-    background: rgb(119 187 255 / 45%);
+    background: color-mix(in srgb, var(--brand-secondary) 45%, transparent);
   }
 }
 
@@ -191,12 +191,13 @@ $tint: rgb(119 187 255 / 22%);
 
   li {
     padding-left: 10px;
-    border-left: 3px solid rgb(119 187 255 / 60%);
+    border-left: 3px solid
+      color-mix(in srgb, var(--brand-secondary) 60%, transparent);
   }
 
   .issue--error {
     border-left-color: $brand;
-    color: #12508f;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   }
 }
 

@@ -36,8 +36,8 @@ $border: #e5e7eb;
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #e8f3ff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .support__mark svg {
@@ -75,5 +75,5 @@ $border: #e5e7eb;
 }
 
 .support__error a {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }

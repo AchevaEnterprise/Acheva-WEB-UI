@@ -1,5 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { HighchartsChartComponent } from 'highcharts-angular';
+import { BrandService } from '../../../../@core/brand/brand.service';
+import { mixHex } from '../../../../@core/brand/brand-rules';
 
 @Component({
   selector: 'app-analytics-chart',
@@ -8,20 +10,17 @@ import { HighchartsChartComponent } from 'highcharts-angular';
   styleUrl: './analytics-chart.component.scss',
 })
 export class AnalyticsChartComponent {
+  private readonly brand = inject(BrandService);
   data = input<number[]>([]);
   updateFlag = false;
 
   chartOptions = computed<Highcharts.Options>(() => {
     const data = [...this.data()];
 
-    const colorMap = [
-      '#2793FF',
-      '#2793FF',
-      '#4BA5FF',
-      '#4BA5FF',
-      '#E57692',
-      '#D8315B',
-    ];
+    // A and B in the brand colour, C and D a lighter tint of it, E and F red.
+    const primary = this.brand.primary();
+    const tint = mixHex(primary, '#FFFFFF', 5 / 6); // #4BA5FF for Acheva's blue
+    const colorMap = [primary, primary, tint, tint, '#E57692', '#D8315B'];
 
     const dataSeries = data.map((value, index) => ({
       y: value,

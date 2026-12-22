@@ -1,7 +1,9 @@
 import {
   ApplicationConfig,
   importProvidersFrom,
+  inject,
   isDevMode,
+  provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
 import {
@@ -20,6 +22,7 @@ import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { provideHighcharts } from 'highcharts-angular';
+import { BrandService } from './@core/brand/brand.service';
 import { authInterceptor } from './@core/interceptors/auth.interceptor';
 import { errorHandlerInterceptor } from './@core/interceptors/error-handler.interceptor';
 import { retryInterceptor } from './@core/interceptors/retry.interceptor';
@@ -58,5 +61,7 @@ export const appConfig: ApplicationConfig = {
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
     provideHighcharts(),
     provideNativeDateAdapter(),
+    // The brand of the address the app was opened on, before anything shows.
+    provideAppInitializer(() => inject(BrandService).load()),
   ],
 };

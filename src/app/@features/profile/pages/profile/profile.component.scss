@@ -45,8 +45,8 @@
     width: 72px;
     height: 72px;
     border-radius: 50%;
-    background: rgb(119 187 255 / 20%);
-    color: #2793ff;
+    background: color-mix(in srgb, var(--brand-secondary) 20%, transparent);
+    color: var(--brand-primary);
     font-size: 1.5rem;
     font-weight: 500;
     letter-spacing: 0.02em;
@@ -94,12 +94,12 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #2793ff;
-  background: rgb(119 187 255 / 18%);
+  color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 
   &--solid {
     color: #fff;
-    background: #2793ff;
+    background: var(--brand-primary);
   }
 }
 
@@ -126,8 +126,8 @@
   gap: 4px;
   padding: 16px 24px;
   border-radius: 12px;
-  background: rgb(119 187 255 / 12%);
-  border: 1px solid rgb(39 147 255 / 25%);
+  background: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 25%, transparent);
 
   &__name {
     margin: 0;
@@ -216,7 +216,7 @@
 }
 
 a.tap {
-  color: #2793ff;
+  color: var(--brand-primary);
   text-decoration: none;
 
   &:hover {

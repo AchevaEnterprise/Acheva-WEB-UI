@@ -258,7 +258,9 @@
               </div>
               @if (p.account.joinedAt) {
                 <div class="glance__wide">
-                  <dt class="acva-caption muted">On Acheva since</dt>
+                  <dt class="acva-caption muted">
+                    On {{ brand.name() }} since
+                  </dt>
                   <dd class="acva-para-1">
                     {{ p.account.joinedAt | date: 'd MMMM y' }}
                   </dd>
@@ -321,8 +323,8 @@
               } @else {
                 <p class="empty acva-para-1 muted">
                   No earlier holder recorded. When a new
-                  {{ p.account.office }} takes over, Acheva records it and the
-                  account asks them for their name.
+                  {{ p.account.office }} takes over, {{ brand.name() }} records
+                  it and the account asks them for their name.
                 </p>
               }
             </section>

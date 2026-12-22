@@ -1,6 +1,7 @@
-import { Component, computed, input, effect } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import * as Highcharts from 'highcharts';
 import { HighchartsChartComponent } from 'highcharts-angular';
+import { BrandService } from '../../../../@core/brand/brand.service';
 
 @Component({
   selector: 'app-chart',
@@ -10,6 +11,7 @@ import { HighchartsChartComponent } from 'highcharts-angular';
   styleUrl: './chart.component.scss',
 })
 export class ChartComponent {
+  private readonly brand = inject(BrandService);
   Highcharts: typeof Highcharts = Highcharts;
 
   chart = input<{ courseCode: string; passRate: number; failRate: number }[]>(
@@ -78,11 +80,15 @@ export class ChartComponent {
         {
           type: 'column',
           name: 'Pass Rate',
+          // Highcharts' own blue and purple until 2026-12-22. Pass is the
+          // brand's colour (a partner's on its address), fail the app's red.
+          color: this.brand.primary(),
           data: data.map((d) => Number(d.passRate.toFixed(2))),
         },
         {
           type: 'column',
           name: 'Fail Rate',
+          color: '#D8315B',
           data: data.map((d) => Number(d.failRate.toFixed(2))),
         },
       ],

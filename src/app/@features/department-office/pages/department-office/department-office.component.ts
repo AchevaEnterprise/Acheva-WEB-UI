@@ -40,6 +40,9 @@ import {
 } from '../../models/archive-sheet.model';
 import { OldResultsReviewService } from '../../services/old-results-review.service';
 import { MessagingService } from '../../../messaging/services/messaging.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
+import { AuthenticationService } from '../../../auth/service/auth.service';
+import { emailPlaceholder } from '../../../../@core/utility/email-placeholder';
 
 /**
  * Department Office (the user, 2026-12-13): the Head invites the 1–7 people
@@ -64,6 +67,7 @@ import { MessagingService } from '../../../messaging/services/messaging.service'
   styleUrl: './department-office.component.scss',
 })
 export class DepartmentOfficeComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly service = inject(DepartmentOfficeService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
@@ -72,6 +76,12 @@ export class DepartmentOfficeComponent implements OnInit {
   private readonly review = inject(OldResultsReviewService);
   private readonly router = inject(Router);
   private readonly messaging = inject(MessagingService);
+  private readonly auth = inject(AuthenticationService);
+
+  /** The invite box's example address, on the Head's own email domain. */
+  readonly emailExample = computed(() =>
+    emailPlaceholder('name', this.auth.activeAccount()?.email)
+  );
 
   readonly loading = signal(true);
   /** Old result sheets the office sent (2026-12-13): which box is open, and its rows. */

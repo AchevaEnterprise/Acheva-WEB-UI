@@ -2,7 +2,7 @@
    Brand blue is the only accent; green is off-palette. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 
 :host {
@@ -60,7 +60,7 @@ $ink: #10243a;
 }
 
 .chip:hover {
-  border-color: #c7dcf5;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
 }
 
 .chip:focus-visible {
@@ -132,12 +132,12 @@ $ink: #10243a;
 
 .link {
   padding: 6px 12px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   background: #fff;
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
-  color: #2793ff;
+  color: var(--brand-primary);
   text-decoration: none;
   border-radius: 8px;
 }
@@ -163,8 +163,8 @@ $ink: #10243a;
 }
 
 .pill--paid {
-  background: #e8f3ff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .pill--partial {
@@ -182,7 +182,7 @@ $ink: #10243a;
 .breakdown {
   padding: 16px;
   border-top: 1px solid $border;
-  background: #fbfdff;
+  background: color-mix(in srgb, var(--brand-primary) 2%, #fff);
 }
 
 .breakdown ul {

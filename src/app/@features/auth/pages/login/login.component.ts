@@ -43,10 +43,15 @@ import { AuthBannerComponent } from '../../component/auth-banner/auth-banner.com
 import { AuthenticationService } from '../../service/auth.service';
 import { authErrorText } from '../../utils/auth-error';
 import { ToastService } from '../../../../@core/utility/toast.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
+import { BrandFooterComponent } from '../../../../@shared/components/brand-footer/brand-footer.component';
+import { BrandLogoComponent } from '../../../../@shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-login',
   imports: [
+    BrandFooterComponent,
+    BrandLogoComponent,
     CommonModule,
     RouterLink,
     AuthBannerComponent,
@@ -65,6 +70,7 @@ import { ToastService } from '../../../../@core/utility/toast.service';
   styleUrl: './login.component.scss',
 })
 export class LoginComponent implements AfterViewInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

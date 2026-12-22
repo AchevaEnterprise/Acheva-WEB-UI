@@ -342,11 +342,13 @@
                   [disabled]="busy() === 'upload'"
                   (change)="onPick($event)"
                 />
-                <img
+                <!-- app-svg, not img: it is drawn in the partner's colours. -->
+                <app-svg
                   src="icons/general/result-upload-icon.svg"
-                  alt=""
+                  svgWidth="32"
+                  svgHeight="32"
                   aria-hidden="true"
-                />
+                ></app-svg>
                 <span class="acva-para-1">
                   <span class="ce-drop__link">Choose files</span> or drop them
                   here

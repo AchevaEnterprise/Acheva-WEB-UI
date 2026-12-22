@@ -20,7 +20,11 @@ p {
   // actions rather than pass/fail — green is off-brand for Acheva.
 
   &.tone-brand {
-    color: #1268bf;
-    background-color: #2793ff1f;
+    color: color-mix(in srgb, var(--brand-primary) 71%, #000);
+    background-color: color-mix(
+      in srgb,
+      var(--brand-primary) 12.2%,
+      transparent
+    );
   }
 }

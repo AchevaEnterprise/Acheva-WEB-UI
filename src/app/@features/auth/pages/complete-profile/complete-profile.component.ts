@@ -31,6 +31,8 @@ import { SvgComponent } from '../../../../@shared/components/svg/svg.component';
 import { AuthBannerComponent } from '../../component/auth-banner/auth-banner.component';
 import { PasswordValidityComponent } from '../../component/password-validity/password-validity.component';
 import { AuthenticationService } from '../../service/auth.service';
+import { BrandService } from '../../../../@core/brand/brand.service';
+import { BrandLogoComponent } from '../../../../@shared/components/brand-logo/brand-logo.component';
 
 const STRONG = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
@@ -47,6 +49,7 @@ const STRONG = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
   selector: 'app-complete-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BrandLogoComponent,
     ReactiveFormsModule,
     RouterLink,
     MatFormFieldModule,
@@ -65,6 +68,7 @@ const STRONG = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
   ],
 })
 export class CompleteProfileComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

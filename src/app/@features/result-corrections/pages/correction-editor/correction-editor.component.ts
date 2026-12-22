@@ -25,6 +25,7 @@ import {
 import { missingMarksLabel } from '../../../../@core/utility/missing-marks';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
+import { SvgComponent } from '../../../../@shared/components/svg/svg.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import {
   StatusBadgeComponent,
@@ -121,6 +122,7 @@ const PART_NAMES: Readonly<Record<Part, string>> = {
     EmptyStateComponent,
     SkeletonTableComponent,
     StatusBadgeComponent,
+    SvgComponent,
   ],
   templateUrl: './correction-editor.component.html',
   styleUrl: './correction-editor.component.scss',

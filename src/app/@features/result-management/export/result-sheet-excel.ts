@@ -5,6 +5,7 @@ import {
   entryFootnote,
   formatSheetDate,
 } from './result-sheet-columns';
+import { brandNow, poweredBy } from '../../../@core/brand/brand-now';
 
 /**
  * The same Official Grade Report as a spreadsheet.
@@ -161,7 +162,7 @@ export function buildResultSheetRows(
   }
 
   rows.push(blank, [
-    `Issued from Acheva on ${formatSheetDate(sheet.generatedAt)}. ` +
+    `Issued from ${brandNow().name} on ${formatSheetDate(sheet.generatedAt)}${poweredBy()}. ` +
       `Approvals shown above are recorded electronically.`,
   ]);
 

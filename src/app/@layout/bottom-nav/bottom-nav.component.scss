@@ -56,10 +56,10 @@
 }
 
 .bnav__tab--on {
-  color: #2793ff;
+  color: var(--brand-primary);
 
   .bnav__pill {
-    background: rgb(119 187 255 / 24%);
+    background: color-mix(in srgb, var(--brand-secondary) 24%, transparent);
   }
 
   .bnav__label {
@@ -76,7 +76,7 @@
   padding: 0 5px;
   border: 2px solid #fff;
   border-radius: 999px;
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
   font-weight: 500;
   line-height: 14px;
@@ -91,5 +91,5 @@
   height: 9px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #2793ff;
+  background: var(--brand-primary);
 }

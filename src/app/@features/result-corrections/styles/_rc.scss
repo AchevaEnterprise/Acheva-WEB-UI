@@ -17,8 +17,8 @@
   background: #fff;
 
   &:focus-within {
-    border-color: #2793ff;
-    outline: 2px solid rgb(39 147 255 / 25%);
+    border-color: var(--brand-primary);
+    outline: 2px solid rgb(var(--brand-primary-rgb), 0.25);
   }
 
   img {
@@ -69,14 +69,14 @@
   &__waiting {
     padding: 0 8px;
     border-radius: 999px;
-    background: rgb(119 187 255 / 24%);
-    color: #2793ff;
+    background: rgb(var(--brand-secondary-rgb), 0.24);
+    color: var(--brand-primary);
     font-size: 0.75rem;
   }
 
   &--on {
-    border-color: #2793ff;
-    background: #2793ff;
+    border-color: var(--brand-primary);
+    background: var(--brand-primary);
     color: #fff;
 
     .rc-tab__count,
@@ -92,7 +92,7 @@
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid #2793ff;
+      outline: 2px solid var(--brand-primary);
       outline-offset: -2px;
     }
   }
@@ -106,17 +106,17 @@
   }
 
   tbody tr.rc-row--mine td {
-    background: rgb(119 187 255 / 10%);
+    background: rgb(var(--brand-secondary-rgb), 0.1);
   }
 
   tbody tr.rc-row--mine td:first-child {
-    box-shadow: inset 3px 0 0 #2793ff;
+    box-shadow: inset 3px 0 0 var(--brand-primary);
   }
 
   // After the row variants: a hovered row's tint wins over them anyway.
 
   tbody tr.rc-row:hover td {
-    background: rgb(119 187 255 / 8%);
+    background: rgb(var(--brand-secondary-rgb), 0.08);
   }
 }
 
@@ -126,7 +126,7 @@
   input {
     width: 16px;
     height: 16px;
-    accent-color: #2793ff;
+    accent-color: var(--brand-primary);
   }
 }
 
@@ -141,7 +141,7 @@
   margin-left: 8px;
   padding: 0 8px;
   border-radius: 999px;
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 500;
@@ -157,7 +157,7 @@
   margin-bottom: 16px;
   padding: 8px 16px;
   border-radius: 8px;
-  background: rgb(119 187 255 / 16%);
+  background: rgb(var(--brand-secondary-rgb), 0.16);
 
   &__actions {
     display: flex;
@@ -196,8 +196,8 @@
     }
 
     tbody tr.rc-row--mine {
-      border-color: #7bf;
-      background: rgb(119 187 255 / 10%);
+      border-color: var(--brand-secondary);
+      background: rgb(var(--brand-secondary-rgb), 0.1);
 
       td:first-child {
         box-shadow: none;

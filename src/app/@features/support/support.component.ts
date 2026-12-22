@@ -23,6 +23,7 @@ import {
   settleMessage,
 } from '../messaging/utils/inbox-sync';
 import { sendFailureText } from '../messaging/utils/send-failure';
+import { BrandService } from '../../@core/brand/brand.service';
 
 /**
  * Support — one thread with the Acheva desk.
@@ -46,6 +47,7 @@ import { sendFailureText } from '../messaging/utils/send-failure';
   styleUrl: './support.component.scss',
 })
 export class SupportComponent implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly messaging = inject(MessagingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);

@@ -4,7 +4,13 @@
   <!-- Blue gradient header -->
   <div
     class="px-5 py-5 text-white relative flex flex-col gap-3"
-    style="background: linear-gradient(135deg, #2793ff 0%, #134980 100%)"
+    style="
+      background: linear-gradient(
+        135deg,
+        var(--brand-primary) 0%,
+        color-mix(in srgb, var(--brand-primary) 50%, #000) 100%
+      );
+    "
   >
     @if (courseCode()) {
       <span
@@ -48,7 +54,7 @@
     <div class="flex items-center justify-between">
       <span class="acva-para-1 text-neutral-500">Course Load</span>
       <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-[#E7F1FF] text-[#2793FF] acva-caption fw-500"
+        class="inline-flex items-center px-2 py-1 rounded-md bg-brand/10 text-brand acva-caption fw-500"
       >
         {{ courseLoadLabel() }}
       </span>

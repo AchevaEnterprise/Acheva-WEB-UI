@@ -270,7 +270,7 @@ import {
       left: 50%;
       z-index: 1;
       transform: translate(-50%, -50%) rotate(-24deg);
-      color: #2793ff;
+      color: var(--brand-primary);
       opacity: 0.1;
       font-size: clamp(64px, 12vw, 160px);
       font-weight: 500;
@@ -281,7 +281,7 @@ import {
     }
     .paper p.paper__official {
       margin-top: 12px;
-      color: #2793ff;
+      color: var(--brand-primary);
       font-size: 12px;
     }
     .paper p {
@@ -373,7 +373,7 @@ import {
       margin-top: 4px;
     }
     .paper__signs span {
-      color: #2793ff;
+      color: var(--brand-primary);
       font-weight: 400;
     }
     @media (width <= 999px) {

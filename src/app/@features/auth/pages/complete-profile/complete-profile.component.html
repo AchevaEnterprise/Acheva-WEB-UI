@@ -12,14 +12,18 @@
     (submit)="$event.preventDefault(); save()"
   >
     <div class="acheva-logo-container logo-md">
-      <app-svg
-        src="icons/logos/acheva-letter.svg"
-        [svgWidth]="'3rem'"
-      ></app-svg>
-      <app-svg
-        class="company-logo-name"
-        src="icons/logos/company-name-logo.svg"
-      ></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg
+          src="icons/logos/acheva-letter.svg"
+          [svgWidth]="'3rem'"
+        ></app-svg>
+        <app-svg
+          class="company-logo-name"
+          src="icons/logos/company-name-logo.svg"
+        ></app-svg>
+      } @else {
+        <app-brand-logo />
+      }
     </div>
 
     @if (held(); as held) {
@@ -34,8 +38,8 @@
           </p>
           <p class="acva-para-1 text-neutral-500 m-0 mt-1">
             @if (isNewHolder()) {
-              Acheva has recorded a new holder for this account. Give your
-              details and choose a new password to finish signing in.
+              {{ brand.name() }} has recorded a new holder for this account.
+              Give your details and choose a new password to finish signing in.
             } @else {
               This office signs results in its holder's name. Give yours to
               finish signing in — you only do this once.

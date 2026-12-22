@@ -58,8 +58,8 @@
   font-weight: 600;
 
   &[data-status='ACTIVE'] {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &[data-status='PENDING_CA_APPROVAL'] {
@@ -119,7 +119,7 @@
     color: #111827;
 
     &--siwes {
-      color: #134980;
+      color: color-mix(in srgb, var(--brand-primary) 50%, #000);
     }
   }
 
@@ -147,7 +147,7 @@
   &__fill {
     height: 100%;
     border-radius: 999px;
-    background: #2793ff;
+    background: var(--brand-primary);
     transition: width 0.3s ease;
 
     &--over {
@@ -270,8 +270,8 @@
   letter-spacing: 0.04em;
 
   &--compulsory {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &--elective {
@@ -369,7 +369,7 @@
   &__value {
     font-size: 2rem;
     font-weight: 700;
-    color: #134980;
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 }
 

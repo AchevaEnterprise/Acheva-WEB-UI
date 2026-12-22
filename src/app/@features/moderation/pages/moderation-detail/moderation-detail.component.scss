@@ -53,8 +53,8 @@ $shell-min-height: calc(100dvh - 9rem);
     border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 600;
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
 
     &[data-variant='draft'] {
       background: #f3f4f6;
@@ -62,13 +62,13 @@ $shell-min-height: calc(100dvh - 9rem);
     }
 
     &[data-variant='ready'] {
-      background: #dbeafe;
-      color: #1d4ed8;
+      background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+      color: color-mix(in srgb, var(--brand-primary) 73%, #000);
     }
 
     &[data-variant='published'] {
-      background: #e8f3ff;
-      color: #2793ff;
+      background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+      color: var(--brand-primary);
     }
 
     &[data-variant='rejected'] {
@@ -100,7 +100,7 @@ $shell-min-height: calc(100dvh - 9rem);
     gap: 1rem;
     background: #fff;
     border: 1px solid #e5e7eb;
-    border-left: 3px solid #2793ff;
+    border-left: 3px solid var(--brand-primary);
     border-radius: 8px;
     padding: 1rem 1.5rem;
   }
@@ -112,7 +112,7 @@ $shell-min-height: calc(100dvh - 9rem);
   &__actions-mine {
     font-size: 0.875rem;
     font-weight: 600;
-    color: #134980;
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &__actions-buttons {
@@ -214,8 +214,8 @@ $shell-min-height: calc(100dvh - 9rem);
     }
 
     &--new {
-      background: #e8f3ff;
-      border: 1px solid #bfdbfe;
+      background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+      border: 1px solid color-mix(in srgb, var(--brand-primary) 30.5%, #fff);
     }
 
     &--empty {
@@ -273,7 +273,7 @@ $shell-min-height: calc(100dvh - 9rem);
   }
 
   &__col--new &__total {
-    color: #134980;
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 }
 
@@ -395,8 +395,8 @@ $shell-min-height: calc(100dvh - 9rem);
     font-weight: 600;
 
     &[data-status='pass'] {
-      background: #e8f3ff;
-      color: #134980;
+      background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+      color: color-mix(in srgb, var(--brand-primary) 50%, #000);
     }
 
     &[data-status='fail'] {
@@ -430,7 +430,7 @@ $shell-min-height: calc(100dvh - 9rem);
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #2793ff;
+      background: var(--brand-primary);
     }
   }
 }

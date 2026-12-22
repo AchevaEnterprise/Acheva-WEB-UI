@@ -6,8 +6,8 @@
     <p class="acva-para-1 text-neutral-500 m-0">
       The people who run your department's admin work. They sign in on the
       management portal, and their first job is bringing in the results of
-      students who left before Acheva. Results they bring in wait for your
-      approval.
+      students who left before {{ brand.name() }}. Results they bring in wait
+      for your approval.
     </p>
   </header>
 
@@ -140,7 +140,7 @@
                 type="email"
                 name="email"
                 autocomplete="off"
-                placeholder="name@futo.edu.ng"
+                [placeholder]="emailExample()"
                 [formControl]="email"
               />
             </mat-form-field>

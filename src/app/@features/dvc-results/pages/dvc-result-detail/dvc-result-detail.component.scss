@@ -5,7 +5,7 @@
 .det-back {
   display: inline-block;
   margin-bottom: 16px;
-  color: #2793ff;
+  color: var(--brand-primary);
   text-decoration: none;
 }
 
@@ -31,9 +31,9 @@
 
 .det-btn {
   padding: 8px 16px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   border-radius: 8px;
-  background: #2793ff;
+  background: var(--brand-primary);
   color: #fff;
   font: inherit;
   font-size: 0.875rem;
@@ -47,16 +47,16 @@
 
   &--outline {
     background: #fff;
-    color: #2793ff;
+    color: var(--brand-primary);
   }
 }
 
 .det-banner {
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid rgb(119 187 255 / 60%);
+  border: 1px solid color-mix(in srgb, var(--brand-secondary) 60%, transparent);
   border-radius: 8px;
-  background: rgb(119 187 255 / 14%);
+  background: color-mix(in srgb, var(--brand-secondary) 14%, transparent);
   color: #1f2937;
 
   p {
@@ -103,7 +103,7 @@
 /* On this viewer's desk: open it now. */
 
 .det-banner--mine {
-  border-color: #2793ff;
+  border-color: var(--brand-primary);
   border-left-width: 4px;
   background: #fff;
 
@@ -120,7 +120,7 @@
   background: #fff;
 
   summary {
-    color: #2793ff;
+    color: var(--brand-primary);
     cursor: pointer;
   }
 

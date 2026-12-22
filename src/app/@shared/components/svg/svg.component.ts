@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
+import { brandNow } from '../../../@core/brand/brand-now';
+import { brandSvg } from '../../../@core/brand/svg-brand-colours';
 
 @Component({
   selector: 'app-svg',
@@ -92,6 +94,9 @@ export class SvgComponent implements OnChanges, OnDestroy {
 
           const svgElement = (this.elementRef.nativeElement as HTMLElement)
             .firstElementChild;
+
+          // On a partner's address, Acheva's blues take the partner's colours.
+          if (svgElement && !brandNow().default) brandSvg(svgElement);
 
           // this.renderer.setStyle(svgElement, 'max-width', '100%');
 

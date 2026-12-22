@@ -22,8 +22,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgb(119 187 255 / 18%);
-  color: #2793ff;
+  background: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
+  color: var(--brand-primary);
 
   svg {
     width: 18px;

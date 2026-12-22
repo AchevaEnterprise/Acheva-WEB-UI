@@ -6,7 +6,7 @@
       outlined-outline-width: '.8px',
       outlined-container-shape: '8px',
       outlined-outline-color: #d9e1ec,
-      outlined-focus-outline-color: #77bbff,
+      outlined-focus-outline-color: var(--brand-secondary),
       outlined-input-text-placeholder-color: #b4b3b2,
     )
   );

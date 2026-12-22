@@ -1,3 +1,5 @@
+import { setBrandNow } from '../../../@core/brand/brand-now';
+import { ACHEVA_BRAND, IPublicBrand } from '../../../@core/brand/brand-rules';
 import { IResultSheet } from '../models/result-sheet.model';
 import { buildResultSheetPdf, headStamps } from './result-sheet-pdf';
 import { buildResultSheetRows } from './result-sheet-excel';
@@ -324,5 +326,41 @@ describe('result sheet spreadsheet', () => {
     expect(flat).toContain('C = 1');
     expect(flat).toContain('Grading System:');
     expect(flat).toContain('Approvals');
+  });
+});
+
+/** A partner's brand, as `BrandService` keeps it on that partner's address. */
+const REDLINE: IPublicBrand = {
+  ...ACHEVA_BRAND,
+  default: false,
+  name: 'Redline',
+  shortName: 'Redline',
+  colors: {
+    ...ACHEVA_BRAND.colors,
+    '--brand-primary': '#C62828',
+    '--brand-primary-rgb': '198, 40, 40',
+    '--brand-secondary': '#EF9A9A',
+    '--brand-secondary-rgb': '239, 154, 154',
+  },
+  showPoweredBy: true,
+};
+
+describe("result sheet on a partner's address (white-label §3)", () => {
+  afterEach(() => setBrandNow(ACHEVA_BRAND));
+
+  it('names the partner, with Powered by Acheva, in the PDF and the spreadsheet', () => {
+    setBrandNow(REDLINE);
+    const pdf = textOf(buildResultSheetPdf(sheet()).content).join(' ');
+    const rows = buildResultSheetRows(sheet()).flat().join(' | ');
+    expect(pdf).toContain('Generated from Redline on');
+    expect(pdf).toContain(' · Powered by Acheva.');
+    expect(rows).toContain('Issued from Redline on');
+    expect(rows).toContain(' · Powered by Acheva.');
+  });
+
+  it('says nothing of Acheva when Acheva has not switched "Powered by" on', () => {
+    setBrandNow({ ...REDLINE, showPoweredBy: false });
+    expect(textOf(buildResultSheetPdf(sheet()).content).join(' ')).not.toContain('Acheva');
+    expect(buildResultSheetRows(sheet()).flat().join(' | ')).not.toContain('Acheva');
   });
 });

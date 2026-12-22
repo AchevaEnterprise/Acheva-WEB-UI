@@ -1,9 +1,9 @@
-/* Extra Year and Previously Advised Sets. Brand blue and its #77BBFF tint
+/* Extra Year and Previously Advised Sets. Brand blue and its var(--brand-secondary) tint
    only; nothing heavier than 500. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 
 :host {
   display: block;
@@ -47,7 +47,7 @@ $tint: rgb(119 187 255 / 18%);
   cursor: pointer;
 
   &:hover {
-    border-color: #7bf;
+    border-color: var(--brand-secondary);
   }
 
   &__count {
@@ -121,11 +121,11 @@ $tint: rgb(119 187 255 / 18%);
 
   &:hover td,
   &.is-selected td {
-    background: #f8fbff;
+    background: color-mix(in srgb, var(--brand-secondary) 5.5%, #fff);
   }
 
   &:focus-visible {
-    outline: 2px solid #7bf;
+    outline: 2px solid var(--brand-secondary);
     outline-offset: -2px;
   }
 }
@@ -162,7 +162,7 @@ $tint: rgb(119 187 255 / 18%);
   &--outline {
     background: transparent;
     color: $brand;
-    box-shadow: inset 0 0 0 1px #7bf;
+    box-shadow: inset 0 0 0 1px var(--brand-secondary);
   }
 }
 

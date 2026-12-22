@@ -1,9 +1,9 @@
-/* A coordinator's scoring patterns. Brand blue and its #77BBFF tint only;
+/* A coordinator's scoring patterns. Brand blue and its var(--brand-secondary) tint only;
    nothing heavier than 500; buttons bordered at 14px / 400. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 
 :host {
   display: block;
@@ -117,7 +117,8 @@ $tint: rgb(119 187 255 / 18%);
 
     &:focus {
       border-color: $brand;
-      outline: 2px solid rgb(39 147 255 / 25%);
+      outline: 2px solid
+        color-mix(in srgb, var(--brand-primary) 25%, transparent);
     }
   }
 }
@@ -150,7 +151,7 @@ $tint: rgb(119 187 255 / 18%);
   &--set {
     border-color: transparent;
     background: $tint;
-    color: #12508f;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   }
 
   &--todo {
@@ -180,7 +181,7 @@ $tint: rgb(119 187 255 / 18%);
   }
 
   &:hover:not(:disabled) {
-    background: #1a7fe6;
+    background: color-mix(in srgb, var(--brand-primary) 87%, #000);
   }
 }
 
@@ -216,5 +217,5 @@ $tint: rgb(119 187 255 / 18%);
 .cs-card__locked {
   display: block;
   margin-top: 4px;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }

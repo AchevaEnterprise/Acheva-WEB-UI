@@ -85,7 +85,7 @@
 }
 
 .selected {
-  background-color: #e1f0ff;
+  background-color: color-mix(in srgb, var(--brand-primary) 14%, #fff);
 }
 
 .rejected {

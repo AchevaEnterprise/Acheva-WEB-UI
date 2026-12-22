@@ -62,7 +62,10 @@ export type TickState = 'none' | 'sent' | 'read';
        brand blue on a white ground, plain white inside a blue bubble, where a
        blue tick on blue would be the one state nobody could see. */
     .ticks--read {
-      color: var(--tick-read, #0b3d6e);
+      color: var(
+        --tick-read,
+        color-mix(in srgb, var(--brand-primary) 41%, #000)
+      );
       opacity: 1;
     }
   `,

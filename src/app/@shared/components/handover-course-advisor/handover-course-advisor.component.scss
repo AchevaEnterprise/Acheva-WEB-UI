@@ -1,7 +1,7 @@
 /* Handing a cohort to another Course Advisor. Brand blue only. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 
 /* Material's dialog surface carries no padding in this app, so the panel
@@ -34,16 +34,16 @@ $ink: #10243a;
 }
 
 .panel {
-  border: 1px solid #bcdcff;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 31.5%, #fff);
   border-radius: 12px;
-  background: #f2f8ff;
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
   padding: 16px;
 }
 
 .panel__head {
   margin: 0 0 8px;
   letter-spacing: 0.06em;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .panel ul {
@@ -66,13 +66,13 @@ $ink: #10243a;
   min-width: 1.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .panel__foot {
   margin: 12px 0 0;
   padding-top: 10px;
-  border-top: 1px solid #bcdcff;
+  border-top: 1px solid color-mix(in srgb, var(--brand-primary) 31.5%, #fff);
   color: #4a5a6a;
   line-height: 1.5;
 }
