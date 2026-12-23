@@ -49,6 +49,7 @@
     "test:partner-billing-ui": "node scripts/partner-billing-ui-harness.mjs",
     "test:partner-billing-admin-ui": "node scripts/partner-billing-admin-ui-harness.mjs",
     "test:service-charge-ui": "node scripts/service-charge-ui-harness.mjs",
+    "test:partner-invoices-ui": "node scripts/partner-invoices-ui-harness.mjs",
     "test:partners-admin-ui": "node scripts/partners-admin-ui-harness.mjs",
     "test:feature-switches-ui": "node scripts/feature-switches-ui-harness.mjs",
     "test:white-label-ui": "node scripts/white-label-ui-harness.mjs"
