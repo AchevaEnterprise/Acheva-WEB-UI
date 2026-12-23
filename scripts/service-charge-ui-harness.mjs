@@ -15,6 +15,12 @@
  * the partner's colours, Acheva named nowhere, and where every request
  * went.
  *
+ * Departmental Dues too (the user's choice, 2026-12-23: no Acheva fee on
+ * dues at a partner's university; the student pays Paystack's charge on
+ * top, as for school fees). On the partner's address the dues page names
+ * the charge and Pay and Pay the balance carry the total; at Acheva's own
+ * university nothing is added.
+ *
  *   SC_API=http://localhost:3100 npm run test:service-charge-ui
  *
  * Needs the student portal on :4201 (SC_STUDENT) and a test API (SC_API)
@@ -46,6 +52,7 @@ const CHECKOUT = 'https://checkout.paystack.test';
 const STAMP = Date.now().toString(36);
 const DOMAIN = 'e2e.acheva.test';
 const SESSION = '2026/2027';
+const DUES_KOBO = 3_750_000; // ₦37,500, in two payments
 const BRAND = 'Lumora';
 /** The partner's colours: purple, nothing like Acheva's blue. */
 const PRIMARY = '#6A1B9A';
@@ -102,6 +109,18 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const octet = () => (Math.random() * 250 + 1) | 0;
 const address = () => `10.${octet()}.${octet()}.${octet()}`;
 /** Kobo as the portal prints it: ₦2,030.46. */
+/** Paystack's local pricing and the total that leaves `kobo` in full, as the API has them. */
+const paystackOn = (total) => Math.min(Math.ceil((total * 15) / 1000) + (total < 250_000 ? 0 : 10_000), 200_000);
+const grossUp = (kobo) => {
+  let total = kobo;
+  for (let i = 0; i < 20; i += 1) {
+    const next = kobo + paystackOn(total);
+    if (next === total) break;
+    total = next;
+  }
+  while (total - paystackOn(total) < kobo) total += 1;
+  return { totalKobo: total, chargeKobo: total - kobo };
+};
 const naira = (kobo) => `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const lagosToday = () => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
 
@@ -474,7 +493,7 @@ async function shot(page, name) {
 await mongoose.connect(uri);
 const db = mongoose.connection.db;
 const { ObjectId } = mongoose.Types;
-const made = { admins: [], partners: [], users: [], schools: [], faculties: [], departments: [], students: [], settings: [] };
+const made = { admins: [], partners: [], users: [], schools: [], faculties: [], departments: [], students: [], settings: [], dues: [] };
 const settingsBefore = await db.collection('platformsettings').findOne({ key: 'GLOBAL' });
 let browser;
 let serverUp = false;
@@ -517,7 +536,7 @@ async function stageUniversity(partnerId, tag, names) {
     made.students.push(_id);
     out[first] = { _id, id: String(_id), email };
   }
-  return { schoolId, students: out };
+  return { schoolId, facultyId, departmentId, students: out };
 }
 
 async function signInStudent(email) {
@@ -586,6 +605,22 @@ try {
 
   const U = await stageUniversity(partnerId, 'U', ['Ada', 'Bola']);
   const W = await stageUniversity(acheva._id, 'W', ['Femi']);
+  // Departmental dues at both (the user's choice, 2026-12-23): at the partner's university the
+  // student pays Paystack's charge on top; at Acheva's, nothing is added.
+  for (const uni of [U, W]) {
+    const dueId = new ObjectId();
+    await db.collection('dues').insertOne({
+      _id: dueId, createdBy: adminId, updatedBy: null, department: uni.departmentId, faculty: uni.facultyId, school: uni.schoolId,
+      name: `Departmental dues ${STAMP}`, description: null, amount: DUES_KOBO, session: SESSION, mirroredFromSession: null,
+      instalments: [
+        { position: 1, amount: DUES_KOBO / 2, dueDate: new Date('2027-01-31T00:00:00Z'), note: null },
+        { position: 2, amount: DUES_KOBO / 2, dueDate: new Date('2027-06-30T00:00:00Z'), note: null },
+      ],
+      type: 'DEPARTMENTAL', frequency: 'ONE_TIME', status: 'ACTIVE', currency: 'NGN', metadata: {}, level: 'EVERY_YEAR',
+      publishedAt: now, collectionStartedAt: null, closedAt: null, amountHistory: [], createdAt: now, updatedAt: now,
+    });
+    made.dues.push(dueId);
+  }
 
   const connected = await call('PUT', '/partners/me/billing/paystack', { token: ownerToken, body: { secretKey: KEY } });
   if (connected.status !== 200) {
@@ -728,6 +763,31 @@ try {
   check('…for the session, ₦2,000.00, Paid', rowText.includes(SESSION) && rowText.includes(naira(200_000)) && rowText.includes('Paid'), rowText);
   await adaCtx.close();
 
+  // ── Departmental dues on the partner's address: Paystack's charge on top ──
+  const duesCtx = await newContext(browser, seedFor(sessions.Ada));
+  const dues = await newPage(duesCtx, 'ada-dues');
+  await open(dues, PARTNER_APP, '/dues', dues.locator('#dues-amount'));
+  const half = DUES_KOBO / 2;
+  const chargeLine = dues.locator('#dues-amount-charge');
+  check("dues: the partner's student is told Paystack's charge is paid on top", await within(chargeLine), await text(dues.locator('app-dues')));
+  check(
+    '…naming what goes to the dues and what Paystack takes',
+    (await text(chargeLine)) === `${naira(half)} goes to your dues; ${naira(grossUp(half).chargeKobo)} is Paystack's charge, paid on top.`,
+    await text(chargeLine),
+  );
+  const duesPay = dues.locator('app-dues button', { hasText: 'with Paystack' });
+  check('…and Pay names the total', (await text(duesPay)) === `Pay ${naira(grossUp(half).totalKobo)} with Paystack`, await text(duesPay));
+  const duesBalance = dues.locator('app-dues button', { hasText: 'Pay the balance' });
+  check('…as does paying the balance', (await text(duesBalance)) === `Pay the balance · ${naira(grossUp(DUES_KOBO).totalKobo)}`, await text(duesBalance));
+  await dues.locator('#dues-amount').fill('20,000');
+  await expectSoon('…and both follow the amount typed', textSoon(chargeLine, `${naira(2_000_000)} goes to your dues; ${naira(grossUp(2_000_000).chargeKobo)} is Paystack's charge, paid on top.`));
+  check('…Pay too', (await text(duesPay)) === `Pay ${naira(grossUp(2_000_000).totalKobo)} with Paystack`, await text(duesPay));
+  problems = await houseRules(dues, 'app-dues');
+  check('dues: house rules', problems.length === 0, problems.join('; '));
+  check('dues: Acheva is named nowhere', !/acheva/i.test(await readable(dues)));
+  await shot(dues, 'dues-partner');
+  await duesCtx.close();
+
   // ── Bola: payments paused, then resumed ───────────────────────────────────
   const stopped = await call('POST', `/partners/admin/${partnerId}/billing/paystack/stop`, { token: adminToken, body: { reason: STOP_REASON } });
   if (stopped.status !== 201) throw new Error(`stop → ${stopped.status} ${stopped.message}`);
@@ -759,6 +819,10 @@ try {
   check('…and a typed address goes to the dashboard', new URL(femi.url()).pathname === '/dashboard', femi.url());
   const femiToasts = await takeToasts(femi);
   check('…without a word of error', femiToasts.length === 0, femiToasts.join(' | '));
+  await open(femi, STUDENT_APP, '/dues', femi.locator('#dues-amount'));
+  check("dues at Acheva's own university add nothing on top", (await femi.locator('#dues-amount-charge').count()) === 0);
+  const femiPay = femi.locator('app-dues button', { hasText: 'with Paystack' });
+  check('…and Pay names the dues alone', (await text(femiPay)) === `Pay ${naira(DUES_KOBO / 2)} with Paystack`, await text(femiPay));
   await femiCtx.close();
 
   // ── A phone: Bola, on the partner's address ───────────────────────────────
@@ -836,6 +900,7 @@ try {
   await db.collection('partnerusers').deleteMany({ _id: { $in: made.users } });
   await db.collection('admins').deleteMany({ _id: { $in: made.admins } });
   await db.collection('students').deleteMany({ _id: { $in: made.students } });
+  await db.collection('dues').deleteMany({ _id: { $in: made.dues } });
   await db.collection('schoolsettings').deleteMany({ _id: { $in: made.settings } });
   await db.collection('departments').deleteMany({ _id: { $in: made.departments } });
   await db.collection('faculties').deleteMany({ _id: { $in: made.faculties } });
