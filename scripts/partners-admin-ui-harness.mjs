@@ -107,7 +107,7 @@ const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function inviteLink(email, offset) {
   const pattern = new RegExp(`partner invite for ${escapeRe(email)}: (\\S+)`, 'gi');
   for (let i = 0; i < 60; i += 1) {
-    const found = [...plain(readFileSync(LOG, 'utf8').slice(offset)).matchAll(pattern)];
+    const found = [...plain(readFileSync(LOG).subarray(offset).toString('utf8')).matchAll(pattern)];
     if (found.length) return found.at(-1)[1];
     await sleep(250);
   }

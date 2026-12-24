@@ -87,7 +87,7 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function codeFromLog(email, offset) {
   const pattern = new RegExp(`sign-in code for ${escape(email)}: (\\d{6})`, 'gi');
   for (let i = 0; i < 60; i += 1) {
-    const found = [...readFileSync(LOG, 'utf8').slice(offset).matchAll(pattern)];
+    const found = [...readFileSync(LOG).subarray(offset).toString('utf8').matchAll(pattern)];
     if (found.length) return found.at(-1)[1];
     await sleep(250);
   }
@@ -349,7 +349,7 @@ try {
       .then(() => true, () => false);
     const codeAsked = await laptop.page.locator('app-device-code-step').isVisible().catch(() => false);
     await sleep(1000);
-    const mailed = new RegExp(`sign-in code for ${escape(ACCOUNTS.staff)}`, 'i').test(readFileSync(LOG, 'utf8').slice(offset));
+    const mailed = new RegExp(`sign-in code for ${escape(ACCOUNTS.staff)}`, 'i').test(readFileSync(LOG).subarray(offset).toString('utf8'));
     check('staff: a remembered browser signs in again with no code', straightIn && !codeAsked && !mailed, laptop.page.url());
   }
 } catch (error) {

@@ -8,9 +8,12 @@
  * reads who paid, follows the payments and downloads them, watches the
  * partner's Paystack (sets Acheva's share up again, stops students'
  * payments, is refused a resume while the split is wrong, resumes), opens
- * the bell's notice, reads the partner's Activity, and sets Acheva's
- * settlement account. A partner that is not live counts nobody. Then
- * phones, the house rules and where every request went.
+ * the bell's notice, watches dues and school fees on their Paystack (Check
+ * now, a subaccount pointed elsewhere stopping them, a refused resume, a
+ * resume, a stop by hand), reads each kind of payment, reads the partner's
+ * Activity, and sets Acheva's settlement account. A partner that is not
+ * live counts nobody. Then phones, the house rules and where every request
+ * went.
  *
  *   PBA_API=http://localhost:3100 PBA_API_LOG=<that server's log> \
  *   PBA_ADMIN_APP=http://localhost:4300 npm run test:partner-billing-admin-ui
@@ -55,6 +58,7 @@ const ADMIN_EMAIL = `pba.admin.${STAMP}@${DOMAIN}`;
 const ADMIN_PASSWORD = 'Billing-Admin-UI-7q!';
 const PARTNER_PASSWORD = 'Billing-Admin-Partner-7q!';
 const STOP_REASON = 'Invoice 7 is overdue.';
+const PAYOUT_STOP_REASON = 'Their dues subaccount is being reviewed.';
 const DESKTOP = { width: 1440, height: 1000 };
 const PHONE = { width: 390, height: 844 };
 
@@ -125,7 +129,7 @@ function openSealed(body) {
 // ── The server's log (emails are written there) ─────────────────────────────
 const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, '');
 const logSize = () => statSync(LOG).size;
-const logSince = (offset) => plain(readFileSync(LOG, 'utf8').slice(offset));
+const logSince = (offset) => plain(readFileSync(LOG).subarray(offset).toString('utf8'));
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Whether an email to `to` with `subject` was written to the log after `offset` (it is sent a moment after the answer). */
 async function emailed(to, subject, offset) {
@@ -153,7 +157,7 @@ const nairaOf = (text) => Number(String(text).replace(/[^\d.]/g, ''));
 
 // ── The stand-in for the partners' Paystack ─────────────────────────────────
 const KEY_A = `sk_test_${randomBytes(24).toString('hex')}`;
-const fake = { keys: new Set([KEY_A]), books: new Map(), requests: [] };
+const fake = { keys: new Set([KEY_A]), books: new Map(), requests: [], updates: [], ignoreUpdates: false };
 const booksFor = (key) => {
   if (!fake.books.has(key)) fake.books.set(key, { subaccounts: new Map(), transactions: new Map() });
   return fake.books.get(key);
@@ -195,6 +199,23 @@ const server = createServer((req, res) => {
     if (req.method === 'GET' && subMatch) {
       const sub = books.subaccounts.get(decodeURIComponent(subMatch[1]));
       return sub ? reply(res, 200, { status: true, message: 'Subaccount retrieved', data: sub }) : reply(res, 404, { status: false, message: 'Subaccount not found' });
+    }
+    // Acheva resuming dues and school fees puts each subaccount back. With
+    // `ignoreUpdates` the answer is a success that changes nothing, as from a
+    // partner whose Paystack keeps the subaccount pointed elsewhere.
+    if (req.method === 'PUT' && subMatch) {
+      const sub = books.subaccounts.get(decodeURIComponent(subMatch[1]));
+      if (!sub) return reply(res, 404, { status: false, message: 'Subaccount not found' });
+      fake.updates.push({ code: sub.subaccount_code, body });
+      if (!fake.ignoreUpdates) {
+        if (body.business_name !== undefined) sub.business_name = body.business_name;
+        if (body.account_number !== undefined) sub.account_number = body.account_number;
+        if (body.settlement_bank !== undefined) sub.bank = body.settlement_bank === '044' ? 1 : 99;
+        if (body.percentage_charge !== undefined) sub.percentage_charge = Number(body.percentage_charge);
+        if (body.active !== undefined) sub.active = body.active !== false;
+        if (body.description !== undefined) sub.description = body.description;
+      }
+      return reply(res, 200, { status: true, message: 'Subaccount updated', data: sub });
     }
     if (req.method === 'POST' && url.pathname === '/transaction/initialize') {
       books.transactions.set(body.reference, { ...body, status: 'abandoned' });
@@ -469,7 +490,7 @@ async function shot(page, name) {
 await mongoose.connect(uri);
 const db = mongoose.connection.db;
 const { ObjectId } = mongoose.Types;
-const made = { admins: [], partners: [], users: [], schools: [], faculties: [], departments: [], students: [], settings: [] };
+const made = { admins: [], partners: [], users: [], schools: [], faculties: [], departments: [], students: [], settings: [], accounts: [] };
 const settingsBefore = await db.collection('platformsettings').findOne({ key: 'GLOBAL' });
 let browser;
 let serverUp = false;
@@ -552,7 +573,7 @@ async function stageUniversity(partnerId, tag, students) {
     return out[first];
   };
   for (const [first, extra] of Object.entries(students)) await add(first, extra);
-  return { schoolId, id: String(schoolId), name, students: out, add };
+  return { schoolId, id: String(schoolId), name, facultyId, departmentId, departmentName: `Department ${tag} ${STAMP}`, students: out, add };
 }
 
 /** A student opens their service charge and goes to Paystack; returns the reference. */
@@ -960,6 +981,255 @@ try {
   check('…the stop banner and the problem are gone', (await page.getByTestId('billing-paystack-stopped').count()) === 0 && (await page.getByTestId('billing-paystack-problem').count()) === 0);
   check('the owner is emailed that students can pay again', await emailed(A.owner, 'Students can pay the charge per student again', offset));
 
+  // ── Dues and school fees on their Paystack ────────────────────────────────
+  // The university's school-fees account and a department's dues account,
+  // with the subaccount Acheva made for the dues on their Paystack, and two
+  // dues paid there. Staged: `test:partner-payouts` in acheva-nestjs makes
+  // them through real checkouts. (Number, bank) is unique, so the numbers
+  // are drawn fresh.
+  const freeNumber = async () => {
+    for (;;) {
+      const number = `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+      if (!(await db.collection('accounts').findOne({ accountNumber: number, bankCode: '000014' }))) return number;
+    }
+  };
+  const duesNumber = await freeNumber();
+  let feesNumber = await freeNumber();
+  while (feesNumber === duesNumber) feesNumber = await freeNumber();
+  const stagedAt = new Date(Date.now() - 60_000);
+  const duesAccountId = new ObjectId();
+  const feesAccountId = new ObjectId();
+  await db.collection('accounts').insertMany([
+    {
+      _id: duesAccountId, purpose: 'DEPARTMENT_DUES', department: U.departmentId, faculty: U.facultyId, accountName: 'BILLING DEPARTMENT DUES',
+      accountNumber: duesNumber, bankCode: '000014', currency: 'NGN', createdBy: adminId, createdAt: stagedAt, updatedAt: stagedAt,
+    },
+    {
+      _id: feesAccountId, purpose: 'SCHOOL_FEES', department: null, school: U.schoolId, accountName: 'BILLING UNIVERSITY FEES',
+      accountNumber: feesNumber, bankCode: '000014', currency: 'NGN', createdBy: adminId, createdAt: stagedAt, updatedAt: stagedAt,
+    },
+  ]);
+  made.accounts.push(duesAccountId, feesAccountId);
+  const duesCode = `ACCT_${randomBytes(6).toString('hex')}`;
+  const duesSub = {
+    subaccount_code: duesCode, business_name: `${U.departmentName} dues, ${U.name}`, account_number: duesNumber, settlement_bank: 'Access Bank',
+    bank: 1, percentage_charge: 0, account_name: 'BILLING DEPARTMENT DUES', active: true, id: Math.floor(Math.random() * 1e6),
+  };
+  booksFor(KEY_A).subaccounts.set(duesCode, duesSub);
+  // Since 2026-12-24 every payment on a partner's Paystack names the key it
+  // was opened with, so the staged dues name the key in use, as the API would.
+  const connection = await db.collection('partnerpaystacks').findOne({ partner: A._id });
+  const connectedAt = connection?.connectedAt ?? null;
+  await db.collection('partnerpayouts').insertOne({
+    partner: A._id, account: duesAccountId, purpose: 'DEPARTMENT_DUES', school: U.schoolId, department: U.departmentId, bankCode: '000014',
+    accountNumber: duesNumber, subaccountCode: duesCode, bankId: 1, accountName: 'BILLING DEPARTMENT DUES', madeUnder: connectedAt,
+    madeAt: stagedAt, claimedAt: null, checkedAt: stagedAt, problem: null, failedAt: null, lastError: null, createdAt: stagedAt, updatedAt: stagedAt,
+  });
+  // ₦5,000.00 each, with Paystack's charge on top; Bola paid with a card Paystack charged more for.
+  const bolaNote = 'The payout account received ₦4,990.00 of ₦5,000.00: Paystack charged more than its local pricing.';
+  const duesPaid = (student, ref, note) => ({
+    ref, type: 'DUES', amount: 500_000, charge: 0, currency: 'NGN', payer: student._id, due: null, session: SESSION, department: U.departmentId,
+    partner: A._id, school: U.schoolId, paystackKey: connection?.key ?? null, status: 'COMPLETED', retryCount: 0,
+    metadata: {
+      processingFeeKobo: 17_767, totalChargedKobo: 517_767,
+      payoutCheck: { checkedAt: stagedAt, problem: note, stop: false, receivedKobo: note ? 499_000 : 500_000 },
+    },
+    createdAt: stagedAt, updatedAt: stagedAt,
+  });
+  const adaDuesRef = `TXNPBADUES${STAMP}A`.toUpperCase();
+  const bolaDuesRef = `TXNPBADUES${STAMP}B`.toUpperCase();
+  await db.collection('transactions').insertMany([duesPaid(Ada, adaDuesRef, null), duesPaid(Bola, bolaDuesRef, bolaNote)]);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const payouts = page.getByTestId('billing-payouts');
+  await payouts.waitFor({ timeout: 30_000 });
+  const payoutLines = payouts.getByTestId('billing-payout-line');
+  await expectSoon('Dues and school fees lists both payout accounts', countSoon(payoutLines, 2, 20_000));
+  check(
+    '…on their Paystack, the partner being live and connected',
+    (await text(page.getByTestId('billing-payouts-routing'))) === 'On their Paystack' &&
+      (await page.getByTestId('billing-payouts-reason').count()) === 0 &&
+      (await page.getByTestId('billing-payouts-stopped').count()) === 0,
+    await text(page.getByTestId('billing-payouts-routing')),
+  );
+  check(
+    '…under the university, school fees first',
+    (await text(payouts.locator('.bpo__school'))) === U.name && /^School fees/.test(await text(payoutLines.nth(0))) && (await text(payoutLines.nth(1))).startsWith(`Dues to ${U.departmentName}`),
+    `${await text(payoutLines.nth(0))} | ${await text(payoutLines.nth(1))}`,
+  );
+  const feesLine = payouts.locator(`[data-payout="${feesAccountId}"]`);
+  const duesLine = payouts.locator(`[data-payout="${duesAccountId}"]`);
+  check(
+    'the school-fees account has no subaccount yet: one is made at its first payment',
+    (await text(feesLine.getByTestId('billing-payout-state'))) === 'Set up at its first payment' && !/Subaccount/.test(await text(feesLine)),
+    await text(feesLine),
+  );
+  check(
+    'the dues account is set up, naming its subaccount and when it was checked',
+    (await text(duesLine.getByTestId('billing-payout-state'))) === 'Set up' && (await text(duesLine)).includes(`Subaccount ${duesCode}, made `) && /Checked /.test(await text(duesLine)),
+    await text(duesLine),
+  );
+  check(
+    '…and its bank account by name, bank and last four digits, never the whole number',
+    (await text(duesLine)).includes(`BILLING DEPARTMENT DUES · ACCESS BANK · …${duesNumber.slice(-4)}`) &&
+      !(await text(payouts)).includes(duesNumber) &&
+      !(await text(payouts)).includes(feesNumber),
+    await text(duesLine),
+  );
+  check(
+    'Check now and Stop on their Paystack are offered, not Resume',
+    (await page.getByTestId('billing-payouts-check').isEnabled()) &&
+      (await page.getByTestId('billing-payouts-stop').count()) === 1 &&
+      (await page.getByTestId('billing-payouts-resume').count()) === 0,
+  );
+  rules = await houseRules(page, '[data-testid="billing-payouts"]');
+  check('Dues and school fees: house rules', rules.length === 0, rules.join('; '));
+
+  // Check now: the subaccount settles where it should.
+  let standInCalls = fake.requests.length;
+  await page.getByTestId('billing-payouts-check').click();
+  check('Check now finds the subaccount settling where it should', (await toastText(page)) === 'Checked: the subaccount settles where it should. OK', await toastText(page));
+  await dismissToasts(page);
+  check(
+    '…having asked their Paystack about it, with their key',
+    fake.requests.slice(standInCalls).some((r) => r.method === 'GET' && r.path === `/subaccount/${duesCode}` && r.key === KEY_A),
+  );
+  const checkedRow = await db.collection('partnerpayouts').findOne({ account: duesAccountId });
+  check('…and the check is recorded', checkedRow?.checkedAt > stagedAt && checkedRow?.problem === null, JSON.stringify({ checkedAt: checkedRow?.checkedAt, problem: checkedRow?.problem }));
+
+  // Someone points the subaccount at another bank account on their Paystack.
+  duesSub.account_number = '9000000001';
+  const repointed = `The subaccount for dues to ${U.departmentName} on the partner's Paystack now settles to another bank account.`;
+  offset = logSize();
+  await page.getByTestId('billing-payouts-check').click();
+  await expectSoon(
+    'Check now catches a subaccount pointed at another bank account',
+    textSoon(page.getByTestId('billing-payouts-problem'), "A subaccount no longer checks out, so dues and school fees go through Acheva's Paystack until you resume them."),
+  );
+  await expectSoon("…and dues and school fees go through Acheva's Paystack at once", textSoon(page.getByTestId('billing-payouts-routing'), "Through Acheva's Paystack"));
+  check(
+    '…the banner saying since when, and why in the check’s words',
+    /^Through Acheva's Paystack since .+\. Why: /.test(await text(page.getByTestId('billing-payouts-stopped'))) && (await text(page.getByTestId('billing-payouts-stopped'))).endsWith(`Why: ${repointed}`),
+    await text(page.getByTestId('billing-payouts-stopped')),
+  );
+  check(
+    '…the line marked, with what is wrong',
+    (await text(duesLine.getByTestId('billing-payout-state'))) === 'Needs attention' && (await text(duesLine.getByTestId('billing-payout-problem'))) === repointed,
+    await text(duesLine),
+  );
+  check('…with Resume in place of Stop', (await page.getByTestId('billing-payouts-resume').count()) === 1 && (await page.getByTestId('billing-payouts-stop').count()) === 0);
+  const stoppedByCheck = await db.collection('partnerpaystacks').findOne({ partner: A._id });
+  check('the API stored the stop with the check’s reason', stoppedByCheck?.payoutsStopped?.reason === repointed, JSON.stringify(stoppedByCheck?.payoutsStopped));
+  check('…and the charge per student is not stopped by it', !stoppedByCheck?.stopped && (await call('GET', '/service-charge/me', { token: U.students.Chidi.token })).data?.payable === true);
+  check('the owner is emailed', await emailed(A.owner, 'Dues and school fees no longer go through your Paystack', offset));
+  const payoutNotice = await db.collection('notifications').findOne({ recipient: { $in: [adminId, String(adminId)] }, title: `Dues stopped on ${BRAND}'s Paystack` });
+  check('…and every admin has a notice that opens the partner’s billing', payoutNotice?.meta?.type === 'partner-billing' && payoutNotice?.meta?.partnerId === A.id, JSON.stringify(payoutNotice?.meta ?? null));
+
+  // Resume puts the subaccount back first: refused while their Paystack keeps it elsewhere.
+  fake.ignoreUpdates = true;
+  let updatesBefore = fake.updates.length;
+  await page.getByTestId('billing-payouts-resume').click();
+  await expectSoon("Resume is refused while their Paystack keeps the subaccount elsewhere, saying why", textSoon(page.getByTestId('billing-payouts-problem'), `Not resumed: ${repointed}`));
+  check('…having asked their Paystack to put it back', fake.updates.length > updatesBefore);
+  check(
+    "…and payments stay on Acheva's Paystack",
+    (await text(page.getByTestId('billing-payouts-routing'))) === "Through Acheva's Paystack" && Boolean((await db.collection('partnerpaystacks').findOne({ partner: A._id }))?.payoutsStopped),
+  );
+  fake.ignoreUpdates = false;
+  updatesBefore = fake.updates.length;
+  offset = logSize();
+  await page.getByTestId('billing-payouts-resume').click();
+  check('once their Paystack takes it back, Resume works', (await toastText(page)) === `Dues and school fees go through ${BRAND}'s Paystack again. Their owners have been told. OK`, await toastText(page));
+  await dismissToasts(page);
+  const putBack = fake.updates.slice(updatesBefore).find((update) => update.code === duesCode);
+  check(
+    '…the subaccount put back to the department’s account, keeping nothing for the partner',
+    putBack?.body?.account_number === duesNumber && putBack?.body?.settlement_bank === '044' && Number(putBack?.body?.percentage_charge) === 0 && putBack?.body?.active === true && duesSub.account_number === duesNumber,
+    JSON.stringify(putBack?.body ?? null),
+  );
+  await expectSoon('the panel says on their Paystack again', textSoon(page.getByTestId('billing-payouts-routing'), 'On their Paystack'));
+  check(
+    '…the banner and the problem gone, the line set up',
+    (await page.getByTestId('billing-payouts-stopped').count()) === 0 && (await page.getByTestId('billing-payouts-problem').count()) === 0 && (await text(duesLine.getByTestId('billing-payout-state'))) === 'Set up',
+  );
+  check('the owner is emailed that they are back on their Paystack', await emailed(A.owner, 'Dues and school fees go through your Paystack again', offset));
+
+  // Acheva stops them by hand, with a reason, and resumes them.
+  await page.getByTestId('billing-payouts-stop').click();
+  dialog = await dialogWith(page, 'Stop dues and school fees on their Paystack?');
+  check(
+    "Stop asks first, saying students still pay, through Acheva's Paystack",
+    (await text(dialog)).includes(`students at ${BRAND}'s universities pay departmental dues and school fees through Acheva's Paystack`),
+    (await text(dialog)).slice(0, 300),
+  );
+  const payoutStopConfirm = dialog.getByTestId('stop-checkouts-confirm');
+  check(
+    '…with its own example reason and button, and waits for a reason',
+    (await dialog.getByTestId('stop-checkouts-reason').getAttribute('placeholder')) === 'For example: a subaccount on their Paystack settles to another bank account.' &&
+      (await text(payoutStopConfirm)) === 'Stop on their Paystack' &&
+      (await payoutStopConfirm.isDisabled()),
+    `${await dialog.getByTestId('stop-checkouts-reason').getAttribute('placeholder')} | ${await text(payoutStopConfirm)}`,
+  );
+  await dialog.getByTestId('stop-checkouts-reason').fill(PAYOUT_STOP_REASON);
+  await expectSoon('a reason lets it stop', disabledSoon(payoutStopConfirm, false));
+  offset = logSize();
+  await payoutStopConfirm.click();
+  check('stopping says the owners were told why', (await toastText(page)) === "Stopped: dues and school fees go through Acheva's Paystack. Their owners have been told why. OK", await toastText(page));
+  await dismissToasts(page);
+  await expectSoon("the banner gives the admin's reason", textSoon(page.getByTestId('billing-payouts-stopped'), new RegExp(`Why: Acheva stopped them: ${escapeRe(PAYOUT_STOP_REASON)}$`)));
+  check('the owner is emailed why', await emailed(A.owner, 'Dues and school fees no longer go through your Paystack', offset));
+  const handStop = await db.collection('partnerauditevents').findOne({ partner: A._id, action: 'PAYOUTS_STOPPED', summary: `Acheva stopped dues and school fees on ${BRAND}'s Paystack: ${PAYOUT_STOP_REASON}` });
+  check('the trail names the admin', String(handStop?.actor?.id) === String(adminId), JSON.stringify(handStop?.actor ?? null));
+  await page.getByTestId('billing-payouts-resume').click();
+  check('…and Resume brings them back', (await toastText(page)) === `Dues and school fees go through ${BRAND}'s Paystack again. Their owners have been told. OK`, await toastText(page));
+  await dismissToasts(page);
+  await expectSoon('…on their Paystack once more', textSoon(page.getByTestId('billing-payouts-routing'), 'On their Paystack'));
+
+  // Each kind of payment on their Paystack.
+  const paymentsTable = page.getByTestId('billing-payments-table');
+  await page.getByTestId('billing-payments-kind-DUES').click();
+  await expectSoon('Departmental dues lists the dues paid on their Paystack', textSoon(paymentsTable, new RegExp(`${escapeRe(adaDuesRef)}.*${escapeRe(bolaDuesRef)}|${escapeRe(bolaDuesRef)}.*${escapeRe(adaDuesRef)}`), 20_000));
+  check('…two of them, and no service charge', (await paymentRows.count()) === 2 && !(await text(paymentsTable)).includes(adaRef));
+  check(
+    '…its tab chosen, saying each went whole to its department',
+    (await page.getByTestId('billing-payments-kind-DUES').getAttribute('aria-selected')) === 'true' &&
+      (await text(page.getByTestId('billing-payments-intro'))).startsWith(`Departmental dues ${BRAND}'s students paid on their Paystack, each whole to its department's account.`),
+    await text(page.getByTestId('billing-payments-intro')),
+  );
+  const duesTotals = (await page.getByTestId('billing-payments-totals').locator('.bpp__figure').allInnerTexts()).map((t) => t.trim());
+  check('the totals: 2 payments, ₦10,000.00 to the departments, ₦355.34 of Paystack’s charge paid by the students', duesTotals.join(' | ') === '2 | ₦10,000.00 | ₦355.34', duesTotals.join(' | '));
+  const duesHeads = (await paymentsTable.locator('thead th').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+  check(
+    '…by department, what it was toward and what reached the department: no share for anyone',
+    duesHeads.join(' | ') === "Student | Date | University | Department | Paid toward | Paid to the department | Paystack's charge | Status | Paystack reference",
+    duesHeads.join(' | '),
+  );
+  const adaDues = paymentRows.filter({ hasText: adaDuesRef });
+  const bolaDues = paymentRows.filter({ hasText: bolaDuesRef });
+  check(
+    'Ada’s dues: ₦5,000.00 to the department, paid',
+    /BILLING, Ada/.test(await text(adaDues)) && (await text(adaDues)).includes(U.departmentName) && /₦5,000\.00/.test(await text(adaDues)) && /Paid/.test(await text(adaDues.locator('.adm-chip'))),
+    await text(adaDues),
+  );
+  check('…and Bola’s says what the check of the split found', (await text(bolaDues.locator('.bpp__note'))) === bolaNote, await text(bolaDues));
+  rules = await houseRules(page, '[data-testid="billing-payments"]');
+  check('Departmental dues: house rules', rules.length === 0, rules.join('; '));
+  const [duesDownload] = await Promise.all([settled(page.waitForEvent('download', { timeout: 30_000 })), page.getByTestId('billing-payments-csv').click()]);
+  const duesCsv = readFileSync(await duesDownload.path(), 'utf8');
+  const duesCsvHead = duesCsv.split(/\r?\n/)[0] ?? '';
+  check('the dues CSV is named for dues', /^dues-payments-\d{4}-\d{2}-\d{2}\.csv$/.test(duesDownload.suggestedFilename()), duesDownload.suggestedFilename());
+  check(
+    '…and says what reached each department, for both payments only',
+    /Department/.test(duesCsvHead) && /Paid to the department \(NGN\)/.test(duesCsvHead) && duesCsv.includes(adaDuesRef) && duesCsv.includes(bolaDuesRef) && !duesCsv.includes(adaRef),
+    duesCsv.slice(0, 200),
+  );
+  await page.getByTestId('billing-payments-kind-SCHOOL_FEES').click();
+  await expectSoon('School fees says none were paid on their Paystack yet', textSoon(page.getByTestId('billing-payments-empty'), /^No payments yet\. When students pay school fees on their Paystack/));
+  check('…with nothing to download', await page.getByTestId('billing-payments-csv').isDisabled());
+  await page.getByTestId('billing-payments-kind-SERVICE_CHARGE').click();
+  await expectSoon('Service charge lists the two checkouts again', textSoon(paymentsTable, new RegExp(escapeRe(adaRef)), 20_000));
+  check('…and not the dues', (await paymentRows.count()) === 2 && !(await text(paymentsTable)).includes(adaDuesRef));
+
   // ── The partner's Activity: billing in the third person ───────────────────
   await open(page, `/partners/${A.id}`, page.getByTestId('activity-list'));
   const activity = page.getByTestId('activity-list');
@@ -972,9 +1242,151 @@ try {
   const resumeLine = await text(activity.getByTestId('activity-CHECKOUTS_RESUMED'));
   check('the stop and the resume are on it', stopLine.includes(`Acheva stopped students' payments of ${BRAND}'s charge per student: ${STOP_REASON}`) && resumeLine.includes(`Acheva resumed students' payments of ${BRAND}'s charge per student.`), `${stopLine} | ${resumeLine}`);
   check('…and the Paystack being connected', (await activity.getByTestId('activity-PAYSTACK_CONNECTED').count()) === 1 && (await activity.getByTestId('activity-ACHEVA_SUBACCOUNT_SET').count()) >= 1);
-  const billingLines = [...chargeLines, stopLine, resumeLine];
+  await expectSoon('dues and school fees stopped twice and resumed twice are on it', countSoon(activity.getByTestId('activity-PAYOUTS_RESUMED'), 2));
+  const payoutStops = (await activity.getByTestId('activity-PAYOUTS_STOPPED').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  const payoutResumes = (await activity.getByTestId('activity-PAYOUTS_RESUMED').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  check(
+    '…the check’s stop in its words, and Acheva’s with the admin’s reason',
+    payoutStops.length === 2 &&
+      payoutStops.some((line) => line.includes(`Dues and school fees on ${BRAND}'s Paystack stopped: ${repointed}`)) &&
+      payoutStops.some((line) => line.includes(`Acheva stopped dues and school fees on ${BRAND}'s Paystack: ${PAYOUT_STOP_REASON}`)),
+    payoutStops.join(' | ').slice(0, 400),
+  );
+  check('…and each resume', payoutResumes.every((line) => line.includes(`Acheva resumed dues and school fees on ${BRAND}'s Paystack.`)), payoutResumes.join(' | '));
+  const billingLines = [...chargeLines, stopLine, resumeLine, ...payoutStops, ...payoutResumes];
   check('no billing line says "you"', billingLines.every((line) => !/\byou(r)?\b/i.test(line)), billingLines.find((line) => /\byou(r)?\b/i.test(line)) ?? '');
   await expectSoon("the Billing card sums it up: both charges, taking payments, ₦1,000.00 owed", textSoon(page.getByTestId('partner-billing-card'), /Acheva's charge\s*₦500\.00 a student.*Their charge\s*₦1,500\.00 a student.*Paystack\s*Taking payments.*Owed to Acheva\s*₦1,000\.00/));
+
+  // ── Their key replaced: the record stays (2026-12-24) ─────────────────────
+  // The user: "changing paystack should not give a clean record, we should
+  // have our own record to reconcile with." The owner replaces key A with
+  // key B, on another Paystack account (the stand-in keeps books per key).
+  // Bola's checkout, opened on key A and unpaid, is paid after the change:
+  // it is still confirmed, through the kept key, and recorded under key 1.
+  const KEY_B = `sk_test_${randomBytes(24).toString('hex')}`;
+  fake.keys.add(KEY_B);
+  const hintOf = (key) => `sk_test_…${key.slice(-4)}`;
+  /** Integer kobo as the console writes it: 517767 → "₦5,177.67". */
+  const naira = (kobo) => `₦${String(Math.floor(kobo / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${String(kobo % 100).padStart(2, '0')}`;
+  /** What went through a key: the total charged on each payment it completed. */
+  const paidThrough = async (keyId) =>
+    (await db.collection('transactions').find({ partner: A._id, paystackKey: keyId, status: 'COMPLETED' }).toArray()).reduce(
+      (sum, tx) => sum + (tx.metadata?.totalChargedKobo ?? tx.amount),
+      0,
+    );
+  const replaced = await call('PUT', '/partners/me/billing/paystack', { token: A.ownerToken, body: { secretKey: KEY_B } });
+  check(
+    'the owner replaces their key with one on another Paystack account',
+    replaced.status === 200 && replaced.data?.keys?.[0]?.seq === 2 && replaced.data?.keys?.[0]?.sameAccountAsBefore === false,
+    `${replaced.status} ${replaced.message}`,
+  );
+  const [key1, key2] = await db.collection('partnerpaystackkeys').find({ partner: A._id }).sort({ seq: 1 }).toArray();
+  const keptUntil = dmy(new Date(key1.retiredAt.getTime() + 30 * 86_400_000 + 3_600_000).toISOString().slice(0, 10));
+  await expectSoon(
+    'every admin is told, on the bell',
+    soon(
+      () => db.collection('notifications').countDocuments({ 'meta.type': 'partner-billing', 'meta.partnerId': A.id, title: `${BRAND} replaced its Paystack key` }),
+      (n) => n >= 1,
+    ),
+  );
+  const askedBefore = fake.requests.length;
+  pay(bolaRef);
+  const lateHook = JSON.stringify({ event: 'charge.success', data: { reference: bolaRef, status: 'success', amount: 1 } });
+  await call('POST', `/transactions/webhook/paystack/${A.id}`, { raw: lateHook, headers: { 'x-paystack-signature': hmac(KEY_A, lateHook) } });
+  // The webhook, or the reconciler within a minute: either asks the payment's own key.
+  await soon(async () => (await db.collection('transactions').findOne({ ref: bolaRef }))?.status, 'COMPLETED', 75_000);
+  const lateTx = await db.collection('transactions').findOne({ ref: bolaRef });
+  check(
+    'Bola’s checkout from before the change, paid after it, is confirmed and recorded under key 1',
+    lateTx?.status === 'COMPLETED' && String(lateTx?.paystackKey) === String(key1._id),
+    `${lateTx?.status} ${lateTx?.paystackKey}`,
+  );
+  check(
+    '…having been asked of key 1’s Paystack account, the old one',
+    fake.requests.slice(askedBefore).some((r) => r.key === KEY_A && r.method === 'GET' && r.path === `/transaction/verify/${bolaRef}`),
+  );
+  await expectSoon(
+    '…so her charge reads paid',
+    soon(async () => Boolean((await db.collection('billablestudents').findOne({ student: Bola._id, partner: A._id }))?.paidAt), true, 20_000),
+  );
+  const chidiRef = await checkout(U.students.Chidi);
+  check(
+    'a checkout opened after the change goes on key 2, the new account',
+    String((await db.collection('transactions').findOne({ ref: chidiRef }))?.paystackKey) === String(key2._id) && booksFor(KEY_B).transactions.has(chidiRef),
+  );
+
+  await open(page, `/partners/${A.id}/billing`, page.getByTestId('billing-paystack-keys'));
+  const keyList = page.getByTestId('billing-paystack-keys');
+  const keyLine = (seq) => keyList.locator(`li[data-key-seq="${seq}"]`);
+  await expectSoon('Acheva’s page lists both keys on record', countSoon(keyList.locator('li'), 2, 20_000));
+  check(
+    '…key 2 first, in use, on a different Paystack account from key 1',
+    (await keyList.locator('li').first().getAttribute('data-key-seq')) === '2' &&
+      (await text(keyLine(2).locator('.bpk__mono'))) === hintOf(KEY_B) &&
+      (await text(keyLine(2).getByTestId('billing-paystack-key-state'))) === 'In use' &&
+      (await text(keyLine(2).getByTestId('billing-paystack-key-account'))) === 'On a different Paystack account from key 1.',
+    await text(keyLine(2)),
+  );
+  check(
+    `…then key 1, kept until ${keptUntil}, replaced by the owner, with Acheva’s subaccount on its account`,
+    (await text(keyLine(1).locator('.bpk__mono'))) === hintOf(KEY_A) &&
+      (await text(keyLine(1).getByTestId('billing-paystack-key-state'))) === `Kept until ${keptUntil}` &&
+      /Replaced \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2} by Ola Billing\./.test(await text(keyLine(1))) &&
+      Boolean(key1.achevaSubaccountCode) &&
+      key1.achevaSubaccountCode !== duesCode &&
+      booksFor(KEY_A).subaccounts.has(key1.achevaSubaccountCode) &&
+      (await text(keyLine(1))).includes(`Acheva's subaccount on that account: ${key1.achevaSubaccountCode}`),
+    await text(keyLine(1)),
+  );
+  const tookAfter = `4 paid, ${naira(await paidThrough(key1._id))}`;
+  await expectSoon(
+    '…what each took: key 1 four payments, Bola’s among them',
+    textSoon(keyLine(1).getByTestId('billing-paystack-key-payments'), tookAfter, 20_000),
+  );
+  check('…and key 2 Chidi’s checkout, waiting', (await text(keyLine(2).getByTestId('billing-paystack-key-payments'))) === '0 paid · 1 waiting');
+  rules = await houseRules(page, '[data-testid="billing-paystack"]');
+  check('the keys on record: house rules', rules.length === 0, rules.join('; '));
+  const keyTable = page.getByTestId('billing-payments-table');
+  const keyTableText = () => text(keyTable);
+  await expectSoon('Payments lists the three checkouts', countSoon(paymentRows, 3, 20_000));
+  const keySelect = page.getByTestId('billing-payments-key');
+  check('…with a Paystack key filter, now there are two keys', (await keySelect.count()) === 1);
+  const keyHeads = (await keyTable.locator('thead th').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+  check('…and a Paystack key column before the reference', keyHeads.at(-2) === 'Paystack key' && keyHeads.at(-1) === 'Paystack reference', keyHeads.join(' | '));
+  await pick(page, keySelect, `Key 1 · ${hintOf(KEY_A)}`);
+  await expectSoon('choosing key 1 keeps Ada’s and Bola’s', soon(keyTableText, (t) => t.includes(adaRef) && t.includes(bolaRef) && !t.includes(chidiRef), 20_000));
+  const keyCells = await Promise.all((await keyTable.locator('tbody td.bpp__key').all()).map((cell) => text(cell)));
+  check('…each row naming key 1', keyCells.length === 2 && keyCells.every((cell) => cell === `Key 1 ${hintOf(KEY_A)}`), keyCells.join(' | '));
+  check('…and Bola’s, paid after the change, reads Paid', /Paid/.test(await text(paymentRows.filter({ hasText: bolaRef }).locator('.adm-chip'))));
+  await pick(page, keySelect, `Key 2 · ${hintOf(KEY_B)} (in use)`);
+  await expectSoon('choosing key 2 keeps Chidi’s alone', soon(keyTableText, (t) => t.includes(chidiRef) && !t.includes(adaRef), 20_000));
+  await pick(page, keySelect, 'Every key');
+  await expectSoon('Every key brings all three back', countSoon(paymentRows, 3, 20_000));
+  const [keyDownload] = await Promise.all([settled(page.waitForEvent('download', { timeout: 30_000 })), page.getByTestId('billing-payments-csv').click()]);
+  const keyCsv = readFileSync(await keyDownload.path(), 'utf8').split(/\r?\n/).filter(Boolean);
+  const csvLine = (ref) => keyCsv.find((line) => line.includes(ref)) ?? '';
+  check(
+    'the CSV ends with the Paystack key and a note, naming each payment’s key',
+    (keyCsv[0] ?? '').endsWith(',Paystack key,Note') &&
+      csvLine(adaRef).includes(`${hintOf(KEY_A)} (key 1)`) &&
+      csvLine(bolaRef).includes(`${hintOf(KEY_A)} (key 1)`) &&
+      csvLine(chidiRef).includes(`${hintOf(KEY_B)} (key 2)`),
+    keyCsv[0],
+  );
+  rules = await houseRules(page, '[data-testid="billing-payments"]');
+  check('Payments with two keys: house rules', rules.length === 0, rules.join('; '));
+  await open(page, `/partners/${A.id}`, page.getByTestId('activity-list'));
+  await expectSoon(
+    'the partner’s Activity records the replacement: both keys, another account, and how long the old one is kept',
+    soon(
+      async () => (await page.getByTestId('activity-PAYSTACK_CONNECTED').allTextContents()).map((t) => t.replace(/\s+/g, ' ')).join(' | '),
+      (t) =>
+        t.includes(
+          `Replaced the Paystack key (${hintOf(KEY_A)} → ${hintOf(KEY_B)}, another Paystack account). The old key is kept until ${keptUntil} to confirm payments started on it.`,
+        ),
+      20_000,
+    ),
+  );
 
   // ── Acheva's own partner, and a crafted address ───────────────────────────
   await open(page, `/partners/${acheva._id}`, page.getByText('Always live'));
@@ -1140,6 +1552,10 @@ try {
   await db.collection('chargechanges').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('partnerbillings').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('partnerpaystacks').deleteMany({ partner: { $in: partnerIds } });
+  // Every key each partner connected (white-label §8, 2026-12-24).
+  await db.collection('partnerpaystackkeys').deleteMany({ partner: { $in: partnerIds } });
+  await db.collection('partnerpayouts').deleteMany({ partner: { $in: partnerIds } });
+  await db.collection('accounts').deleteMany({ _id: { $in: made.accounts } });
   await db.collection('partnerauditevents').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('notifications').deleteMany({ $or: [{ 'meta.partnerId': { $in: partnerIds.map(String) } }, { recipient: { $in: made.admins } }] });
   await db.collection('accountdevices').deleteMany({ account: { $in: [...made.users, ...made.admins] } });
@@ -1162,8 +1578,10 @@ try {
     (await db.collection('admins').countDocuments({ _id: { $in: made.admins } })) +
     (await db.collection('schools').countDocuments({ _id: { $in: made.schools } })) +
     (await db.collection('transactions').countDocuments({ partner: { $in: partnerIds } })) +
-    (await db.collection('billablestudents').countDocuments({ partner: { $in: partnerIds } }));
-  check('cleaned up: the admin, the partners, their universities, payments and counts', left === 0);
+    (await db.collection('billablestudents').countDocuments({ partner: { $in: partnerIds } })) +
+    (await db.collection('partnerpayouts').countDocuments({ partner: { $in: partnerIds } })) +
+    (await db.collection('accounts').countDocuments({ _id: { $in: made.accounts } }));
+  check('cleaned up: the admin, the partners, their universities, payout accounts, payments and counts', left === 0);
   await mongoose.disconnect();
   console.log(`\n${passes} passed, ${failures} failed`);
   process.exit(failures ? 1 : 0);

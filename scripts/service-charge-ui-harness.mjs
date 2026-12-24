@@ -890,6 +890,8 @@ try {
   await db.collection('chargechanges').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('partnerbillings').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('partnerpaystacks').deleteMany({ partner: { $in: partnerIds } });
+  // Every key each partner connected (white-label §8, 2026-12-24).
+  await db.collection('partnerpaystackkeys').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('partnerauditevents').deleteMany({ partner: { $in: partnerIds } });
   await db.collection('notifications').deleteMany({
     $or: [{ 'meta.partnerId': { $in: partnerIds.map(String) } }, { recipient: { $in: [...made.admins, ...made.students] } }],
