@@ -73,16 +73,19 @@ export class StudentService {
     >(`${this.studentUrl}/cgpa/${studentId}`);
   }
 
-  getStudentByRegNo(
-    regNo: string,
-    schoolId: string
-  ): Observable<IAPIResponse<IStudent>> {
-    let params = new HttpParams();
-    params = params.append('registrationNumber', regNo);
-    params = params.append('school', schoolId);
-    return this.http.get<IAPIResponse<IStudent>>(`${this.studentUrl}`, {
-      params,
-    });
+  /**
+   * The student with this number, if the signed-in Course Advisor advises
+   * them. The page shows why when it cannot be opened
+   * (`studentLookupMessage`), so the global toasts stay quiet.
+   */
+  getStudentByRegNo(regNo: string): Observable<IAPIResponse<IStudent>> {
+    return this.http.get<IAPIResponse<IStudent>>(
+      `${this.studentUrl}/by-registration-number`,
+      {
+        params: new HttpParams().set('registrationNumber', regNo),
+        headers: { 'X-Silent-Error': 'true' },
+      }
+    );
   }
 
   getStudentProfile(): Observable<IAPIResponse<IStudent>> {

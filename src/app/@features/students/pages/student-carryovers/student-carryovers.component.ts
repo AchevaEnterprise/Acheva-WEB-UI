@@ -3,13 +3,15 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { LevelsEnum } from '../../../../@core/models/school.model';
+import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
+import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { StatusBadgeComponent } from '../../../../@shared/components/status-badge/status-badge.component';
-import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ResultsService } from '../../../result-management/services/results.service';
 import { IStudent, IStudentSessionsResult } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+import { studentLookupMessage } from '../../utils/student-lookup-message';
 import { FeaturesService } from '../../../../@core/features/features.service';
 
 export interface ICarryoverRow {
@@ -32,7 +34,9 @@ export interface ICarryoverRow {
   selector: 'app-student-carryovers',
   imports: [
     TitleCasePipe,
+    BackButtonComponent,
     ButtonComponent,
+    EmptyStateComponent,
     SkeletonTableComponent,
     StatusBadgeComponent,
   ],
@@ -40,7 +44,6 @@ export interface ICarryoverRow {
   styleUrl: './student-carryovers.component.scss',
 })
 export class StudentCarryoversComponent implements OnInit {
-  private readonly authService = inject(AuthenticationService);
   private readonly studentService = inject(StudentService);
   private readonly resultsService = inject(ResultsService);
   private readonly route = inject(ActivatedRoute);
@@ -51,6 +54,8 @@ export class StudentCarryoversComponent implements OnInit {
 
   loading = signal(true);
   student = signal<IStudent | null>(null);
+  /** Why the student could not be opened, in words for the page. */
+  lookupError = signal('');
   carryovers = signal<ICarryoverRow[]>([]);
 
   ngOnInit(): void {
@@ -58,14 +63,13 @@ export class StudentCarryoversComponent implements OnInit {
   }
 
   private load(): void {
-    const schoolId = this.authService.activeAccount()?.school?._id;
     const regNo = this.route.snapshot.paramMap.get('regNo');
-    if (!schoolId || !regNo) {
+    if (!regNo) {
       this.loading.set(false);
       return;
     }
 
-    this.studentService.getStudentByRegNo(regNo, schoolId).subscribe({
+    this.studentService.getStudentByRegNo(regNo).subscribe({
       next: (resp) => {
         this.student.set(resp.data);
         this.resultsService
@@ -101,7 +105,10 @@ export class StudentCarryoversComponent implements OnInit {
             },
           });
       },
-      error: () => this.loading.set(false),
+      error: (err: unknown) => {
+        this.lookupError.set(studentLookupMessage(err));
+        this.loading.set(false);
+      },
     });
   }
 

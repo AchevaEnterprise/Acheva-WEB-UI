@@ -21,6 +21,8 @@
       />
     </div>
   </div>
+} @else if (lookupError()) {
+  <app-empty-state [description]="lookupError()" />
 } @else {
   <app-skeleton-table [cols]="6" [rows]="6" />
 }

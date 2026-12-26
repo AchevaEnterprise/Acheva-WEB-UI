@@ -15,12 +15,13 @@ import {
   EntryNotesComponent,
   IEntryNotesData,
 } from '../../../../@shared/components/entry-notes/entry-notes.component';
+import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
+import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { StatusBadgeComponent } from '../../../../@shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../../../@core/utility/toast.service';
-import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ResultsService } from '../../../result-management/services/results.service';
 import { AiInsightCardComponent } from '../../components/ai-insight-card/ai-insight-card.component';
 import { StudentStatCardComponent } from '../../components/student-stat-card/student-stat-card.component';
@@ -31,6 +32,7 @@ import {
   StudentResultType,
 } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+import { studentLookupMessage } from '../../utils/student-lookup-message';
 import { TranscriptExportService } from '../../../transcript/export/transcript-export.service';
 import { FeaturesService } from '../../../../@core/features/features.service';
 
@@ -46,7 +48,9 @@ interface LevelTab {
     DecimalPipe,
     MatIconModule,
     MatSelectModule,
+    BackButtonComponent,
     ButtonComponent,
+    EmptyStateComponent,
     SkeletonComponent,
     SkeletonTableComponent,
     StatusBadgeComponent,
@@ -57,7 +61,6 @@ interface LevelTab {
   styleUrl: './student-profile.component.scss',
 })
 export class StudentProfileComponent implements OnInit {
-  private readonly authService = inject(AuthenticationService);
   private readonly studentService = inject(StudentService);
   private readonly resultsService = inject(ResultsService);
   private readonly toastService = inject(ToastService);
@@ -86,6 +89,8 @@ export class StudentProfileComponent implements OnInit {
   readonly transcriptsOn = computed(() => this.features.allows('transcripts'));
 
   student = signal<IStudent | null>(null);
+  /** Why the student could not be opened, in words for the page. */
+  lookupError = signal('');
   /** Per-level → session map populated by `getStudentResultsBySessions`. */
   sessionsByLevel = signal<Map<LevelsEnum, IStudentSessionsResult>>(new Map());
 
@@ -155,16 +160,15 @@ export class StudentProfileComponent implements OnInit {
 
   // ── Data fetching ──────────────────────────────────────────────────────────
   private fetchStudent(): void {
-    const schoolId = this.authService.activeAccount()?.school?._id;
     const regNo = this.route.snapshot.paramMap.get('regNo');
 
-    if (!schoolId || !regNo) {
+    if (!regNo) {
       this.loadingStudent.set(false);
       return;
     }
 
     this.studentService
-      .getStudentByRegNo(regNo, schoolId)
+      .getStudentByRegNo(regNo)
       .pipe(finalize(() => this.loadingStudent.set(false)))
       .subscribe({
         next: (resp) => {
@@ -173,6 +177,8 @@ export class StudentProfileComponent implements OnInit {
           this.fetchSessionsAndResults();
           this.fetchCgpa();
         },
+        error: (err: unknown) =>
+          this.lookupError.set(studentLookupMessage(err)),
       });
   }
 
