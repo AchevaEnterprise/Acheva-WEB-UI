@@ -115,11 +115,19 @@
     }
 
     // ── Grade and tags ──────────────────────────────────────────────────
+    // The upload tables give the grade column `width: 10%` for the desktop
+    // table. In a card that width became the pill's size, so "Grade" was cut
+    // off and the letter wrapped under it. The pill sizes to its text, on one
+    // line; when the card is too narrow the tags move down as whole badges.
 
     td.mat-column-grade {
       flex: 0 0 auto;
       order: 4;
       align-self: center;
+      width: auto;
+      min-width: max-content;
+      max-width: none;
+      white-space: nowrap;
       padding: 3px 10px;
       border-radius: 999px;
       background: #f3f4f6;
@@ -151,6 +159,7 @@
 
       app-status-badge p {
         margin: 0;
+        white-space: nowrap;
         padding: 3px 10px;
         font-size: 0.6875rem;
         font-weight: 600;
@@ -164,6 +173,7 @@
         margin: 0;
         padding: 3px 10px;
         line-height: 1.4;
+        white-space: nowrap;
       }
 
       &:not(:has(p, button, span)) {
