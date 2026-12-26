@@ -122,6 +122,17 @@ $shell-min-height: calc(100dvh - 9rem);
     background: transparent;
   }
 
+  // The course takes the card's whole first line, so a long title wraps
+  // across the card, not down a narrow column, and a code never splits.
+
+  .carryovers-table td.m-title {
+    flex: 1 1 100%;
+  }
+
+  .carryovers-table__code {
+    white-space: nowrap;
+  }
+
   .carryovers-table td.mat-column-session,
   .carryovers-table__level {
     flex: 0 0 auto;
@@ -138,5 +149,17 @@ $shell-min-height: calc(100dvh - 9rem);
     &:not(:has(*)) {
       display: none;
     }
+  }
+}
+
+// ── Phone card reset (2026-12-26) ────────────────────────────────────────
+// This page's own `td` rule above carries Angular's scoping attribute on both
+// parts, so it outranks the shared phone card styles. Without this, each
+// value on a phone card kept its desktop padding and divider line.
+
+@media (width <= 999px) {
+  .carryovers-table td {
+    padding: 0;
+    border: 0;
   }
 }

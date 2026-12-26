@@ -259,3 +259,15 @@ $shell-min-height: calc(100dvh - 9rem);
     background: transparent;
   }
 }
+
+// ── Phone card reset (2026-12-26) ────────────────────────────────────────
+// This page's own `td` rule above carries Angular's scoping attribute on both
+// parts, so it outranks the shared phone card styles. Without this, each
+// value on a phone card kept its desktop padding and divider line.
+
+@media (width <= 999px) {
+  .moderations-table td {
+    padding: 0;
+    border: 0;
+  }
+}

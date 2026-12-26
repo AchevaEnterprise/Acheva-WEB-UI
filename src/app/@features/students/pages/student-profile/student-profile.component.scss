@@ -546,3 +546,28 @@ $text-muted: rgb(107 114 128);
     display: none !important;
   }
 }
+
+// ── Phone card reset (2026-12-26) ────────────────────────────────────────
+// This page's own `td` rule above carries Angular's scoping attribute on both
+// parts, so it outranks the shared phone card styles. Without this, each
+// value on a phone card kept its desktop padding and divider line.
+
+@media (width <= 999px) {
+  .results-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  // The shared score card's own spacing, which the reset above would undo.
+
+  .results-table td.mat-column-grade {
+    padding: 3px 10px;
+  }
+
+  .results-table td.mat-column-test,
+  .results-table td.mat-column-lab,
+  .results-table td.mat-column-exam,
+  .results-table td.mat-column-total {
+    padding: 8px 10px;
+  }
+}
