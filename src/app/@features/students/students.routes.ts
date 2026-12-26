@@ -34,6 +34,7 @@ export const routes: Routes = [
       feature: 'registration',
       breadcrumbs: [
         { label: 'Students', link: '/students' },
+        { label: 'Profile', link: '/students/:regNo' },
         { label: 'Registered Courses' },
       ],
     },

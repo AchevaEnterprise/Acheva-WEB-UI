@@ -4,21 +4,13 @@
   @if (student(); as s) {
     <div class="courses-card">
       <header class="courses-header">
-        <div>
-          <h2 class="acva-heading-5 fw-600 m-0">Registered courses</h2>
-          <p class="acva-para-1 text-neutral-500 m-0 mt-1">
-            <span class="text-neutral-800 fw-500">{{
-              s.fullName | titlecase
-            }}</span>
-            · {{ s.registrationNumber }}
-          </p>
-        </div>
-        <app-button
-          label="Back to profile"
-          type="outline"
-          class="btn-md"
-          (clickEvent)="backToProfile()"
-        />
+        <h2 class="acva-heading-5 fw-600 m-0">Registered courses</h2>
+        <p class="acva-para-1 text-neutral-500 m-0 mt-1">
+          <span class="text-neutral-800 fw-500">{{
+            s.fullName | titlecase
+          }}</span>
+          · {{ s.registrationNumber }}
+        </p>
       </header>
 
       @if (coursesFailed()) {

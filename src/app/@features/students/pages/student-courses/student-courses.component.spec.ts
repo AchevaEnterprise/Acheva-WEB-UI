@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { RegistrationService } from '../../../registration/services/registration.service';
 import { StudentService } from '../../services/student.service';
@@ -55,7 +55,6 @@ const registrations = [
 describe('StudentCoursesComponent', () => {
   let forStudent: jasmine.Spy;
   let getStudentByRegNo: jasmine.Spy;
-  let navigate: jasmine.Spy;
 
   const open = (): ComponentFixture<StudentCoursesComponent> => {
     const fixture = TestBed.createComponent(StudentCoursesComponent);
@@ -77,7 +76,6 @@ describe('StudentCoursesComponent', () => {
       })
     );
     forStudent = jasmine.createSpy().and.returnValue(of({ data: registrations }));
-    navigate = jasmine.createSpy();
     TestBed.configureTestingModule({
       imports: [StudentCoursesComponent],
       providers: [
@@ -87,7 +85,6 @@ describe('StudentCoursesComponent', () => {
         provideNoopAnimations(),
         { provide: StudentService, useValue: { getStudentByRegNo } },
         { provide: RegistrationService, useValue: { forStudent } },
-        { provide: Router, useValue: { navigate } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -157,10 +154,5 @@ describe('StudentCoursesComponent', () => {
     );
     expect(text(open())).toContain('Not on your list.');
     expect(forStudent).not.toHaveBeenCalled();
-  });
-
-  it('goes back to the profile', () => {
-    open().componentInstance.backToProfile();
-    expect(navigate).toHaveBeenCalledOnceWith(['/students', '20171048826']);
   });
 });
