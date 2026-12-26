@@ -67,14 +67,14 @@
   // first line instead of floating in a 40px touch box.
 
   mat-radio-button {
-    --mdc-radio-state-layer-size: 20px;
-    --mdc-radio-selected-icon-color: var(--brand-primary);
-    --mdc-radio-selected-hover-icon-color: var(--brand-primary);
-    --mdc-radio-selected-focus-icon-color: var(--brand-primary);
-    --mdc-radio-selected-pressed-icon-color: var(--brand-primary);
-    --mdc-radio-unselected-icon-color: #9ca3af;
-    --mdc-radio-unselected-hover-icon-color: #6b7280;
-    --mdc-radio-unselected-focus-icon-color: #6b7280;
+    --mat-radio-state-layer-size: 20px;
+    --mat-radio-selected-icon-color: var(--brand-primary);
+    --mat-radio-selected-hover-icon-color: var(--brand-primary);
+    --mat-radio-selected-focus-icon-color: var(--brand-primary);
+    --mat-radio-selected-pressed-icon-color: var(--brand-primary);
+    --mat-radio-unselected-icon-color: #9ca3af;
+    --mat-radio-unselected-hover-icon-color: #6b7280;
+    --mat-radio-unselected-focus-icon-color: #6b7280;
 
     margin-top: 1px;
 

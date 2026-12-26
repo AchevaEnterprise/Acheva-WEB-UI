@@ -32,10 +32,10 @@
   // 40 px buttons, not 50 px: a desk's call-to-action looks swollen on a
   // 390 px screen. `.btn-sm` and `.btn-field` keep their own heights.
   .mat-mdc-button-base {
-    --mdc-filled-button-container-height: 40px;
-    --mdc-outlined-button-container-height: 40px;
-    --mdc-protected-button-container-height: 40px;
-    --mdc-text-button-container-height: 36px;
+    --mat-button-filled-container-height: 40px;
+    --mat-button-outlined-container-height: 40px;
+    --mat-button-protected-container-height: 40px;
+    --mat-button-text-container-height: 36px;
   }
 
   .mat-mdc-button-base:not(.mat-mdc-icon-button) {

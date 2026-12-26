@@ -5,5 +5,5 @@ allowBuilds:
   msgpackr-extract: true
 
 overrides:
-  vite: '^6.4.6'
+  vite: '^7.3.8'
   piscina: '^4.9.4'
