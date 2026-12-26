@@ -25,6 +25,15 @@ import { SvgComponent } from '../../../../../@shared/components/svg/svg.componen
 import { UnassignCourseCordinatorComponent } from '../../../../../@shared/components/unassign-course-cordinator/unassign-course-cordinator.component';
 import { ICourse, ICourseQuery } from '../../../../courses/models/course.model';
 import { CoursesService } from '../../../../courses/services/courses.service';
+import {
+  CourseDeleteDialogComponent,
+  CourseDeleteOutcome,
+  ICourseDeleteDialogData,
+} from './course-delete-dialog/course-delete-dialog.component';
+import {
+  CourseEditDialogComponent,
+  ICourseEditDialogData,
+} from './course-edit-dialog/course-edit-dialog.component';
 
 @Component({
   selector: 'app-course-management',
@@ -104,7 +113,12 @@ export class CourseManagementComponent implements OnInit {
         const level = params['level'] as LevelsEnum;
         if (level) {
           const segment = this.segments()?.find((seg) => seg.value === level);
-          if (segment) this.activeSegment.set(segment);
+          if (segment) {
+            this.activeSegment.set(segment);
+            // Fetch that level too: returning from Create Course at 200L
+            // showed the 200L tab over the 100L list, filtered to nothing.
+            this.filter.level = segment.value as LevelsEnum;
+          }
         }
       },
     });
@@ -185,6 +199,53 @@ export class CourseManagementComponent implements OnInit {
         next: (resp) => {
           if (resp) this.getCourses();
         },
+      });
+  }
+
+  /**
+   * Edit a course. The change applies from now on: results already
+   * created keep it as it was (the user, 2026-12-24).
+   */
+  editCourse(course: ICourse) {
+    if (!course._id) return;
+    this.dialog
+      .open<CourseEditDialogComponent, ICourseEditDialogData>(
+        CourseEditDialogComponent,
+        {
+          width: '640px',
+          maxWidth: '95vw',
+          autoFocus: false,
+          data: { courseId: course._id, courseCode: course.courseCode },
+        }
+      )
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) this.getCourses();
+      });
+  }
+
+  /** Delete a course with no results; the API says why when it cannot. */
+  deleteCourse(course: ICourse & { courseCoordinator?: string | null }) {
+    if (!course._id) return;
+    this.dialog
+      .open<
+        CourseDeleteDialogComponent,
+        ICourseDeleteDialogData,
+        CourseDeleteOutcome
+      >(CourseDeleteDialogComponent, {
+        width: '480px',
+        maxWidth: '95vw',
+        autoFocus: false,
+        data: {
+          courseId: course._id,
+          courseCode: course.courseCode,
+          coordinator: course.courseCoordinator ?? null,
+        },
+      })
+      .afterClosed()
+      .subscribe((outcome) => {
+        if (outcome === 'deleted') this.getCourses();
+        if (outcome === 'edit') this.editCourse(course);
       });
   }
 

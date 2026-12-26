@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.cd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 32rem;
+}
+
+.cd-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(24rem, 80vw);
+}
+
+.cd-text,
+.cd-hint,
+.cd-refusal {
+  margin: 0;
+}
+
+.cd-text {
+  color: #111827;
+}
+
+.cd-hint {
+  color: #6b7280;
+}
+
+.cd-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: #374151;
+}
+
+.cd-refusal {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 76.5%, #000);
+}
