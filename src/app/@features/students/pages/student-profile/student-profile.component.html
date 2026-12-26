@@ -236,7 +236,7 @@
                         {{ result.grade }}
                       </td>
                       <td class="mat-column-status">
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
                           <app-status-badge [status]="result.status" />
                           @if (result.missingMarks?.length) {
                             <button

@@ -1,7 +1,7 @@
 import { NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { LevelsEnum } from '../../../../@core/models/school.model';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
@@ -69,7 +69,6 @@ export class StudentCoursesComponent implements OnInit {
   private readonly studentService = inject(StudentService);
   private readonly registrationService = inject(RegistrationService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   loading = signal(true);
   student = signal<IStudent | null>(null);
@@ -111,19 +110,13 @@ export class StudentCoursesComponent implements OnInit {
         error: () => this.coursesFailed.set(true),
       });
   }
-
-  backToProfile(): void {
-    const regNo = this.route.snapshot.paramMap.get('regNo');
-    if (!regNo) return;
-    void this.router.navigate(['/students', regNo]);
-  }
 }
 
 const STATUS: Record<
   RegistrationStatus,
   { label: string; tone: StatusBadgeTone }
 > = {
-  [RegistrationStatus.ACTIVE]: { label: 'Registered', tone: 'positive' },
+  [RegistrationStatus.ACTIVE]: { label: 'Registered', tone: 'brand' },
   [RegistrationStatus.PENDING_CA_APPROVAL]: {
     label: 'Awaiting approval',
     tone: 'neutral',

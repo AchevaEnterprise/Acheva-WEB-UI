@@ -119,9 +119,22 @@ export class ToolBarComponent implements OnInit {
     let currentRoute = this.route;
     while (currentRoute.firstChild) currentRoute = currentRoute.firstChild;
 
-    const data = currentRoute.snapshot.data;
+    const { data, params } = currentRoute.snapshot;
     this.pageTitle.set(data['title'] ?? '');
-    this.breadcrumbs.set(data['breadcrumbs'] ?? []);
+    // A trail can name a page of this record: `/students/:regNo` is the profile
+    // of the student in the address bar.
+    const trail = (data['breadcrumbs'] ?? []) as {
+      label: string;
+      link?: string;
+    }[];
+    this.breadcrumbs.set(
+      trail.map((crumb) => ({
+        ...crumb,
+        link: crumb.link?.replace(/:(\w+)/g, (_, key: string) =>
+          encodeURIComponent(params[key] ?? '')
+        ),
+      }))
+    );
     this.nested.set(
       this.router.url.split('?')[0].split('/').filter(Boolean).length > 1
     );
@@ -173,7 +186,7 @@ export class ToolBarComponent implements OnInit {
   }
 
   navigateTo(link: string) {
-    this.router.navigate([link]);
+    void this.router.navigateByUrl(link);
   }
 
   /**

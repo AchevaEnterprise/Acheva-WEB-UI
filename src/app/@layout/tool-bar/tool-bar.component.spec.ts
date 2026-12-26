@@ -1,15 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
 import { importProvidersFrom } from '@angular/core';
 import { NgIdleModule } from '@ng-idle/core';
 import { provideStore } from '@ngrx/store';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { ToolBarComponent } from './tool-bar.component';
+
+@Component({ template: '' })
+class PageStubComponent {}
 
 describe('ToolBarComponent', () => {
   let component: ToolBarComponent;
@@ -45,7 +48,20 @@ describe('ToolBarComponent', () => {
         importProvidersFrom(NgIdleModule.forRoot()),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
+        provideRouter([
+          { path: 'students/:regNo', component: PageStubComponent },
+          {
+            path: 'students/:regNo/courses',
+            component: PageStubComponent,
+            data: {
+              breadcrumbs: [
+                { label: 'Students', link: '/students' },
+                { label: 'Profile', link: '/students/:regNo' },
+                { label: 'Registered Courses' },
+              ],
+            },
+          },
+        ]),
         provideNoopAnimations(),
       ],
     })
@@ -58,5 +74,16 @@ describe('ToolBarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // Opened straight from a link there is no page before it, so the arrow must
+  // know the student's profile on its own.
+  it('goes back from a student page to that student, slashes and all', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigate(['/students', '2017/1048826', 'courses']);
+    expect(component.backLink()).toBe('/students/2017%2F1048826');
+    component.goBack();
+    await fixture.whenStable();
+    expect(router.url).toBe('/students/2017%2F1048826');
   });
 });

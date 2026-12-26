@@ -14,14 +14,10 @@ $muted: rgb(107 114 128);
   border: 1px solid $border;
   border-radius: 12px;
   background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
 }
 
 .courses-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
   margin-bottom: 8px;
 }
 
@@ -49,7 +45,7 @@ $muted: rgb(107 114 128);
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    background: #f4f7fa;
+    background: #fff;
     list-style: none;
     cursor: pointer;
 
@@ -113,16 +109,18 @@ $muted: rgb(107 114 128);
 
   th,
   td {
-    padding: 10px 14px;
+    padding: 12px 14px;
     border-top: 1px solid $border;
     text-align: left;
     vertical-align: top;
   }
 
   th {
+    background: #f4f7fa;
     color: $muted;
     font-size: 0.75rem;
     font-weight: 500;
+    letter-spacing: 0.02em;
   }
 
   &__code {
@@ -157,6 +155,22 @@ $muted: rgb(107 114 128);
     padding: 16px 12px;
   }
 
+  // The semester takes the whole line; its status sits under it.
+
+  .semester__head {
+    flex-wrap: wrap;
+    gap: 8px;
+    background: #f4f7fa;
+  }
+
+  .semester__names {
+    flex: 1 1 calc(100% - 32px);
+  }
+
+  .semester app-status-badge {
+    order: 1;
+  }
+
   .courses-table {
     thead {
       display: none;
@@ -187,8 +201,8 @@ $muted: rgb(107 114 128);
     }
 
     td[data-label]::before {
-      content: attr(data-label) ': ';
-      color: $muted;
+      content: attr(data-label) ' ';
+      color: #9ca3af;
     }
   }
 }

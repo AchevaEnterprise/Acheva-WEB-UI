@@ -14,6 +14,11 @@ $text-muted: rgb(107 114 128);
   flex-direction: column;
   gap: 16px;
   margin-top: 12px;
+
+  // The body below asks how wide the page is, not the screen: the side menu,
+  // open or closed, takes 5 to 16.5rem of it.
+
+  container: profile / inline-size;
 }
 
 // ── Header ────────────────────────────────────────────────────────────────
@@ -154,11 +159,15 @@ $text-muted: rgb(107 114 128);
 
 .profile-body {
   display: grid;
-  grid-template-columns: 1fr;
+
+  // `minmax(0, …)`: a bare 1fr grows to its widest table and pushes the right
+  // column off the page.
+
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 
-  @media (width >= 1024px) {
-    grid-template-columns: 1fr 328px;
+  @container profile (width >= 940px) {
+    grid-template-columns: minmax(0, 1fr) 328px;
   }
 }
 
