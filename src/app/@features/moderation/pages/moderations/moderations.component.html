@@ -46,7 +46,7 @@
         </div>
       } @else {
         <div class="moderations-table-wrap">
-          <table class="m-cards moderations-table">
+          <table class="m-cards m-labels moderations-table">
             <thead>
               <tr>
                 <th>Course</th>
@@ -74,7 +74,7 @@
                       {{ mod.semester }}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Student">
                     <span class="moderations-table__primary">
                       {{ studentLabel(mod) | titlecase }}
                     </span>
@@ -92,7 +92,7 @@
                       {{ mod | moderationStatus }}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Updated">
                     {{ mod.updatedAt | date: 'MMM d, y' }}
                   </td>
                   <td class="moderations-table__action-col m-hide">

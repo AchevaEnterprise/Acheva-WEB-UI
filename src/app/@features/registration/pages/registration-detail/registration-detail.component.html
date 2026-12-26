@@ -141,7 +141,7 @@
               </span>
             </div>
             <div class="rd-table-wrap">
-              <table class="m-cards rd-table">
+              <table class="m-cards m-labels rd-table">
                 <thead>
                   <tr>
                     <th>Course</th>
@@ -159,8 +159,8 @@
                     <tr>
                       <td class="fw-600">{{ entry.courseCode }}</td>
                       <td>{{ entry.courseTitle }}</td>
-                      <td>{{ entry.units }}</td>
-                      <td>
+                      <td data-label="Units">{{ entry.units }}</td>
+                      <td data-label="Type">
                         <span [class]="entryTypeClass(entry.type)">
                           {{ entry.type }}
                         </span>
@@ -282,7 +282,7 @@
                 again automatically in a later session as a fresh registration,
                 not a carry-over.
               </p>
-              <table class="m-cards rd-table">
+              <table class="m-cards m-labels rd-table">
                 <thead>
                   <tr>
                     <th>Course</th>
@@ -301,12 +301,12 @@
                         </span>
                       </td>
                       <td>{{ row.units }}u</td>
-                      <td>
+                      <td data-label="Returns as">
                         <span class="rd-outstanding__type">
                           {{ row.originalType }}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Why it is owed">
                         {{
                           row.owedBecause === 'DEFERRED'
                             ? 'No room in'

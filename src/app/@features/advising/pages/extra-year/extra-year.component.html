@@ -57,7 +57,7 @@
         <app-skeleton-table [cols]="5" [rows]="4" />
       } @else {
         <div class="table-wrap">
-          <table class="m-cards set-table">
+          <table class="m-cards m-labels set-table">
             <thead>
               <tr>
                 <th>Name</th>
@@ -72,8 +72,10 @@
               @for (student of students(); track student._id) {
                 <tr>
                   <td class="fw-500">{{ student.fullName | titlecase }}</td>
-                  <td>{{ student.registrationNumber }}</td>
-                  <td>
+                  <td data-label="Reg. No.">
+                    {{ student.registrationNumber }}
+                  </td>
+                  <td data-label="Year">
                     <span
                       class="chip"
                       [class.chip--brand]="
@@ -85,7 +87,7 @@
                       >{{ student.standingLabel }}</span
                     >
                   </td>
-                  <td>
+                  <td data-label="Still owes">
                     <span class="chip-row">
                       @for (code of student.owes; track code) {
                         <span class="chip chip--tint">{{ code }}</span>
@@ -94,7 +96,7 @@
                       }
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Results not out">
                     <span class="chip-row">
                       @for (code of student.awaiting; track code) {
                         <span class="chip chip--outline">{{ code }}</span>

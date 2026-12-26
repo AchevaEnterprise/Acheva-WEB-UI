@@ -157,7 +157,7 @@
                     {{ block.session }}
                   </p>
                   <div class="td-scroll">
-                    <table class="m-cards td-table">
+                    <table class="m-cards m-labels td-table">
                       <thead>
                         <tr>
                           <th>COURSE</th>
@@ -175,9 +175,10 @@
                                 {{ row.courseTitle }}
                               </span>
                             </td>
-                            <td>{{ row.units }}</td>
-                            <td>{{ row.total }}</td>
+                            <td data-label="Units">{{ row.units }}</td>
+                            <td data-label="Total">{{ row.total }}</td>
                             <td
+                              data-label="Grade"
                               [class.td-grade--fail]="row.status === 'FAIL'"
                               class="fw-600"
                             >

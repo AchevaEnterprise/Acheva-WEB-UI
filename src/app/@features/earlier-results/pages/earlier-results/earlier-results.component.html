@@ -56,7 +56,10 @@
         </p>
       } @else {
         <div class="table-wrap">
-          <table class="m-cards er-table" data-testid="earlier-review-list">
+          <table
+            class="m-cards m-labels er-table"
+            data-testid="earlier-review-list"
+          >
             <thead>
               <tr>
                 <th>Sheet</th>
@@ -88,7 +91,10 @@
                   <td class="mat-column-students">
                     {{ plural(sheet.students, 'student') }}
                   </td>
-                  <td class="mat-column-when">
+                  <td
+                    [attr.data-label]="box() === 'waiting' ? 'Sent' : 'Decided'"
+                    class="mat-column-when"
+                  >
                     {{
                       (box() === 'waiting'
                         ? sheet.submittedAt

@@ -146,7 +146,10 @@
   // A wrapper that capped the table at half a screen would leave a phone
   // scrolling a box inside a page.
 
-  :has(> table.m-cards) {
+  // The doubled class outranks a page's own `.x-table-wrap { overflow: auto }`
+  // (a scoped class is two classes' worth), which otherwise kept the box.
+
+  :has(> table.m-cards.m-cards) {
     max-height: none;
     overflow: visible;
   }
@@ -330,6 +333,29 @@
       color: #9ca3af;
     }
   }
+
+  // In a table marked `m-labels`, any other cell names itself with
+  // `data-label`, taken from the desktop table's header, so "2023/2024"
+  // reads "Session 2023/2024". Opt-in, because some tables already carry
+  // data-label on cells whose text holds the word ("Published 3 Dec").
+
+  table.m-cards.m-labels {
+    td[data-label]:not(.m-title)::before {
+      content: attr(data-label) ' ';
+      color: #9ca3af;
+    }
+  }
+
+  // A failed course or result: a red edge down the card's left side, so a
+  // fail stands out while scrolling.
+
+  table.m-cards tbody tr.m-fail {
+    box-shadow: inset 3px 0 0 #dc2626;
+  }
+
+  // A page's own `td` rule outranks every global one here, because Angular
+  // scopes both parts of `.x-table td`. Such a page resets its cells for the
+  // phone in its own stylesheet (see student-profile, 2026-12-26).
 
   // Score sheets (`m-scores`) have their own card: see _result-cards.scss.
 }

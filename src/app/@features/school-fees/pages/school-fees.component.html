@@ -163,7 +163,7 @@
           />
         } @else {
           <div class="table-wrap">
-            <table class="m-cards fee-table">
+            <table class="m-cards m-labels fee-table">
               <thead>
                 <tr>
                   <th>Name</th>
@@ -186,9 +186,9 @@
                         }}</span>
                       }
                     </td>
-                    <td>{{ row.registrationNumber }}</td>
-                    <td>{{ row.standingLabel }}</td>
-                    <td>
+                    <td data-label="Reg. No.">{{ row.registrationNumber }}</td>
+                    <td data-label="Level">{{ row.standingLabel }}</td>
+                    <td data-label="Paid">
                       {{ money(row.paidKobo) }}
                       @if (row.totalKobo !== null) {
                         <span class="cell-sub acva-caption"
@@ -224,7 +224,7 @@
                         >{{ statusLabel(row) }}</span
                       >
                     </td>
-                    <td>
+                    <td data-label="Next payment">
                       @if (row.status === 'PAID') {
                         <span class="text-neutral-500">—</span>
                       } @else if (row.nextDueDate) {

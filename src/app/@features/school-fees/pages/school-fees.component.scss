@@ -217,3 +217,15 @@ $tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
     text-decoration: underline;
   }
 }
+
+// ── Phone card reset (2026-12-26) ────────────────────────────────────────
+// This page's own `td` rule above carries Angular's scoping attribute on both
+// parts, so it outranks the shared phone card styles. Without this, each
+// value on a phone card kept its desktop padding and divider line.
+
+@media (width <= 999px) {
+  .fee-table td {
+    padding: 0;
+    border: 0;
+  }
+}

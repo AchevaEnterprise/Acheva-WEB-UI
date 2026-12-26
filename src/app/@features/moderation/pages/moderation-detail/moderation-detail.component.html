@@ -213,7 +213,7 @@
 
                     @if (isSessionOpen(group.session)) {
                       <div class="md-history__table-wrap">
-                        <table class="m-cards md-history__table">
+                        <table class="m-cards m-scores md-history__table">
                           <thead>
                             <tr>
                               <th>Course</th>
@@ -233,8 +233,9 @@
                             ) {
                               <tr
                                 [class.md-history__row--target]="entry.isTarget"
+                                [class.m-fail]="entry.status === 'FAIL'"
                               >
-                                <td>
+                                <td class="m-title">
                                   <span class="fw-600">{{
                                     entry.courseCode
                                   }}</span>
@@ -251,13 +252,23 @@
                                     </span>
                                   }
                                 </td>
-                                <td>{{ entry.level }}</td>
-                                <td>{{ entry.test }}</td>
-                                <td>{{ entry.lab }}</td>
-                                <td>{{ entry.exam }}</td>
-                                <td class="fw-600">{{ entry.total }}</td>
-                                <td class="fw-600">{{ entry.grade }}</td>
-                                <td>
+                                <td class="mat-column-level">
+                                  {{ entry.level }}
+                                </td>
+                                <td class="mat-column-test">
+                                  {{ entry.test }}
+                                </td>
+                                <td class="mat-column-lab">{{ entry.lab }}</td>
+                                <td class="mat-column-exam">
+                                  {{ entry.exam }}
+                                </td>
+                                <td class="fw-600 mat-column-total">
+                                  {{ entry.total }}
+                                </td>
+                                <td class="fw-600 mat-column-grade">
+                                  {{ entry.grade }}
+                                </td>
+                                <td class="mat-column-status">
                                   <span
                                     class="md-history__status"
                                     [attr.data-status]="

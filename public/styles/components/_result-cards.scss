@@ -79,6 +79,30 @@
       overflow-wrap: anywhere;
     }
 
+    // A course's own card (a student's results): the course code is the
+    // title, with the grade and status beside it while they fit.
+
+    td.m-title {
+      flex: 1 0 auto;
+      max-width: 100%;
+      order: 1;
+      align-self: center;
+      color: #111827;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: normal;
+      overflow-wrap: break-word;
+
+      small {
+        display: block;
+        margin-top: 2px;
+        color: #6b7280;
+        font-size: 0.8125rem;
+        font-weight: 400;
+      }
+    }
+
     // Unregistered and reference rows can type the reg number and name.
 
     td.mat-column-registrationNumber:has(input, app-search-select),
@@ -179,6 +203,16 @@
       &:not(:has(p, button, span)) {
         display: none;
       }
+    }
+
+    // A course's level, where a card shows one: small, after the tags.
+
+    td.mat-column-level {
+      flex: 0 0 auto;
+      order: 5;
+      align-self: center;
+      color: #6b7280;
+      font-size: 0.75rem;
     }
 
     // ── Scores ──────────────────────────────────────────────────────────
