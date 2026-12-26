@@ -1,9 +1,45 @@
+/*
+ * The host is the flex or grid item its parent sees. Left inline, it took the
+ * full width of every tab and pushed the whole page sideways on a phone
+ * (2026-12-26). As a block that may shrink, only the strip inside scrolls.
+ */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Phone: one row that scrolls sideways (2026-11-30); no bar on top of it. */
 
 .segment-strip {
+  position: relative;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (width <= 999px) {
+  :host {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .segment-strip {
+    width: 100%;
+    min-height: 0;
+    padding: 3px;
+    border-radius: 10px;
+
+    button {
+      flex: 1 0 auto;
+      min-height: 2.25rem;
+      padding: 0 0.875rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
   }
 }

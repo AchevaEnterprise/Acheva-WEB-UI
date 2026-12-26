@@ -1,5 +1,5 @@
-<div class="bg-white">
-  <div [class.progress-error]="data.type === 'error'">
+<div class="toast bg-white">
+  <div class="toast-progress" [class.progress-error]="data.type === 'error'">
     <mat-progress-bar
       color="secondary"
       mode="determinate"
@@ -7,9 +7,10 @@
     ></mat-progress-bar>
   </div>
 
-  <div class="flex px-3">
+  <div class="toast-row flex px-3">
     @if (data.type === 'success') {
       <app-svg
+        class="toast-icon"
         svgWidth="2rem"
         svgHeight="2rem"
         src="icons/general/success-icon.svg"
@@ -18,15 +19,16 @@
 
     @if (data.type === 'error') {
       <app-svg
+        class="toast-icon"
         svgWidth="2rem"
         svgHeight="2rem"
         src="icons/general/failure-icon.svg"
       ></app-svg>
     }
 
-    <div matSnackBarLabel class="flex-1">
-      <h3 class="acva-heading-6 text-black">{{ data.title }}</h3>
-      <p class="acva-para-1 text-neutral-500">{{ data.message }}</p>
+    <div matSnackBarLabel class="toast-body flex-1">
+      <h3 class="toast-title acva-heading-6 text-black">{{ data.title }}</h3>
+      <p class="toast-message acva-para-1 text-neutral-500">{{ data.message }}</p>
     </div>
 
     <span matSnackBarActions>
