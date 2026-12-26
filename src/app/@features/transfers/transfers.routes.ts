@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { officeGuard } from '../../@core/guards/role.guard';
+import { RoleEnum } from '../auth/model/auth.model';
 
 export const routes: Routes = [
   {
@@ -16,6 +18,7 @@ export const routes: Routes = [
    */
   {
     path: 'new',
+    canActivate: [officeGuard(RoleEnum.COURSE_ADVISOR)],
     data: {
       title: 'New Transfer Request',
       breadcrumbs: [

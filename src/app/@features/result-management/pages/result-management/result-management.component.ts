@@ -55,7 +55,7 @@ import {
   IStrandedResult,
 } from '../../models/results.model';
 import { ResultsService } from '../../services/results.service';
-import { isInternalCohort } from '../../utils/workflow';
+import { isFirstDraft, isInternalCohort } from '../../utils/workflow';
 
 @Component({
   selector: 'app-result-management',
@@ -303,6 +303,14 @@ export class ResultManagementComponent implements OnInit {
 
   get resultIsSelected() {
     return (this.fileTableRef()?.selection?.selected?.length ?? 0) > 0;
+  }
+
+  /** Every selected result must never have been sent to anyone. */
+  get canDeleteSelected() {
+    return (
+      this.resultIsSelected &&
+      this.fileTableRef()!.selection.selected.every(isFirstDraft)
+    );
   }
 
   get selectedCount() {

@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
+import { officeGuard } from '../../@core/guards/role.guard';
+import { RoleEnum } from '../auth/model/auth.model';
 import { PendingChangesGuard } from '../../@core/guards/pending-changes.guard';
 
 export const routes: Routes = [
   {
     path: '',
+    canActivate: [officeGuard(RoleEnum.LECTURER)],
     data: {
       title: 'My Result',
     },
@@ -14,6 +17,8 @@ export const routes: Routes = [
   },
   {
     path: 'upload-result',
+    // A Course Advisor fills in an imported past result here.
+    canActivate: [officeGuard(RoleEnum.LECTURER, RoleEnum.COURSE_ADVISOR)],
     data: {
       title: 'Upload Result',
     },

@@ -205,3 +205,23 @@ export function isResultReadonlyForLecturer(
   if (!result) return false;
   return result.status !== ResultStatusEnum.DRAFT || !!result.hasBeenSent;
 }
+
+/**
+ * Whether a result may still be deleted: only while it has never left the
+ * lecturer who started it. One the Course Coordinator returned can be
+ * corrected and sent again, but not deleted. The server holds the same rule
+ * (`acheva-nestjs/src/results/utils/result-lock.ts`).
+ */
+export function isFirstDraft(
+  result: Pick<
+    IResult,
+    'status' | 'hasBeenSent' | 'lastAction' | 'workflowHistory'
+  >
+): boolean {
+  return (
+    result.status === ResultStatusEnum.DRAFT &&
+    !result.hasBeenSent &&
+    !result.lastAction &&
+    !result.workflowHistory?.length
+  );
+}

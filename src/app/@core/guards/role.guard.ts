@@ -1,31 +1,30 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { ToastService } from '../utility/toast.service';
-import { AuthenticationService } from '../../@features/auth/service/auth.service';
 import { RoleEnum } from '../../@features/auth/model/auth.model';
+import { AuthenticationService } from '../../@features/auth/service/auth.service';
+import { ToastService } from '../utility/toast.service';
 
-export const lecturerOnlyGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthenticationService);
-  const toast = inject(ToastService);
-  const router = inject(Router);
+/**
+ * Opens a page only to the offices named, going by the office the person is
+ * working in now. For a page whose offices are not simply its menu entry's
+ * (`menuAccessGuard`): the course page, say, is a lecturer's, and also where
+ * a Course Advisor imports a past result.
+ */
+export const officeGuard =
+  (...offices: RoleEnum[]): CanActivateFn =>
+  () => {
+    const authService = inject(AuthenticationService);
+    const router = inject(Router);
+    // On a deep link or refresh this runs before LayoutComponent has
+    // restored the account from storage.
+    if (!authService.activeAccount()) authService.loadInitialSession();
+    const role = authService.activeAccount()?.role as RoleEnum | undefined;
+    if (role && offices.includes(role)) return true;
 
-  const account = authService.activeAccount();
-
-  if (!account) {
-    router.navigate(['/auth/login']);
-    return false;
-  }
-
-  // Only LECTURER role can access this route
-  if (account.role === RoleEnum.LECTURER) {
-    return true;
-  }
-
-  router.navigate(['/dashboard']);
-  toast.showNotification(
-    'error',
-    'Access Denied',
-    'Only lecturers can moderate results. You do not have permission to access this section.'
-  );
-  return false;
-};
+    inject(ToastService).showNotification(
+      'warning',
+      'Not available',
+      'That page is not part of your role, so we took you to your dashboard.'
+    );
+    return router.createUrlTree(['/dashboard']);
+  };
