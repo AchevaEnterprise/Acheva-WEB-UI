@@ -1,0 +1,197 @@
+<div class="er-page">
+  <header class="er-page__head">
+    <h3 class="page-title acva-heading-5 fw-500 m-0">Earlier Results</h3>
+    <p class="acva-para-1 text-neutral-500 m-0">
+      @if (isHead()) {
+        Results your Course Advisors brought in from before their class used
+        this portal. Once you approve a sheet, its grades go on the students'
+        records.
+      } @else {
+        Bring in your class's results from before they used this portal, from
+        100 Level up to the level they are on now. Each sheet is matched to your
+        students list and goes to your Head for approval.
+      }
+    </p>
+  </header>
+
+  @if (problem(); as problem) {
+    <p class="er-page__problem acva-para-1 m-0" data-testid="earlier-problem">
+      {{ problem }}
+    </p>
+  } @else if (isHead()) {
+    <section class="panel" data-testid="earlier-review">
+      <div class="boxes" role="tablist">
+        @for (tab of boxes; track tab.box) {
+          <button
+            type="button"
+            role="tab"
+            class="er-tab"
+            [class.er-tab--on]="box() === tab.box"
+            [attr.aria-selected]="box() === tab.box"
+            [attr.data-testid]="'earlier-box-' + tab.box"
+            (click)="openBox(tab.box)"
+          >
+            {{ tab.label }}
+            <span class="er-tab__count">{{
+              review()?.counts?.[tab.box] ?? 0
+            }}</span>
+          </button>
+        }
+      </div>
+      @if (!review()) {
+        <app-skeleton-table [cols]="4" [rows]="3" />
+      } @else if (!review()!.sheets.length) {
+        <p class="acva-para-1 text-neutral-500 boxes__empty m-0">
+          @switch (box()) {
+            @case ('waiting') {
+              Nothing waiting on you.
+            }
+            @case ('returned') {
+              Nothing returned.
+            }
+            @default {
+              Nothing approved yet.
+            }
+          }
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="m-cards er-table" data-testid="earlier-review-list">
+            <thead>
+              <tr>
+                <th>Sheet</th>
+                <th>Session</th>
+                <th>Students</th>
+                <th>{{ box() === 'waiting' ? 'Sent' : 'Decided' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sheet of review()!.sheets; track sheet._id) {
+                <tr
+                  class="er-table__row"
+                  tabindex="0"
+                  (click)="open(sheet)"
+                  (keydown.enter)="open(sheet)"
+                >
+                  <td class="mat-column-name">
+                    <span class="fw-500">{{ sheet.name }}</span>
+                    <span class="acva-caption text-neutral-500 er-table__sub"
+                      >{{ sheet.admissionYear }} class · {{ sheet.levelLabel }}
+                      @if (sheet.from) {
+                        · from {{ sheet.from }}
+                      }
+                    </span>
+                  </td>
+                  <td class="mat-column-session">
+                    {{ sheet.session }} · {{ semesterLabel(sheet.semester) }}
+                  </td>
+                  <td class="mat-column-students">
+                    {{ plural(sheet.students, 'student') }}
+                  </td>
+                  <td class="mat-column-when">
+                    {{
+                      (box() === 'waiting'
+                        ? sheet.submittedAt
+                        : sheet.decidedAt
+                      ) | date: 'd MMM y'
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else if (!context()) {
+    <app-skeleton-table [cols]="3" [rows]="4" />
+  } @else {
+    @if (context(); as context) {
+      <section class="summary" data-testid="earlier-class">
+        <div>
+          <p class="acva-para-2 fw-500 m-0">
+            {{ context.class.intake }} class ·
+            {{ context.class.department.name }}
+          </p>
+          <p class="acva-para-1 text-neutral-500 m-0">
+            Now at {{ context.class.currentLevel }} Level ·
+            {{ plural(context.class.students, 'student') }} on your list. Levels
+            above {{ context.class.currentLevel }} open once the class moves up.
+          </p>
+        </div>
+        <app-button
+          label="Upload a sheet"
+          class="btn-md"
+          data-testid="earlier-upload"
+          (clickEvent)="upload()"
+        />
+      </section>
+
+      @for (level of levels(); track level.level) {
+        <section
+          class="panel"
+          [attr.data-testid]="'earlier-level-' + level.level"
+        >
+          <header class="panel__head">
+            <p class="acva-para-2 fw-500 m-0">{{ level.label }}</p>
+            <span class="acva-caption text-neutral-500">{{
+              level.session
+            }}</span>
+          </header>
+          @for (slot of level.semesters; track slot.semester) {
+            <div class="semester">
+              <div class="semester__head">
+                <span class="acva-para-1 fw-500">{{
+                  semesterLabel(slot.semester)
+                }}</span>
+                <button
+                  type="button"
+                  class="er-link"
+                  [attr.data-testid]="
+                    'earlier-upload-' + level.level + '-' + slot.semester[0]
+                  "
+                  (click)="upload(level.level, slot.semester)"
+                >
+                  Upload
+                </button>
+              </div>
+              @if (slot.sheets.length) {
+                <ul class="sheets">
+                  @for (sheet of slot.sheets; track sheet._id) {
+                    <li>
+                      <button type="button" class="sheet" (click)="open(sheet)">
+                        <span class="sheet__name">
+                          <span class="fw-500">{{ sheet.name }}</span>
+                          <span class="acva-caption text-neutral-500">
+                            {{ sheet.kindName }} ·
+                            {{ plural(sheet.students, 'student') }}
+                            @if (
+                              sheet.status === 'RETURNED' && sheet.returnReason
+                            ) {
+                              · “{{ sheet.returnReason }}”
+                            }
+                          </span>
+                        </span>
+                        <span
+                          class="chip"
+                          [class.chip--brand]="sheet.status === 'RETURNED'"
+                          [class.chip--tint]="sheet.status === 'APPROVED'"
+                          [class.chip--outline]="sheet.status === 'PENDING_HOD'"
+                          >{{ statusLabels[sheet.status] }}</span
+                        >
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="acva-caption text-neutral-500 m-0">
+                  Nothing uploaded yet.
+                </p>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,275 @@
+<section class="scan-review">
+  <header class="scan-review__head">
+    <div>
+      <h2>Check {{ data.courseCode }} against the paper</h2>
+      <p>
+        {{ rows.length }} {{ rows.length === 1 ? 'student' : 'students' }} read
+        from
+        @if (photoUrls.length > 1) {
+          {{ photoUrls.length }} pages.
+        } @else {
+          the photo.
+        }
+        @if (scan.rowsToCheck > 0) {
+          The highlighted cells could not be read surely: check each one against
+          the paper.
+        } @else {
+          Everything was read clearly. Look it over before making the draft.
+        }
+      </p>
+    </div>
+    <button
+      type="button"
+      class="close"
+      aria-label="Close without making a draft"
+      (click)="cancel()"
+    >
+      ×
+    </button>
+  </header>
+
+  <div class="scan-review__body">
+    <!-- The paper, to read each highlighted cell off. -->
+    <figure class="photo" aria-label="Photo of the grade report">
+      <div class="photo__tools">
+        @if (photoUrls.length > 1) {
+          <div
+            class="photo__pages"
+            role="group"
+            aria-label="Which page to show"
+          >
+            @for (url of photoUrls; track $index) {
+              <button
+                type="button"
+                class="er-tab"
+                [class.er-tab--on]="page() === $index + 1"
+                [attr.aria-pressed]="page() === $index + 1"
+                (click)="showPage($index + 1)"
+              >
+                Page {{ $index + 1 }}
+              </button>
+            }
+          </div>
+        }
+        <button
+          type="button"
+          class="photo__tool"
+          aria-label="Zoom out"
+          [disabled]="zoom() <= 1"
+          (click)="zoomOut()"
+        >
+          −
+        </button>
+        <span class="er-hint">{{ zoom() * 100 }}%</span>
+        <button
+          type="button"
+          class="photo__tool"
+          aria-label="Zoom in"
+          [disabled]="zoom() >= 4"
+          (click)="zoomIn()"
+        >
+          +
+        </button>
+      </div>
+      <div class="photo__frame">
+        <img
+          [src]="photoUrl()"
+          [attr.alt]="'Page ' + page() + ' of the grade report as photographed'"
+          [style.width.%]="zoom() * 100"
+        />
+      </div>
+    </figure>
+
+    <div class="sheet">
+      <div class="sheet__filter" role="group" aria-label="Which rows to show">
+        <button
+          type="button"
+          class="er-tab"
+          [class.er-tab--on]="onlyToCheck()"
+          [attr.aria-pressed]="onlyToCheck()"
+          [disabled]="scan.rowsToCheck === 0"
+          (click)="onlyToCheck.set(true)"
+        >
+          To check ({{ scan.rowsToCheck }})
+        </button>
+        <button
+          type="button"
+          class="er-tab"
+          [class.er-tab--on]="!onlyToCheck()"
+          [attr.aria-pressed]="!onlyToCheck()"
+          (click)="onlyToCheck.set(false)"
+        >
+          All rows ({{ rows.length }})
+        </button>
+      </div>
+
+      @if (scan.warnings.length > 0) {
+        <ul class="warnings">
+          @for (warning of scan.warnings; track warning) {
+            <li>{{ warning }}</li>
+          }
+        </ul>
+      }
+
+      <div class="sheet__scroll">
+        <table class="scan-table">
+          <thead>
+            <tr>
+              <th scope="col">Row</th>
+              @for (field of fields; track field) {
+                <th scope="col">{{ labels[field] }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.rowNumber) {
+              <tr (focusin)="showPage(row.page)">
+                <td class="scan-table__row">
+                  @if (photoUrls.length > 1) {
+                    <button
+                      type="button"
+                      class="row-page"
+                      [class.row-page--on]="page() === row.page"
+                      [attr.aria-label]="
+                        'Row ' + row.rowNumber + ': show page ' + row.page
+                      "
+                      (click)="showPage(row.page)"
+                    >
+                      {{ row.rowNumber }}
+                      <span class="row-page__label">p. {{ row.page }}</span>
+                    </button>
+                  } @else {
+                    {{ row.rowNumber }}
+                  }
+                  @if (sumDisagrees(row)) {
+                    <span
+                      class="note"
+                      title="Test + lab + exam does not equal the total"
+                      >≠ total</span
+                    >
+                  }
+                </td>
+                @for (field of fields; track field) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      cell;
+                      context: { row: row, field: field }
+                    "
+                  />
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  class="scan-table__empty"
+                  [attr.colspan]="fields.length + 1"
+                >
+                  Every highlighted cell is done. Show all rows to look over the
+                  rest.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer class="scan-review__foot">
+    <p [class.done]="outstanding() === 0" role="status">
+      @if (outstanding() > 0) {
+        {{ outstanding() }} {{ outstanding() === 1 ? 'cell' : 'cells' }} left to
+        check, in {{ rowsLeft() }} {{ rowsLeft() === 1 ? 'row' : 'rows' }}.
+      } @else {
+        Every cell is checked. Next, the draft is made and checked like a
+        typed-up sheet.
+      }
+    </p>
+    <div class="actions">
+      <button type="button" class="er-btn er-btn--outline" (click)="cancel()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="er-btn"
+        data-testid="scan-continue"
+        [disabled]="outstanding() > 0"
+        (click)="finish()"
+      >
+        Make the draft
+      </button>
+    </div>
+  </footer>
+</section>
+
+<!-- One cell: the value, and for a flagged cell what was seen and what to do. -->
+<ng-template #cell let-row="row" let-field="field">
+  <td
+    class="cell"
+    [class.cell--open]="isOpen(row, field)"
+    [class.cell--done]="isFlagged(row, field) && isSettled(row, field)"
+    [class.cell--error]="!!error(row, field) && !isOpen(row, field)"
+  >
+    <input
+      class="cell__input"
+      [class.cell__input--reg]="field === 'regNo'"
+      [class.cell__input--name]="field === 'name'"
+      [value]="value(row, field)"
+      [attr.inputmode]="isText(field) || field === 'grade' ? 'text' : 'decimal'"
+      [attr.maxlength]="
+        field === 'name'
+          ? 120
+          : field === 'regNo'
+            ? 30
+            : field === 'grade'
+              ? 1
+              : 6
+      "
+      [attr.aria-label]="label(field) + ' for row ' + row.rowNumber"
+      [attr.aria-invalid]="!!error(row, field) || isOpen(row, field)"
+      [placeholder]="isBlankOnPaper(row, field) ? 'blank' : ''"
+      (input)="edit(row, field, $any($event.target).value)"
+    />
+    @if (isFlagged(row, field)) {
+      <div class="cell__help">
+        @if (seen(row, field); as raw) {
+          <span class="cell__seen">Read as “{{ raw }}”</span>
+        }
+        @if (!isSettled(row, field)) {
+          @if (isText(field)) {
+            <button
+              type="button"
+              class="er-link cell__action"
+              [disabled]="value(row, field).trim() === ''"
+              (click)="confirmAsRead(row, field)"
+            >
+              It’s right
+            </button>
+          } @else {
+            @if (suggestion(row, field); as guess) {
+              <button
+                type="button"
+                class="er-link cell__action"
+                (click)="useSuggestion(row, field)"
+              >
+                Use {{ guess }}
+              </button>
+            }
+            <button
+              type="button"
+              class="er-link cell__action"
+              (click)="markBlank(row, field)"
+            >
+              Blank on paper
+            </button>
+          }
+        } @else if (isBlankOnPaper(row, field)) {
+          <span class="cell__seen">Blank on paper</span>
+        }
+      </div>
+    }
+    @if (error(row, field) && !isOpen(row, field)) {
+      <span class="cell__error">{{ error(row, field) }}</span>
+    }
+  </td>
+</ng-template>

@@ -16,6 +16,7 @@ import { MessagingService } from '../../@features/messaging/services/messaging.s
 import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
 import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { DepartmentOfficeBadgeService } from '../../@features/department-office/services/department-office-badge.service';
+import { EarlierResultsBadgeService } from '../../@features/earlier-results/services/earlier-results-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { TAB_ROUTES } from '../bottom-nav/bottom-nav.component';
 import { displayName } from '../../@core/utility/official-name';
@@ -104,6 +105,13 @@ const WORK_AS: readonly RoleEnum[] = [
                   officeSheets.label()
                 }}</span>
               }
+              @if (
+                item.route === 'earlier-results' && earlierSheets.count() > 0
+              ) {
+                <span class="more__count acva-caption">{{
+                  earlierSheets.label()
+                }}</span>
+              }
               <svg class="more__chevron" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
@@ -171,6 +179,7 @@ export class MoreSheetComponent {
   readonly dvc = inject(DvcResultsBadgeService);
   readonly corrections = inject(ResultCorrectionsBadgeService);
   readonly officeSheets = inject(DepartmentOfficeBadgeService);
+  readonly earlierSheets = inject(EarlierResultsBadgeService);
 
   readonly account = this.auth.activeAccount;
   readonly activeRole = computed(

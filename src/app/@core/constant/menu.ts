@@ -138,6 +138,17 @@ export const MENU: IMenu[] = [
     accessRole: [RoleEnum.COURSE_ADVISOR],
   },
   {
+    // A Course Advisor's class results from before Acheva, 100 Level up to
+    // the level the class is on now; the Head approves each sheet
+    // (2026-12-26). One page for both: the office decides what it shows.
+    label: 'Earlier Results',
+    active_icon: 'icons/menu/my-result-active.svg',
+    inactive_icon: 'icons/menu/my-result-inactive.svg',
+    route: 'earlier-results',
+    isActive: true,
+    accessRole: [RoleEnum.COURSE_ADVISOR, RoleEnum.HOD],
+  },
+  {
     // Who has paid — the Head for the department, an advisor for their own
     // students, so they can remind those who have not (2026-11-09).
     label: 'School Fees',

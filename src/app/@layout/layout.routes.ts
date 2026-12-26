@@ -178,6 +178,17 @@ export const routes: Routes = [
           ).then((m) => m.routes),
       },
       {
+        path: 'earlier-results',
+        canActivate: [menuAccessGuard],
+        data: {
+          title: 'Earlier Results',
+        },
+        loadChildren: () =>
+          import('../@features/earlier-results/earlier-results.routes').then(
+            (m) => m.routes
+          ),
+      },
+      {
         path: 'advised-sets',
         canActivate: [menuAccessGuard],
         data: {

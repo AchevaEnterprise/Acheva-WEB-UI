@@ -63,6 +63,13 @@ export function notificationRoute(
           ? ['/department-office/sheets', meta.sheetId]
           : ['/department-office'],
       };
+    case 'earlier-result':
+      // A Course Advisor's earlier results, to or from the Head (2026-12-26).
+      return {
+        commands: meta.sheetId
+          ? ['/earlier-results/sheets', meta.sheetId]
+          : ['/earlier-results'],
+      };
     case 'message':
       // Announcements arrive as notifications too; they open the Messages
       // page, where the thread sits at the top with its unread pill.

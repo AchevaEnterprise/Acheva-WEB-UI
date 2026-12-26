@@ -1,0 +1,336 @@
+/* Fixed head and foot, the body takes what is left. Photo and table scroll on
+   their own, so the cell being typed and the part of the paper it comes from
+   can both stay in view. Brand colours only, as the variables (a partner's
+   address wears the partner's): a cell to check is tinted like the grid's
+   "To check", a value that cannot go on the sheet outlined like its "To fix". */
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+$border: #e5e7eb;
+$ink-soft: #6b7280;
+$open-bg: color-mix(in srgb, var(--brand-secondary) 16%, #fff);
+
+.scan-review {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.scan-review__head,
+.scan-review__foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.scan-review__head {
+  border-bottom: 1px solid $border;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+  p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+.close {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scan-review__foot {
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid $border;
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #1f2937;
+  }
+  p.done {
+    color: $ink-soft;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+  }
+}
+
+.scan-review__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+/* On a narrow screen the photo goes on top, kept short. */
+@media (max-width: 999px) {
+  .scan-review__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* ── Photo ─────────────────────────────────────────────────────────────── */
+
+.photo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid $border;
+  background: #f3f4f6;
+}
+
+.photo__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid $border;
+  background: #fff;
+}
+
+.photo__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+
+  .er-tab {
+    padding: 4px 10px;
+  }
+}
+
+.row-page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &__label {
+    color: var(--brand-primary);
+    font-size: 0.6875rem;
+  }
+  &--on &__label {
+    font-weight: 500;
+  }
+}
+
+.photo__tool {
+  width: 28px;
+  height: 28px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.photo__frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+
+  img {
+    display: block;
+    max-width: none;
+  }
+}
+
+/* ── Table ─────────────────────────────────────────────────────────────── */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sheet__filter {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid $border;
+
+  .er-tab:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.warnings {
+  margin: 0;
+  padding: 8px 16px 8px 32px;
+  background: $open-bg;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
+  font-size: 0.8125rem;
+}
+
+.sheet__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Never `.grid`: Tailwind's makes a table `display: grid`. */
+.scan-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px;
+    background: #f3f4f6;
+    border-bottom: 1px solid $border;
+    color: $ink-soft;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid $border;
+    vertical-align: top;
+  }
+}
+
+.scan-table__row {
+  color: $ink-soft;
+  font-size: 0.75rem;
+  padding-top: 12px !important;
+  white-space: nowrap;
+
+  .note {
+    display: block;
+    margin-top: 2px;
+    color: var(--brand-primary);
+    font-size: 0.6875rem;
+  }
+}
+
+.scan-table__empty {
+  padding: 24px !important;
+  color: $ink-soft;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+/* ── Cells ─────────────────────────────────────────────────────────────── */
+
+.cell {
+  min-width: 64px;
+}
+
+.cell__input {
+  width: 60px;
+  padding: 5px 6px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+
+  &--reg {
+    width: 128px;
+  }
+  &--name {
+    width: 200px;
+  }
+
+  &:focus {
+    outline: 2px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
+    border-color: var(--brand-primary);
+  }
+}
+
+/* Waiting for a person: impossible to miss, without shouting "error". */
+.cell--open {
+  background: $open-bg;
+
+  .cell__input {
+    border: 2px solid var(--brand-secondary);
+  }
+}
+
+.cell--done .cell__input {
+  border-color: color-mix(in srgb, var(--brand-secondary) 70%, #fff);
+}
+
+.cell--error .cell__input {
+  border: 2px solid var(--brand-primary);
+}
+
+.cell__help {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.cell__seen {
+  color: $ink-soft;
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.er-link.cell__action {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+    text-decoration: none;
+  }
+}
+
+.cell__error {
+  display: block;
+  margin-top: 2px;
+  color: var(--brand-primary);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
