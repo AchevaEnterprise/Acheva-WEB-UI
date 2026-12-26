@@ -18,6 +18,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { finalize } from 'rxjs';
+import {
+  ConfirmationComponent,
+  IConfirmationData,
+} from '../../../../../@shared/components/confirmation/confirmation.component';
 import { HandoverCourseAdvisorComponent } from '../../../../../@shared/components/handover-course-advisor/handover-course-advisor.component';
 import { RoleEnum } from '../../../../auth/model/auth.model';
 
@@ -276,7 +280,40 @@ export class LecturerManagementComponent implements OnInit {
 
   toggleLecturerActiveState(lecturer: ILecturer): void {
     const isActive = lecturer.isActive;
+    const who = `${lecturer.firstname} ${lecturer.lastname}`.trim();
 
+    this.dialog
+      .open<ConfirmationComponent, IConfirmationData, boolean>(
+        ConfirmationComponent,
+        {
+          autoFocus: false,
+          data: isActive
+            ? {
+                message: `Deactivate ${who}?`,
+                subTitle:
+                  'Their lecturer account is switched off until you activate it again',
+                confirmLabel: 'Deactivate',
+                destructive: true,
+              }
+            : {
+                message: `Activate ${who}?`,
+                subTitle: 'Their lecturer account is switched on again',
+                confirmLabel: 'Activate',
+              },
+        }
+      )
+      .afterClosed()
+      .subscribe((yes) => {
+        if (yes !== true) {
+          // The switch already moved under the finger; put it back.
+          lecturer.isActive = isActive;
+          return;
+        }
+        this.setLecturerActive(lecturer, isActive);
+      });
+  }
+
+  private setLecturerActive(lecturer: ILecturer, isActive: boolean): void {
     this.lecturerService
       .activateOrDeactivateLecturer(lecturer._id, !isActive)
       .subscribe({

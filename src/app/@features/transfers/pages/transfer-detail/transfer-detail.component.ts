@@ -17,7 +17,10 @@ import { finalize } from 'rxjs';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
-import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
+import {
+  ConfirmationComponent,
+  confirmFirst,
+} from '../../../../@shared/components/confirmation/confirmation.component';
 import { RejectReasonComponent } from '../../../../@shared/components/reject-reason/reject-reason.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
 import { StatusBadgeComponent } from '../../../../@shared/components/status-badge/status-badge.component';
@@ -247,57 +250,61 @@ export class TransferDetailComponent implements OnInit {
     const transfer = this.transfer();
     if (!transfer || this.busy()) return;
 
-    this.busy.set(true);
-    this.transfersService
-      .submit(transfer._id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false))
-      )
-      .subscribe({
-        next: (resp) => {
-          this.transfer.set(resp.data);
-          this.toastService.showNotification(
-            'success',
-            'Sent to the receiving Head',
-            'You will be notified when they decide.'
-          );
-        },
-        error: (err) =>
-          this.toastService.showNotification(
-            'error',
-            'Could not send it',
-            err?.error?.message ?? 'Please try again.'
-          ),
-      });
+    confirmFirst(this.dialog, { message: 'Send this transfer to the receiving Head?', subTitle: `They decide whether ${transfer.snapshot.fullName} moves to their department. You will be notified when they do`, confirmLabel: 'Send' }).subscribe(() => {
+      this.busy.set(true);
+      this.transfersService
+        .submit(transfer._id)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.busy.set(false))
+        )
+        .subscribe({
+          next: (resp) => {
+            this.transfer.set(resp.data);
+            this.toastService.showNotification(
+              'success',
+              'Sent to the receiving Head',
+              'You will be notified when they decide.'
+            );
+          },
+          error: (err) =>
+            this.toastService.showNotification(
+              'error',
+              'Could not send it',
+              err?.error?.message ?? 'Please try again.'
+            ),
+        });
+    });
   }
 
   withdraw(): void {
     const transfer = this.transfer();
     if (!transfer || this.busy()) return;
 
-    this.busy.set(true);
-    this.transfersService
-      .cancel(transfer._id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false))
-      )
-      .subscribe({
-        next: (resp) => {
-          this.transfer.set(resp.data);
-          this.toastService.showNotification(
-            'success',
-            'Request withdrawn',
-            'The student can be transferred again later.'
-          );
-        },
-        error: (err) =>
-          this.toastService.showNotification(
-            'error',
-            'Could not withdraw it',
-            err?.error?.message ?? 'Please try again.'
-          ),
-      });
+    confirmFirst(this.dialog, { message: 'Withdraw this transfer request?', subTitle: 'The student stays where they are and can be transferred again later', confirmLabel: 'Withdraw', destructive: true }).subscribe(() => {
+      this.busy.set(true);
+      this.transfersService
+        .cancel(transfer._id)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.busy.set(false))
+        )
+        .subscribe({
+          next: (resp) => {
+            this.transfer.set(resp.data);
+            this.toastService.showNotification(
+              'success',
+              'Request withdrawn',
+              'The student can be transferred again later.'
+            );
+          },
+          error: (err) =>
+            this.toastService.showNotification(
+              'error',
+              'Could not withdraw it',
+              err?.error?.message ?? 'Please try again.'
+            ),
+        });
+    });
   }
 }

@@ -38,6 +38,8 @@ import {
   titleCase,
   whenLabel,
 } from '../../utils/sheet-format';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmFirst } from '../../../../@shared/components/confirmation/confirmation.component';
 
 /** The two sections of every office's list (the user, 2026-12-08). */
 type Section = 'in-progress' | 'approved';
@@ -85,6 +87,7 @@ export class DvcResultsComponent implements OnInit {
   private readonly badge = inject(DvcResultsBadgeService);
   private readonly messaging = inject(MessagingService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   readonly role = computed(() => this.auth.activeAccount()?.role);
   readonly isAdvisor = computed(() => this.role() === RoleEnum.COURSE_ADVISOR);
@@ -226,36 +229,38 @@ export class DvcResultsComponent implements OnInit {
     const ids = [...this.selected()];
     if (!ids.length) return;
     const dean = this.isDean();
-    this.busy.set(true);
-    this.api
-      .approve(ids)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (moved) => {
-          this.busy.set(false);
-          this.selected.set(new Set());
-          this.toast.showNotification(
-            'success',
-            dean ? 'Sent to the DVC (Acad)' : 'Sent to the Dean',
-            dean
-              ? moved.length === 1
-                ? '1 sheet is with the DVC (Acad), numbered IG 1.'
-                : `${moved.length} sheets are with the DVC (Acad), numbered IG 1–${moved.length}.`
-              : `${moved.length} ${moved.length === 1 ? 'sheet is' : 'sheets are'} with the Dean.`
-          );
-          this.loadSheets();
-          this.badge.refresh();
-        },
-        error: (err) => {
-          this.busy.set(false);
-          this.toast.showNotification(
-            'error',
-            'Not approved',
-            messageOf(err, 'The sheets could not be approved.')
-          );
-          this.loadSheets();
-        },
-      });
+    confirmFirst(this.dialog, { message: `Approve ${ids.length} ${ids.length === 1 ? 'sheet' : 'sheets'}?`, subTitle: dean ? 'Each moves on to the DVC (Acad) for final approval' : 'Each moves on to the Dean', confirmLabel: 'Approve' }).subscribe(() => {
+      this.busy.set(true);
+      this.api
+        .approve(ids)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (moved) => {
+            this.busy.set(false);
+            this.selected.set(new Set());
+            this.toast.showNotification(
+              'success',
+              dean ? 'Sent to the DVC (Acad)' : 'Sent to the Dean',
+              dean
+                ? moved.length === 1
+                  ? '1 sheet is with the DVC (Acad), numbered IG 1.'
+                  : `${moved.length} sheets are with the DVC (Acad), numbered IG 1–${moved.length}.`
+                : `${moved.length} ${moved.length === 1 ? 'sheet is' : 'sheets are'} with the Dean.`
+            );
+            this.loadSheets();
+            this.badge.refresh();
+          },
+          error: (err) => {
+            this.busy.set(false);
+            this.toast.showNotification(
+              'error',
+              'Not approved',
+              messageOf(err, 'The sheets could not be approved.')
+            );
+            this.loadSheets();
+          },
+        });
+    });
   }
 
   private loadOverview(): void {

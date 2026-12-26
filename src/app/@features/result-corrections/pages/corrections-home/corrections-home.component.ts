@@ -33,6 +33,8 @@ import {
   semesterLabel,
   statusLabel,
 } from '../../utils/correction-format';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmFirst } from '../../../../@shared/components/confirmation/confirmation.component';
 
 const PAGE_SIZE = 20;
 
@@ -70,6 +72,7 @@ export class CorrectionsHomeComponent implements OnInit {
   private readonly api = inject(ResultCorrectionsService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly badge = inject(ResultCorrectionsBadgeService);
   private readonly messaging = inject(MessagingService);
   private readonly destroyRef = inject(DestroyRef);
@@ -181,59 +184,63 @@ export class CorrectionsHomeComponent implements OnInit {
   approveSelected(): void {
     const ids = this.toApprove().map((row) => row._id);
     if (!ids.length) return;
-    this.busy.set('approve');
-    this.api
-      .approve(ids)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (moved) => {
-          this.busy.set(null);
-          this.toast.showNotification(
-            'success',
-            'Approved',
-            `${moved} ${moved === 1 ? 'correction has' : 'corrections have'} gone on to the next desk.`
-          );
-          this.afterBulk();
-        },
-        error: (err) => {
-          this.busy.set(null);
-          this.toast.showNotification(
-            'error',
-            'Not approved',
-            messageOf(err, 'The corrections could not be approved.')
-          );
-          this.afterBulk();
-        },
-      });
+    confirmFirst(this.dialog, { message: `Approve ${ids.length} ${ids.length === 1 ? 'correction' : 'corrections'}?`, subTitle: 'Each goes on to the next desk', confirmLabel: 'Approve' }).subscribe(() => {
+      this.busy.set('approve');
+      this.api
+        .approve(ids)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (moved) => {
+            this.busy.set(null);
+            this.toast.showNotification(
+              'success',
+              'Approved',
+              `${moved} ${moved === 1 ? 'correction has' : 'corrections have'} gone on to the next desk.`
+            );
+            this.afterBulk();
+          },
+          error: (err) => {
+            this.busy.set(null);
+            this.toast.showNotification(
+              'error',
+              'Not approved',
+              messageOf(err, 'The corrections could not be approved.')
+            );
+            this.afterBulk();
+          },
+        });
+    });
   }
 
   publishSelected(): void {
     const ids = this.toPublish().map((row) => row._id);
     if (!ids.length) return;
-    this.busy.set('publish');
-    this.api
-      .publish(ids)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (published) => {
-          this.busy.set(null);
-          this.toast.showNotification(
-            'success',
-            'Published',
-            `${published} corrected ${published === 1 ? 'score is' : 'scores are'} now on the students' records. Their GPA and CGPA follow at once.`
-          );
-          this.afterBulk();
-        },
-        error: (err) => {
-          this.busy.set(null);
-          this.toast.showNotification(
-            'error',
-            'Not published',
-            messageOf(err, 'The corrections could not be published.')
-          );
-          this.afterBulk();
-        },
-      });
+    confirmFirst(this.dialog, { message: `Publish ${ids.length} ${ids.length === 1 ? 'correction' : 'corrections'}?`, subTitle: 'The corrected scores go on the students\' records, and their GPA and CGPA follow at once', confirmLabel: 'Publish' }).subscribe(() => {
+      this.busy.set('publish');
+      this.api
+        .publish(ids)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (published) => {
+            this.busy.set(null);
+            this.toast.showNotification(
+              'success',
+              'Published',
+              `${published} corrected ${published === 1 ? 'score is' : 'scores are'} now on the students' records. Their GPA and CGPA follow at once.`
+            );
+            this.afterBulk();
+          },
+          error: (err) => {
+            this.busy.set(null);
+            this.toast.showNotification(
+              'error',
+              'Not published',
+              messageOf(err, 'The corrections could not be published.')
+            );
+            this.afterBulk();
+          },
+        });
+    });
   }
 
   more(): void {

@@ -1,10 +1,6 @@
 // Phone and tablet-portrait rules (2026-11-30): what every page needs on a
 // touch screen, so no page has to remember them. Matches COMPACT_QUERY.
 @media (width <= 999px) {
-  .mat-mdc-button-base:not(.mat-mdc-icon-button) {
-    min-height: 44px;
-  }
-
   // Material sizes icon buttons at (0,2,0); match it to win on order.
 
   .mat-calendar-controls .mat-mdc-icon-button.mat-mdc-button-base {
