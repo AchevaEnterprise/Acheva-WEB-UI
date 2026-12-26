@@ -161,7 +161,7 @@
     />
 
     <div
-      class="flex flex-wrap justify-end gap-3 items-center max-[999px]:w-full max-[999px]:justify-start"
+      class="rs-actions flex flex-wrap justify-end gap-3 items-center max-[999px]:w-full max-[999px]:justify-start"
     >
       @if (!readOnly()) {
         @if (!sync.online()) {
@@ -239,7 +239,7 @@
     </div>
   </div>
 
-  <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+  <div class="rs-tools flex flex-wrap items-center justify-between gap-3 mt-4">
     <app-segment-switcher
       [activeSegment]="activeSegment()"
       [segments]="segments()"
@@ -249,7 +249,7 @@
     <div class="flex items-center gap-4">
       <a
         href="template/results-template.xlsx"
-        class="underline text-blue-500"
+        class="rs-template-link underline text-blue-500"
         download="Result Template"
         >Download Result Template</a
       >

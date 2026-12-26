@@ -331,45 +331,5 @@
     }
   }
 
-  // Score entry: Test, Lab and Exam side by side, each labelled above its
-  // box, so a lecturer types a row's three scores without scrolling.
-
-  table.m-cards.m-scores {
-    td.mat-column-test,
-    td.mat-column-lab,
-    td.mat-column-exam,
-    td.mat-column-total,
-    td.mat-column-grade {
-      width: auto;
-      color: #1f2937;
-    }
-
-    // Only while the scores can be typed: one labelled box each.
-
-    td.mat-column-test:has(input),
-    td.mat-column-lab:has(input),
-    td.mat-column-exam:has(input) {
-      display: flex;
-      flex: 1 1 0;
-      flex-direction: column;
-      gap: 4px;
-
-      &::before {
-        font-size: 0.75rem;
-      }
-
-      input {
-        height: 44px;
-        margin: 0;
-      }
-    }
-
-    tr:has(input) td.mat-column-total {
-      flex: 1 1 100%;
-    }
-
-    td.mat-column-grade:not(:empty)::before {
-      content: 'Grade ';
-    }
-  }
+  // Score sheets (`m-scores`) have their own card: see _result-cards.scss.
 }

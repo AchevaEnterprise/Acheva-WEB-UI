@@ -1,0 +1,313 @@
+// ── Score sheets on a phone (2026-12-26) ─────────────────────────────────
+// Result computation and Upload Results show each student as a card:
+//
+//   20178845                               ⋯
+//   Abishola Asherkine
+//   [Grade F] [FAIL] [MISSING]
+//   ┌ TEST ┐ ┌ LAB ┐ ┌ EXAM ┐ ┌ TOTAL ┐
+//   │  0   │ │ 12  │ │  0   │ │  12   │
+//   │MISSING│ │     │ │MISSING│ │       │
+//
+// Only the row menu shares a line with the reg number, so a long number or a
+// Missing tag can no longer run into the grade. The scores are even tiles,
+// MISSING sits under its value and every tile in a row is the same height.
+// While the scores can be typed, each tile is a labelled box instead.
+
+@media (width <= 999px) {
+  table.m-cards.m-scores {
+    tbody tr {
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 10px 14px 14px;
+      border-radius: 14px;
+    }
+
+    // Forces the score tiles onto a line of their own, whatever fits beside
+    // the grade and tags. The negative margin takes back one row gap.
+
+    tbody tr::after {
+      content: '';
+      order: 6;
+      flex: 1 1 100%;
+      height: 0;
+      margin-bottom: -8px;
+    }
+
+    // Typed into on a card, so drop the table's spacing around inputs.
+
+    td input {
+      margin: 0;
+    }
+
+    // ── Who ─────────────────────────────────────────────────────────────
+
+    td.mat-column-registrationNumber {
+      flex: 1 1 0;
+      order: 1;
+      align-self: center;
+      color: #6b7280;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    td.mat-column-actions {
+      order: 2;
+      align-self: center;
+      margin: -10px -4px -6px auto;
+
+      .row-menu {
+        width: 36px;
+        height: 36px;
+      }
+
+      &:not(:has(*)) {
+        display: none;
+      }
+    }
+
+    td.mat-column-fullName {
+      flex: 1 1 100%;
+      order: 3;
+      margin-top: -4px;
+      color: #111827;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    // Unregistered and reference rows can type the reg number and name.
+
+    td.mat-column-registrationNumber:has(input, app-search-select),
+    td.mat-column-fullName:has(input) {
+      display: flex;
+      flex: 1 1 100%;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 0;
+      font-size: 0.875rem;
+      font-weight: 400;
+
+      input {
+        height: 40px;
+        color: #111827;
+      }
+    }
+
+    td.mat-column-registrationNumber:has(input, app-search-select)::before,
+    td.mat-column-fullName:has(input)::before {
+      color: #6b7280;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    td.mat-column-registrationNumber:has(input, app-search-select)::before {
+      content: 'Reg no';
+    }
+
+    td.mat-column-fullName:has(input)::before {
+      content: 'Name';
+    }
+
+    // ── Grade and tags ──────────────────────────────────────────────────
+
+    td.mat-column-grade {
+      flex: 0 0 auto;
+      order: 4;
+      align-self: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #111827;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.4;
+
+      &::before {
+        content: 'Grade ';
+        color: #6b7280;
+        font-weight: 500;
+      }
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    td.mat-column-status {
+      flex: 1 1 auto;
+      order: 5;
+      align-self: center;
+
+      > div {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      app-status-badge p {
+        margin: 0;
+        padding: 3px 10px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        line-height: 1.4;
+      }
+
+      .score-tag,
+      .unregistered-chip,
+      .voided-chip {
+        margin: 0;
+        padding: 3px 10px;
+        line-height: 1.4;
+      }
+
+      &:not(:has(p, button, span)) {
+        display: none;
+      }
+    }
+
+    // ── Scores ──────────────────────────────────────────────────────────
+
+    td.mat-column-test,
+    td.mat-column-lab,
+    td.mat-column-exam,
+    td.mat-column-total {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-self: stretch;
+      gap: 2px;
+      order: 7;
+      width: auto;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #111827;
+      font-size: 1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      text-align: left;
+
+      &::before {
+        color: #6b7280;
+        font-size: 0.6875rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .score-missing {
+        align-items: flex-start;
+        gap: 2px;
+        line-height: 1.3;
+
+        small {
+          font-size: 0.625rem;
+          font-weight: 600;
+        }
+      }
+    }
+
+    td.mat-column-total {
+      background: color-mix(in srgb, var(--brand-secondary) 14%, #fff);
+    }
+
+    // While the scores can be typed: label above, one box each, and Total
+    // shown as a matching box so the four line up.
+
+    td.mat-column-test:has(input),
+    td.mat-column-lab:has(input),
+    td.mat-column-exam:has(input) {
+      gap: 4px;
+      padding: 0;
+      background: transparent;
+
+      input {
+        height: 40px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+      }
+    }
+
+    tr:has(td.mat-column-test input, td.mat-column-exam input)
+      td.mat-column-total {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 40px;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+      background: transparent;
+      text-indent: 10px;
+      isolation: isolate;
+
+      &::before {
+        text-indent: 0;
+      }
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: -1;
+        height: 40px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--brand-secondary) 14%, #fff);
+      }
+    }
+  }
+
+  // ── The controls above the sheet ──────────────────────────────────────
+  // Save and Upload share the width evenly; status pills take a line each.
+
+  .rs-actions {
+    gap: 8px !important;
+
+    > app-button {
+      flex: 1 1 0;
+      min-width: 0;
+
+      button {
+        width: 100%;
+      }
+    }
+
+    > span {
+      flex: 1 1 100%;
+    }
+  }
+
+  // The tabs take the full width; the template link and Export share the
+  // line under them.
+
+  .rs-tools {
+    gap: 10px !important;
+
+    > div {
+      flex: 1 1 100%;
+      justify-content: space-between;
+      gap: 12px !important;
+    }
+  }
+
+  .rs-template-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--brand-primary) !important;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none !important;
+  }
+}
