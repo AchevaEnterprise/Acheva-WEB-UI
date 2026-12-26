@@ -68,9 +68,9 @@ export class ModerationCommentsComponent {
   scrollContainer = viewChild<ElementRef<HTMLDivElement>>('thread');
 
   comments = rxResource({
-    request: () => this.moderationId(),
-    loader: ({ request }) =>
-      request ? this.moderationService.getComments(request) : of(undefined),
+    params: () => this.moderationId(),
+    stream: ({ params }) =>
+      params ? this.moderationService.getComments(params) : of(undefined),
   });
 
   myId = this.authService.activeAccount()?.id;

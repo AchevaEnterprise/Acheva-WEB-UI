@@ -65,9 +65,9 @@ export class CommentComponent implements ControlValueAccessor {
   userId = this.authService.activeAccount()!.id;
 
   comments = rxResource({
-    request: () => this.resultId(),
-    loader: ({ request }) =>
-      request ? this.resultService.getResultComments(request) : of(undefined),
+    params: () => this.resultId(),
+    stream: ({ params }) =>
+      params ? this.resultService.getResultComments(params) : of(undefined),
   });
 
   commentContainer = viewChild<ElementRef>('commentTray');
