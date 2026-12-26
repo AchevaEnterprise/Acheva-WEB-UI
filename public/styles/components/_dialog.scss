@@ -29,3 +29,14 @@
     padding: 0 !important;
   }
 }
+
+/* On a phone the picker opens as a bottom sheet (see _app-feel.scss), so
+   its rounding moves to the top corners only. */
+@media (width <= 999px) {
+  .messaging-picker-panel {
+    .mat-mdc-dialog-container,
+    .mdc-dialog__surface {
+      border-radius: 20px 20px 0 0 !important;
+    }
+  }
+}

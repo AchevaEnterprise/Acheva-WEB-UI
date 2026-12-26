@@ -152,3 +152,11 @@
 .td-session + .td-session {
   margin-top: 24px;
 }
+
+// On a phone the table is a stack of cards (m-cards), so its desktop
+// minimum width would only push the cards off the screen.
+@media (width <= 999px) {
+  .td-table {
+    min-width: 0;
+  }
+}
