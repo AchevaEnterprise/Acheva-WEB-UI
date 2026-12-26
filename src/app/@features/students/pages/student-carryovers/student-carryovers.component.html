@@ -6,27 +6,17 @@
   @if (student(); as s) {
     <div class="carryovers-shell">
       <div class="carryovers-card">
-        <header class="carryovers-page__header">
-          <div>
-            <h2 class="acva-heading-5 fw-600 m-0">Outstanding courses</h2>
-            <p
-              class="carryovers-page__sub acva-para-1 text-neutral-500 m-0 mt-1"
-            >
-              Failed results for
-              <span class="text-neutral-800 fw-500">{{
-                s.fullName | titlecase
-              }}</span>
-              @if (canModerate()) {
-                — request moderation to start the official workflow.
-              }
-            </p>
-          </div>
-          <app-button
-            label="Back to profile"
-            type="outline"
-            class="btn-md"
-            (clickEvent)="backToProfile()"
-          />
+        <header>
+          <h2 class="acva-heading-5 fw-600 m-0">Outstanding courses</h2>
+          <p class="carryovers-page__sub acva-para-1 text-neutral-500 m-0 mt-1">
+            Failed results for
+            <span class="text-neutral-800 fw-500">{{
+              s.fullName | titlecase
+            }}</span>
+            @if (canModerate()) {
+              — request moderation to start the official workflow.
+            }
+          </p>
         </header>
 
         <div class="carryovers-card__body">

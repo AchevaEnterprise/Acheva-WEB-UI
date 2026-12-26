@@ -128,12 +128,6 @@ export class StudentCarryoversComponent implements OnInit {
     });
   }
 
-  backToProfile(): void {
-    const regNo = this.route.snapshot.paramMap.get('regNo');
-    if (!regNo) return;
-    void this.router.navigate(['/students', regNo]);
-  }
-
   trackRow(_i: number, row: ICarryoverRow): string {
     return `${row.resultId}-${row.courseId}`;
   }
