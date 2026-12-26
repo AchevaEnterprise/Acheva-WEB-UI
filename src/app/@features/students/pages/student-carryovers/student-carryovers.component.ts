@@ -54,6 +54,10 @@ export class StudentCarryoversComponent implements OnInit {
 
   loading = signal(true);
   student = signal<IStudent | null>(null);
+  /** Only the student's advisor today raises a moderation, never a past one. */
+  readonly canModerate = computed(
+    () => this.moderationOn() && this.student()?.advisedAs !== 'PAST'
+  );
   /** Why the student could not be opened, in words for the page. */
   lookupError = signal('');
   carryovers = signal<ICarryoverRow[]>([]);

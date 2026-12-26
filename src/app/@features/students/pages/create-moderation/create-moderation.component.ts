@@ -146,7 +146,15 @@ export class CreateModerationComponent implements OnInit {
         this.student.set(stu.data);
         this.loadFailingEntry(stu.data._id);
         if (moderationId) this.loadDraft(moderationId);
-        else this.loadEligibility(stu.data._id);
+        else if (stu.data.advisedAs === 'PAST') {
+          this.eligibility.set({
+            canInitiate: false,
+            existing: null,
+            reason:
+              'This student is no longer in a set you advise, so their record is here to read only.',
+          });
+          this.loading.set(false);
+        } else this.loadEligibility(stu.data._id);
       },
       error: (err: unknown) => {
         this.lookupError.set(studentLookupMessage(err));

@@ -1,8 +1,8 @@
 /**
  * What a student page says when the student in its address cannot be opened.
  *
- * The API answers a number nobody has and a student somebody else advises in
- * the same words (404), and explains a badly typed number (400). Those are
+ * The API answers a number nobody has and a student who was never this
+ * advisor's in the same words (404), and explains a badly typed number (400). Those are
  * shown as they come. Anything else is a fault worth trying again.
  */
 export function studentLookupMessage(error: unknown): string {

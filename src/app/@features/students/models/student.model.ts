@@ -20,6 +20,11 @@ export interface IStudent {
   /** false = withdrawn/suspended (read-only, skipped by registration). */
   isActive?: boolean;
   deactivatedAt?: string | null;
+  /**
+   * From the look-up by registration number: the advisor's student today, or
+   * one from a set they once advised, whose record is there to read only.
+   */
+  advisedAs?: 'CURRENT' | 'PAST';
 }
 
 export interface ICreateStudent {

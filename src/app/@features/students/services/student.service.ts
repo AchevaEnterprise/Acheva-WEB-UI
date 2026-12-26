@@ -75,7 +75,7 @@ export class StudentService {
 
   /**
    * The student with this number, if the signed-in Course Advisor advises
-   * them. The page shows why when it cannot be opened
+   * them or once did. The page shows why when it cannot be opened
    * (`studentLookupMessage`), so the global toasts stay quiet.
    */
   getStudentByRegNo(regNo: string): Observable<IAPIResponse<IStudent>> {
