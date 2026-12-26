@@ -87,6 +87,9 @@ export class StudentProfileComponent implements OnInit {
   private readonly features = inject(FeaturesService);
   /** The academic record PDF is a feature a university can switch off (white-label §7). */
   readonly transcriptsOn = computed(() => this.features.allows('transcripts'));
+  readonly registrationOn = computed(() =>
+    this.features.allows('registration')
+  );
 
   student = signal<IStudent | null>(null);
   /** Why the student could not be opened, in words for the page. */
@@ -360,15 +363,9 @@ export class StudentProfileComponent implements OnInit {
   }
 
   viewRegisteredCourses(): void {
-    this.notifyComingSoon('Registered course management is in progress.');
-  }
-
-  runAiSmartFix(): void {
-    this.notifyComingSoon('AI Smart Fix is being trained for this department.');
-  }
-
-  manualFix(): void {
-    this.notifyComingSoon('Manual fix flow is being built.');
+    const regNo = this.route.snapshot.paramMap.get('regNo');
+    if (!regNo) return;
+    void this.router.navigate(['/students', regNo, 'courses']);
   }
 
   private notifyComingSoon(message: string): void {

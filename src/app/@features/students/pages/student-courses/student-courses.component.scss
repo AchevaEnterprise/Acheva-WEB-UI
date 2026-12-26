@@ -1,0 +1,194 @@
+$border: rgb(229 231 235);
+$muted: rgb(107 114 128);
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.courses-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 1.5rem 1.75rem 1.75rem;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.courses-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.courses-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 3rem 1rem;
+  border: 1px dashed $border;
+  border-radius: 10px;
+  background: #f4f7fa;
+  text-align: center;
+}
+
+// ── One semester: tap its heading to open or close it ───────────────────────
+
+.semester {
+  overflow: hidden;
+  border: 1px solid $border;
+  border-radius: 10px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #f4f7fa;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &__names {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__title {
+    color: rgb(17 24 39);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  &__meta {
+    color: $muted;
+    font-size: 0.8125rem;
+  }
+
+  app-status-badge {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  &__arrow {
+    flex-shrink: 0;
+    color: $muted;
+    transition: transform 0.15s ease;
+  }
+
+  &[open] &__arrow {
+    transform: rotate(180deg);
+  }
+
+  &__none,
+  &__dropped {
+    margin: 0;
+    padding: 12px 14px;
+    border-top: 1px solid $border;
+    color: $muted;
+    font-size: 0.8125rem;
+  }
+
+  &__dropped {
+    font-weight: 600;
+  }
+}
+
+.courses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 10px 14px;
+    border-top: 1px solid $border;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: $muted;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  &__code {
+    width: 8rem;
+  }
+
+  td.courses-table__code {
+    color: rgb(17 24 39);
+    font-weight: 600;
+  }
+
+  &__units {
+    width: 5rem;
+  }
+
+  &__type {
+    width: 9rem;
+  }
+
+  &__note {
+    display: block;
+    margin-top: 2px;
+    color: $muted;
+    font-size: 0.8125rem;
+  }
+}
+
+// ── On a phone each course is a row of its own, every value labelled ────────
+
+@media (width <= 999px) {
+  .courses-card {
+    padding: 16px 12px;
+  }
+
+  .courses-table {
+    thead {
+      display: none;
+    }
+
+    &,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      padding: 12px 14px;
+      border-top: 1px solid $border;
+    }
+
+    td {
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+
+    &__code,
+    &__title {
+      flex: 1 1 100%;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label) ': ';
+      color: $muted;
+    }
+  }
+}

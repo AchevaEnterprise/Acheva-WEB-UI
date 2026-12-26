@@ -93,6 +93,29 @@ export interface ICourseRegistration {
   readonly createdAt: string;
 }
 
+/** One semester of `GET /registrations/student/:studentId`: what the list shows. */
+export interface IStudentRegistration extends Pick<
+  ICourseRegistration,
+  '_id' | 'session' | 'semester' | 'level' | 'status' | 'totalUnits'
+> {
+  readonly entries: IStudentRegistrationEntry[];
+}
+
+export type IStudentRegistrationEntry = Pick<
+  IRegistrationEntry,
+  | '_id'
+  | 'courseCode'
+  | 'courseTitle'
+  | 'units'
+  | 'type'
+  | 'status'
+  | 'carriedFromSession'
+  | 'droppedReason'
+  | 'excused'
+  | 'deferred'
+  | 'deferredToSession'
+>;
+
 export interface IRunReport {
   readonly batchId: string;
   readonly cohortSize: number;

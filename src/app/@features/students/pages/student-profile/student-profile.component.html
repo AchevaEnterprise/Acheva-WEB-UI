@@ -281,46 +281,24 @@
         <!-- Right: side rail ── -->
         <aside class="profile-rail">
           <!-- Registered courses (dark) -->
-          <div class="tool-card tool-card--dark">
-            <h4 class="tool-card__title">
-              <mat-icon>book</mat-icon>
-              Registered Courses
-            </h4>
-            <p class="tool-card__description">
-              Manage registered courses for the current session
-            </p>
-            <button
-              type="button"
-              class="tool-card__cta tool-card__cta--ghost"
-              (click)="viewRegisteredCourses()"
-            >
-              View Registered Courses
-            </button>
-          </div>
-
-          <!-- AI Smart Fix (blue) -->
-          <div class="tool-card tool-card--blue">
-            <h4 class="tool-card__title">
-              <mat-icon>bolt</mat-icon>
-              AI Smart Fix
-            </h4>
-            <p class="tool-card__description">
-              Automatically optimize this student's registration based on
-              carryovers, pre-requisites, and graduation paths.
-            </p>
-            <button
-              type="button"
-              class="tool-card__cta tool-card__cta--solid"
-              (click)="runAiSmartFix()"
-            >
-              Run AI Smart Fix
-            </button>
-          </div>
-
-          <!-- Manual Fix -->
-          <button type="button" class="manual-fix-btn" (click)="manualFix()">
-            Manual Fix
-          </button>
+          @if (registrationOn()) {
+            <div class="tool-card tool-card--dark">
+              <h4 class="tool-card__title">
+                <mat-icon>book</mat-icon>
+                Registered Courses
+              </h4>
+              <p class="tool-card__description">
+                See the courses this student registered, semester by semester
+              </p>
+              <button
+                type="button"
+                class="tool-card__cta tool-card__cta--ghost"
+                (click)="viewRegisteredCourses()"
+              >
+                View Registered Courses
+              </button>
+            </div>
+          }
 
           <!-- AI Insights -->
           <div class="profile-rail__insights">

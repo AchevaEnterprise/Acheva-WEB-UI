@@ -1,0 +1,119 @@
+@if (loading()) {
+  <app-skeleton-table [cols]="4" [rows]="8" />
+} @else {
+  @if (student(); as s) {
+    <div class="courses-card">
+      <header class="courses-header">
+        <div>
+          <h2 class="acva-heading-5 fw-600 m-0">Registered courses</h2>
+          <p class="acva-para-1 text-neutral-500 m-0 mt-1">
+            <span class="text-neutral-800 fw-500">{{
+              s.fullName | titlecase
+            }}</span>
+            · {{ s.registrationNumber }}
+          </p>
+        </div>
+        <app-button
+          label="Back to profile"
+          type="outline"
+          class="btn-md"
+          (clickEvent)="backToProfile()"
+        />
+      </header>
+
+      @if (coursesFailed()) {
+        <div class="courses-message" role="alert">
+          <p class="acva-para-1 text-neutral-500 m-0">
+            We could not load this student's courses just now.
+          </p>
+          <app-button
+            label="Try again"
+            class="btn-md"
+            (clickEvent)="loadCourses()"
+          />
+        </div>
+      } @else {
+        @for (block of semesters(); track block.id) {
+          <details class="semester" [open]="$first">
+            <summary class="semester__head">
+              <span class="semester__names">
+                <span class="semester__title">
+                  {{ block.session }} · {{ block.semester | titlecase }}
+                </span>
+                <span class="semester__meta">
+                  {{ block.level }} · {{ block.registered.length }}
+                  {{ block.registered.length === 1 ? 'course' : 'courses' }} ·
+                  {{ block.units }} units
+                </span>
+              </span>
+              <app-status-badge [status]="block.status" [tone]="block.tone" />
+              <mat-icon class="semester__arrow" aria-hidden="true"
+                >expand_more</mat-icon
+              >
+            </summary>
+
+            @if (block.registered.length > 0) {
+              <ng-container
+                *ngTemplateOutlet="
+                  courseTable;
+                  context: { $implicit: block.registered }
+                "
+              />
+            } @else {
+              <p class="semester__none">No courses on this registration.</p>
+            }
+
+            @if (block.dropped.length > 0) {
+              <h3 class="semester__dropped">No longer registered</h3>
+              <ng-container
+                *ngTemplateOutlet="
+                  courseTable;
+                  context: { $implicit: block.dropped }
+                "
+              />
+            }
+          </details>
+        } @empty {
+          <div class="courses-message">
+            <p class="acva-para-1 text-neutral-500 m-0">
+              This student has not registered any courses yet.
+            </p>
+          </div>
+        }
+      }
+    </div>
+  } @else {
+    <app-back-button />
+    <app-empty-state [description]="lookupError()" />
+  }
+}
+
+<ng-template #courseTable let-rows>
+  <table class="courses-table">
+    <thead>
+      <tr>
+        <th class="courses-table__code">Code</th>
+        <th>Course</th>
+        <th class="courses-table__units">Units</th>
+        <th class="courses-table__type">Type</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows; track row.id) {
+        <tr>
+          <td class="courses-table__code">{{ row.code }}</td>
+          <td class="courses-table__title">
+            {{ row.title }}
+            @if (row.note) {
+              <span class="courses-table__note">{{ row.note }}</span>
+            }
+          </td>
+          <td class="courses-table__units" data-label="Units">
+            {{ row.units }}
+          </td>
+          <td class="courses-table__type" data-label="Type">{{ row.type }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>

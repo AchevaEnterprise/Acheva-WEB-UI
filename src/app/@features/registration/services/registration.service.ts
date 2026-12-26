@@ -11,6 +11,7 @@ import {
   IOutstandingExcusedCourse,
   IRunReport,
   IStudentCgpa,
+  IStudentRegistration,
 } from '../models/registration.model';
 
 export interface IRegistrationsQuery {
@@ -71,6 +72,20 @@ export class RegistrationService {
   findOne(id: string): Observable<IAPIResponse<ICourseRegistration>> {
     return this.http.get<IAPIResponse<ICourseRegistration>>(
       `${this.baseUrl}/${id}`
+    );
+  }
+
+  /**
+   * Every semester one student has registered, newest first. Their Course
+   * Advisor's to read, past students included. Silent: the page says what
+   * went wrong itself.
+   */
+  forStudent(
+    studentId: string
+  ): Observable<IAPIResponse<IStudentRegistration[]>> {
+    return this.http.get<IAPIResponse<IStudentRegistration[]>>(
+      `${this.baseUrl}/student/${studentId}`,
+      { headers: { 'X-Silent-Error': 'true' } }
     );
   }
 

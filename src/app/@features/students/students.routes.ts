@@ -27,6 +27,22 @@ export const routes: Routes = [
       ),
   },
   {
+    path: ':regNo/courses',
+    canActivate: [featureGuard],
+    data: {
+      title: 'Registered Courses',
+      feature: 'registration',
+      breadcrumbs: [
+        { label: 'Students', link: '/students' },
+        { label: 'Registered Courses' },
+      ],
+    },
+    loadComponent: () =>
+      import('./pages/student-courses/student-courses.component').then(
+        (m) => m.StudentCoursesComponent
+      ),
+  },
+  {
     path: ':regNo/moderate/:courseId',
     canActivate: [featureGuard],
     data: {
