@@ -219,6 +219,14 @@ export class ResultsService {
     );
   }
 
+  /** The lecturer takes back a result the coordinator has not acted on. */
+  takeBackResult(resultId: string): Observable<IAPIResponse<unknown>> {
+    return this.http.patch<IAPIResponse<unknown>>(
+      `${this.resultsUrl}/${resultId}/take-back`,
+      {}
+    );
+  }
+
   sendSelectedResult(
     payload: ISendSelectedResult[],
     role: RoleEnum

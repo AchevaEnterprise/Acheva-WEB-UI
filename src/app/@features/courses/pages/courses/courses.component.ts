@@ -57,6 +57,15 @@ export class CoursesComponent {
   RoleEnum = RoleEnum;
   activeAccount = this.authService.activeAccount;
 
+  /**
+   * A lecturer creates results for their own department's courses only,
+   * whichever department the students are in (2026-12-26). A Course Advisor
+   * imports their class's past results, which can be for any department's
+   * course.
+   */
+  private readonly anyDepartment =
+    this.activeAccount()?.role === RoleEnum.COURSE_ADVISOR;
+
   // Search functionality
   searchQuery = signal<string>('');
   private searchSubject = new BehaviorSubject<string>('');
@@ -73,7 +82,9 @@ export class CoursesComponent {
   recentCourses$: Observable<ICourse[]> = this.courseService
     .getRecentCourses()
     .pipe(
-      map((resp) => resp.data?.slice(0, 4)),
+      map((resp) =>
+        resp.data?.filter((course) => this.mayCreateFor(course)).slice(0, 4)
+      ),
       finalize(() => this.isloadingRecentCourses.set(false))
     );
 
@@ -99,12 +110,13 @@ export class CoursesComponent {
       this.isSearching.set(true);
       this.showSearchResults.set(true);
 
-      // One request, code or title, across the whole university: a lecturer
-      // may write a result for any department's course (the user,
-      // 2026-12-04). It used to try the code, then the title, and only
-      // within the lecturer's own department.
+      // One request, code or title. Without a scope it covers the lecturer's
+      // own department.
       return this.courseService
-        .getCourses({ search: query.trim(), scope: 'school' })
+        .getCourses({
+          search: query.trim(),
+          ...(this.anyDepartment ? { scope: 'school' as const } : {}),
+        })
         .pipe(
           map((resp) => resp.data['courses'] ?? []),
           finalize(() => this.isSearching.set(false))
@@ -117,6 +129,14 @@ export class CoursesComponent {
     this.searchResults$.subscribe((results) => {
       this.searchResults.set(results);
     });
+  }
+
+  /** A course used before may belong to another department. */
+  private mayCreateFor(course: ICourse): boolean {
+    return (
+      this.anyDepartment ||
+      course.department?._id === this.activeAccount()?.department?._id
+    );
   }
 
   createNewResult() {

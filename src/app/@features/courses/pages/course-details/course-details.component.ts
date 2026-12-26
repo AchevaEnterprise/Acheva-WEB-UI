@@ -212,8 +212,7 @@ export class CourseDetailsComponent implements OnInit {
       )
       .subscribe({
         next: (courses: ICourse[]) => {
-          // Code AND title: a search reaches the whole university now, and
-          // people look a course up by either.
+          // Code AND title: people look a course up by either.
           const mappedCourses = courses.map((course) => ({
             label: `${course.courseCode} — ${course.courseTitle}`,
             value: course,
@@ -224,12 +223,16 @@ export class CourseDetailsComponent implements OnInit {
   }
 
   /**
-   * Any course in the university, found by its code or its title — a
-   * lecturer may write a result for another department's course. The list
-   * before anything is typed stays this department's.
+   * A course found by its code or its title. A lecturer creates results for
+   * their own department's courses only, whichever department the students
+   * are in (2026-12-26). A Course Advisor imports their class's past
+   * results, which can be for any department's course.
    */
   findCourseByCourseCode(searchTerm: string) {
-    this.getCourseCodes({ search: searchTerm, scope: 'school' });
+    this.getCourseCodes({
+      search: searchTerm,
+      ...(this.isCourseAdvisor ? { scope: 'school' as const } : {}),
+    });
   }
 
   courseCodeListener() {

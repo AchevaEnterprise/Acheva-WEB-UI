@@ -59,9 +59,9 @@ export interface ICourseQuery {
   /** The code (spacing-insensitive) or the title — one box, either field. */
   search?: string;
   /**
-   * `school`: every course in the university, not only the department's. A
-   * lecturer may write a result for any of them (the user, 2026-12-04), so
-   * searches use it; the department's own list stays the default.
+   * `school`: every course in the university, not only the department's. For
+   * a Course Advisor importing their class's past results; everyone else
+   * creates results for their own department's courses, the default.
    */
   scope?: 'department' | 'school';
   level: LevelsEnum;

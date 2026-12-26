@@ -197,13 +197,49 @@ function toHandoff(
  * `hasBeenSent` and becomes read-only — including the "second draft" that stays
  * in DRAFT status. Rejections route the result back down the chain (HOD → CC →
  * lecturer); the CC's rejection resets `hasBeenSent` to false when the result
- * finally returns to the lecturer, making it editable again.
+ * finally returns to the lecturer, making it editable again. So does the
+ * lecturer taking it back before the CC acts (`canTakeBack`).
  */
 export function isResultReadonlyForLecturer(
   result: Pick<IResult, 'status' | 'hasBeenSent'> | null | undefined
 ): boolean {
   if (!result) return false;
   return result.status !== ResultStatusEnum.DRAFT || !!result.hasBeenSent;
+}
+
+/**
+ * Whether the lecturer who sent a result may still take it back: it is
+ * waiting on the Course Coordinator, who has neither approved nor returned
+ * it. The server decides again when they press the button, so one that has
+ * just moved on is refused there (`takeBackResult` in the API).
+ */
+export function canTakeBack(
+  result:
+    | Pick<
+        IResult,
+        | 'status'
+        | 'hasBeenSent'
+        | 'lastAction'
+        | 'uploadedBy'
+        | 'currentHandler'
+      >
+    | null
+    | undefined,
+  userId: string | undefined
+): boolean {
+  if (!result || !userId) return false;
+  return (
+    result.status === ResultStatusEnum.DRAFT &&
+    result.hasBeenSent &&
+    result.lastAction === 'FORWARDED' &&
+    idOf(result.uploadedBy) === userId &&
+    idOf(result.currentHandler) === userId
+  );
+}
+
+/** A person arrives as an id or as a record, depending on the request. */
+function idOf(person: string | { _id: string } | null | undefined): string {
+  return typeof person === 'string' ? person : (person?._id ?? '');
 }
 
 /**
