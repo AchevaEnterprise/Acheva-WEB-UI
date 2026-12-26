@@ -9,6 +9,8 @@
       <app-skeleton width="60%" height="1rem" class="mt-3" />
       <app-skeleton height="18rem" class="mt-6" />
     </div>
+  } @else if (lookupError()) {
+    <app-empty-state [description]="lookupError()" />
   } @else {
     <header class="mb-6">
       <h3 class="acva-heading-3 fw-500">

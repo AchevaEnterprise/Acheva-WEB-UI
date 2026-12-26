@@ -345,5 +345,8 @@
         </aside>
       </section>
     </div>
+  } @else {
+    <app-back-button />
+    <app-empty-state [description]="lookupError()" />
   }
 }

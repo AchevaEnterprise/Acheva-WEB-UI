@@ -6,8 +6,8 @@ import {
   SemesterEnum,
 } from '../../../../@core/models/school.model';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
+import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
-import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ResultsService } from '../../../result-management/services/results.service';
 import {
   IResultSessions,
@@ -21,6 +21,7 @@ import {
   StudentResultType,
 } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+import { studentLookupMessage } from '../../utils/student-lookup-message';
 
 export interface IStudentResultSemesterRecords {
   firstSemsterResult: IStudentResult | null;
@@ -34,13 +35,13 @@ export interface IStudentResultSemesterRecords {
     ResultViewComponent,
     ResultPreviewComponent,
     BackButtonComponent,
+    EmptyStateComponent,
     SkeletonTableComponent,
   ],
   templateUrl: './student-result.component.html',
   styleUrl: './student-result.component.scss',
 })
 export class StudentResultComponent implements OnInit {
-  private readonly authService = inject(AuthenticationService);
   private readonly studentService = inject(StudentService);
   private readonly resultService = inject(ResultsService);
   private readonly route = inject(ActivatedRoute);
@@ -49,6 +50,8 @@ export class StudentResultComponent implements OnInit {
   preview = signal<StudentResultType[]>([]);
   semester = signal<SemesterEnum>(SemesterEnum.FIRST);
   student = signal<IStudent | null>(null);
+  /** Why the student could not be opened, in words for the page. */
+  lookupError = signal('');
 
   results = signal<IStudentResultSemesterRecords>({
     firstSemsterResult: null,
@@ -67,13 +70,13 @@ export class StudentResultComponent implements OnInit {
   }
 
   getStudent() {
-    const schoolId = this.authService.activeAccount()!.school?._id!;
     const regNo = this.route.snapshot.paramMap.get('regNo')!;
 
-    this.studentService.getStudentByRegNo(regNo, schoolId).subscribe({
+    this.studentService.getStudentByRegNo(regNo).subscribe({
       next: (resp) => {
         this.student.set(resp.data);
       },
+      error: (err: unknown) => this.lookupError.set(studentLookupMessage(err)),
     });
   }
 

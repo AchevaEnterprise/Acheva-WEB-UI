@@ -16,7 +16,9 @@
               <span class="text-neutral-800 fw-500">{{
                 s.fullName | titlecase
               }}</span>
-              — request moderation to start the official workflow.
+              @if (canModerate()) {
+                — request moderation to start the official workflow.
+              }
             </p>
           </div>
           <app-button
@@ -67,7 +69,7 @@
                         <app-status-badge [status]="row.status" />
                       </td>
                       <td class="carryovers-table__actions">
-                        @if (moderationOn()) {
+                        @if (canModerate()) {
                           <app-button
                             label="Moderate"
                             class="btn-sm"
@@ -84,5 +86,8 @@
         </div>
       </div>
     </div>
+  } @else {
+    <app-back-button />
+    <app-empty-state [description]="lookupError()" />
   }
 }

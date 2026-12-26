@@ -14,8 +14,8 @@ import { finalize } from 'rxjs';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
+import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonComponent } from '../../../../@shared/components/skeleton/skeleton.component';
-import { AuthenticationService } from '../../../auth/service/auth.service';
 import {
   IModerationEligibility,
   IResultModeration,
@@ -27,6 +27,7 @@ import { normalizeSessionGroups } from '../../../moderation/utils/session-result
 import { ResultsService } from '../../../result-management/services/results.service';
 import { IStudent } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+import { studentLookupMessage } from '../../utils/student-lookup-message';
 
 /** The scores of the failing attempt, shown as context beside the letter. */
 interface IFailingEntryContext {
@@ -64,6 +65,7 @@ const letterBodyRequired: ValidatorFn = (
     TitleCasePipe,
     ReactiveFormsModule,
     ButtonComponent,
+    EmptyStateComponent,
     SkeletonComponent,
     BackButtonComponent,
     QuillEditorComponent,
@@ -72,7 +74,6 @@ const letterBodyRequired: ValidatorFn = (
   styleUrl: './create-moderation.component.scss',
 })
 export class CreateModerationComponent implements OnInit {
-  private readonly authService = inject(AuthenticationService);
   private readonly studentService = inject(StudentService);
   private readonly resultsService = inject(ResultsService);
   private readonly moderationService = inject(ModerationService);
@@ -86,6 +87,8 @@ export class CreateModerationComponent implements OnInit {
   busyAction = signal<'draft' | 'submit' | null>(null);
   readonly saving = computed(() => this.busyAction() !== null);
   student = signal<IStudent | null>(null);
+  /** Why the student could not be opened, in words for the page. */
+  lookupError = signal('');
   failingEntry = signal<IFailingEntryContext | null>(null);
   eligibility = signal<IModerationEligibility | null>(null);
 
@@ -126,10 +129,9 @@ export class CreateModerationComponent implements OnInit {
   }
 
   private load(): void {
-    const schoolId = this.authService.activeAccount()?.school?._id;
     const moderationId = this.route.snapshot.queryParamMap.get('moderationId');
 
-    if (!schoolId || !this.regNo || !this.courseId) {
+    if (!this.regNo || !this.courseId) {
       this.toastService.showNotification(
         'error',
         'Missing information',
@@ -139,19 +141,23 @@ export class CreateModerationComponent implements OnInit {
       return;
     }
 
-    this.studentService.getStudentByRegNo(this.regNo, schoolId).subscribe({
+    this.studentService.getStudentByRegNo(this.regNo).subscribe({
       next: (stu) => {
         this.student.set(stu.data);
         this.loadFailingEntry(stu.data._id);
         if (moderationId) this.loadDraft(moderationId);
-        else this.loadEligibility(stu.data._id);
+        else if (stu.data.advisedAs === 'PAST') {
+          this.eligibility.set({
+            canInitiate: false,
+            existing: null,
+            reason:
+              'This student is no longer in a set you advise, so their record is here to read only.',
+          });
+          this.loading.set(false);
+        } else this.loadEligibility(stu.data._id);
       },
-      error: () => {
-        this.toastService.showNotification(
-          'error',
-          'Not found',
-          'Could not load the student.'
-        );
+      error: (err: unknown) => {
+        this.lookupError.set(studentLookupMessage(err));
         this.loading.set(false);
       },
     });
