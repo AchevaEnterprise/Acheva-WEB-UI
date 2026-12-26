@@ -1,0 +1,66 @@
+@if (blocked()) {
+  <h2 mat-dialog-title>{{ data.courseCode }} can't be deleted</h2>
+} @else {
+  <h2 mat-dialog-title>Delete {{ data.courseCode }}?</h2>
+}
+
+<mat-dialog-content class="cd">
+  @if (loadError()) {
+    <p class="acva-para-1 cd-refusal" role="alert">{{ loadError() }}</p>
+  } @else if (!info()) {
+    <div class="cd-loading" aria-label="Checking the course">
+      <app-skeleton height="1rem" width="80%" />
+      <app-skeleton height="1rem" width="60%" />
+    </div>
+  } @else if (blocked()) {
+    <p class="acva-para-1 cd-refusal" role="alert" data-testid="delete-refusal">
+      {{ blocked() }}
+    </p>
+  } @else {
+    @let course = info()!.course;
+    <p class="acva-para-1 cd-text" data-testid="delete-confirm">
+      {{ course.courseCode }} ({{ course.courseTitle }}) has no results, so it
+      can be deleted. It goes from the catalogue
+      @if (info()!.curricula.length) {
+        and from the curriculum:
+      } @else {
+        for good.
+      }
+    </p>
+    @if (info()!.curricula.length) {
+      <ul class="cd-list">
+        @for (place of info()!.curricula; track $index) {
+          <li class="acva-para-1">
+            {{ place.departmentName }} ·
+            {{ placeOf(place.level, place.semester) }}
+          </li>
+        }
+      </ul>
+    }
+    @if (data.coordinator) {
+      <p class="acva-caption cd-hint">
+        {{ data.coordinator }} stops coordinating it.
+      </p>
+    }
+    <p class="acva-caption cd-hint">This cannot be undone.</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="gap-4">
+  @if (blocked()) {
+    <app-button label="Close" type="outline" (clickEvent)="cancel()" />
+    @if (info()) {
+      <app-button label="Edit instead" (clickEvent)="editInstead()" />
+    }
+  } @else {
+    <app-button label="Cancel" type="outline" (clickEvent)="cancel()" />
+    <app-button
+      label="Delete"
+      type="outline"
+      class="btn-error"
+      [disabled]="!info()"
+      [loading]="deleting()"
+      (clickEvent)="remove()"
+    />
+  }
+</mat-dialog-actions>

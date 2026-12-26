@@ -26,6 +26,10 @@ export interface ICourse {
   /** Test / Lab / Exam out of 100, set by the coordinator (2026-12-09). */
   scoringPattern?: { test: number; lab: number; exam: number } | null;
   lecturer: string;
+  /** How many results the course has (the Head's list). */
+  resultCount?: number;
+  /** How many times it was edited. */
+  edits?: number;
   assignedTo?: {
     _id: string;
     firstname: string;
@@ -87,4 +91,78 @@ export interface ICurriculumEntryCheck {
   readonly raiseNeeded: boolean;
   readonly code: 'MINIMUM_BELOW_REQUIRED' | 'REQUIRED_ABOVE_CAP' | null;
   readonly message: string | null;
+}
+
+/** One curriculum row that holds the course (`GET /courses/:id/edit-info`). */
+export interface ICourseCurriculumPlace {
+  readonly departmentId: string;
+  readonly departmentName: string;
+  readonly level: string;
+  readonly semester: string;
+  readonly courseType: string;
+  /** The course's own department's row, listed first. */
+  readonly own: boolean;
+}
+
+/** One saved edit, newest first, its changes already in words. */
+export interface ICourseEditLine {
+  readonly at: string;
+  readonly byName: string;
+  /** "code MTH 101 → MTH 103", "units 3 → 4"… */
+  readonly changes: readonly string[];
+  readonly resultsKept: number;
+  readonly curriculumRows: number;
+  readonly minimumsRaised: readonly string[];
+}
+
+/** What the edit and delete dialogs need, from the API. */
+export interface ICourseEditInfo {
+  readonly course: {
+    readonly id: string;
+    readonly courseCode: string;
+    readonly courseTitle: string;
+    readonly courseLoad: number;
+    readonly level: string;
+    readonly semester: string;
+    readonly assessmentShape: 'THEORY' | 'PRACTICAL_ONLY';
+    readonly department: { readonly id: string; readonly name: string | null };
+  };
+  /** Results of the course, in any status: they keep it as it was. */
+  readonly resultCount: number;
+  readonly registrations: number;
+  /** Old result sheets and archive grades that name it. */
+  readonly archive: number;
+  /** Why the course type can no longer change, or null. */
+  readonly assessmentLocked: string | null;
+  readonly curricula: readonly ICourseCurriculumPlace[];
+  readonly deletable: boolean;
+  readonly deleteRefusal: string | null;
+  readonly history: readonly ICourseEditLine[];
+}
+
+/** A course edit. Only what changed need be sent. */
+export interface ICourseEdit {
+  readonly courseCode?: string;
+  readonly courseTitle?: string;
+  readonly courseLoad?: number;
+  readonly assessmentShape?: 'THEORY' | 'PRACTICAL_ONLY';
+  /** Sent again after the Head agreed to raise a semester's minimum. */
+  readonly raiseMinimums?: boolean;
+}
+
+/** What a saved edit answers: the course as it now stands, and what it did. */
+export interface ICourseEditAnswer extends ICourseEditInfo {
+  readonly changed: boolean;
+  /** Results that kept the course as it was before this edit. */
+  readonly resultsKept: number;
+  /** "Mathematics 100 Level, first semester: 22 → 23". */
+  readonly minimumsRaised: readonly string[];
+}
+
+/** A refusal from the edit or delete routes (the API keeps `code`). */
+export interface ICourseEditRefusal {
+  readonly code?: string;
+  readonly message?: string;
+  readonly requiredMinimum?: number;
+  readonly currentMinimum?: number;
 }

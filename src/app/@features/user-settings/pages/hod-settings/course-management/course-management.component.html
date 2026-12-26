@@ -98,21 +98,37 @@
             <ng-container matColumnDef="action">
               <th mat-header-cell *matHeaderCellDef>ACTION</th>
               <td mat-cell *matCellDef="let course">
-                @if (course.assignedTo) {
+                <div class="cm-actions">
+                  @if (course.assignedTo) {
+                    <app-button
+                      [label]="'Unassign'"
+                      type="outline"
+                      class="btn-sm"
+                      (clickEvent)="unassignCourseCoordinator(course)"
+                    />
+                  } @else {
+                    <app-button
+                      [label]="'Assign'"
+                      type="outline"
+                      class="btn-sm"
+                      (clickEvent)="assignCourseCoordinator(course)"
+                    />
+                  }
                   <app-button
-                    [label]="'Unassign'"
+                    label="Edit"
                     type="outline"
                     class="btn-sm"
-                    (clickEvent)="unassignCourseCoordinator(course)"
+                    [attr.data-testid]="'edit-' + course.courseCode"
+                    (clickEvent)="editCourse(course)"
                   />
-                } @else {
                   <app-button
-                    [label]="'Assign'"
+                    label="Delete"
                     type="outline"
-                    class="btn-sm"
-                    (clickEvent)="assignCourseCoordinator(course)"
+                    class="btn-sm btn-error"
+                    [attr.data-testid]="'delete-' + course.courseCode"
+                    (clickEvent)="deleteCourse(course)"
                   />
-                }
+                </div>
               </td>
             </ng-container>
 

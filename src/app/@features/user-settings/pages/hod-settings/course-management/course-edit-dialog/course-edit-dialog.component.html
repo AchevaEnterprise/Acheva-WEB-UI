@@ -1,0 +1,226 @@
+<h2 mat-dialog-title>
+  Edit {{ info()?.course?.courseCode ?? data.courseCode }}
+</h2>
+
+<mat-dialog-content class="ce">
+  @if (loadError()) {
+    <p class="acva-para-1 ce-refusal" role="alert">{{ loadError() }}</p>
+  } @else if (!info()) {
+    <div class="ce-loading" aria-label="Loading the course">
+      <app-skeleton height="1rem" width="70%" />
+      <app-skeleton height="3rem" />
+      <app-skeleton height="3rem" />
+      <app-skeleton height="3rem" width="50%" />
+    </div>
+  } @else {
+    @let course = info()!.course;
+    <p class="acva-para-1 ce-lead" data-testid="forward-only">
+      A change applies from now on.
+      @if (info()!.resultCount > 0) {
+        {{ info()!.resultCount }}
+        {{ info()!.resultCount === 1 ? 'result keeps' : 'results keep' }}
+        {{ course.courseCode }} as it was: its code, title and units.
+      } @else {
+        {{ course.courseCode }} has no results yet.
+      }
+    </p>
+
+    <div class="ce-grid">
+      <div class="input-style-1 acheva-input w-full">
+        <label class="acva-para-2 fw-400 label-text" for="ce-code">
+          Course Code
+        </label>
+        <mat-form-field
+          [style.width.%]="100"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
+          <input
+            matInput
+            id="ce-code"
+            name="courseCode"
+            type="text"
+            autocomplete="off"
+            [ngModel]="code()"
+            (ngModelChange)="setCode($event)"
+          />
+        </mat-form-field>
+        @if (codeProblem()) {
+          <p class="acva-caption ce-problem" data-testid="code-problem">
+            {{ codeProblem() }}
+          </p>
+        } @else if (placement()) {
+          <p class="acva-caption ce-hint" data-testid="code-place">
+            {{ placement() }}
+            @if (moves()) {
+              <span class="ce-moves">
+                · moves from
+                {{ placeOf(course.level, course.semester) }}
+              </span>
+            }
+          </p>
+        }
+      </div>
+
+      <div class="input-style-1 acheva-input w-full">
+        <label class="acva-para-2 fw-400 label-text" for="ce-title">
+          Course Title
+        </label>
+        <mat-form-field
+          [style.width.%]="100"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
+          <input
+            matInput
+            id="ce-title"
+            name="courseTitle"
+            type="text"
+            autocomplete="off"
+            [ngModel]="title()"
+            (ngModelChange)="setTitle($event)"
+          />
+        </mat-form-field>
+        @if (titleProblem()) {
+          <p class="acva-caption ce-problem">{{ titleProblem() }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="ce-units">
+      <p class="acva-para-2 fw-400 label-text" id="ce-units-label">Units</p>
+      <div class="ce-units__row">
+        <app-button
+          type="outline"
+          label="-"
+          class="btn-sm"
+          [disabled]="units() <= 0"
+          (clickEvent)="less()"
+        />
+        <output
+          class="acva-para-2 fw-500 ce-units__value"
+          aria-labelledby="ce-units-label"
+          data-testid="units"
+          >{{ units() }}</output
+        >
+        <app-button
+          type="outline"
+          label="+"
+          class="btn-sm"
+          [disabled]="units() >= 12"
+          (clickEvent)="more()"
+        />
+      </div>
+    </div>
+
+    <div class="ce-shape">
+      <p class="acva-para-2 fw-400 label-text">Course Type</p>
+      <mat-radio-group
+        aria-label="Course type"
+        class="choice-cards grid gap-3 md:grid-cols-2 grid-cols-1"
+        [disabled]="!!info()!.assessmentLocked"
+        [ngModel]="shape()"
+        (ngModelChange)="setShape($event)"
+      >
+        @for (option of shapeOptions; track option.value) {
+          <label class="choice-card">
+            <mat-radio-button [value]="option.value"></mat-radio-button>
+            <span class="choice-card__body">
+              <span class="choice-card__title acva-para-1 fw-500">
+                {{ option.label }}
+              </span>
+              <span class="choice-card__hint acva-caption">
+                {{ option.hint }}
+              </span>
+            </span>
+          </label>
+        }
+      </mat-radio-group>
+      @if (info()!.assessmentLocked) {
+        <p class="acva-caption ce-hint" data-testid="shape-locked">
+          {{ info()!.assessmentLocked }}
+        </p>
+      } @else if (edit().assessmentShape) {
+        <p class="acva-caption ce-hint">
+          The coordinator sets the scoring weight again for the new type.
+        </p>
+      }
+    </div>
+
+    @if (info()!.curricula.length) {
+      <section class="ce-section" aria-label="On the curriculum">
+        <p class="acva-para-1 fw-500 ce-section__title">On the curriculum</p>
+        <ul class="ce-list">
+          @for (place of info()!.curricula; track $index) {
+            <li class="acva-para-1">
+              {{ place.departmentName }} ·
+              {{ placeOf(place.level, place.semester) }} ·
+              {{ typeOf(place.courseType) }}
+            </li>
+          }
+        </ul>
+        @if (unitsMoveRows()) {
+          <p class="acva-caption ce-hint" data-testid="rows-follow">
+            The units and the place follow onto these rows, for registrations
+            from now on.
+          </p>
+        }
+      </section>
+    }
+
+    @if (refusal(); as refused) {
+      <div
+        #refusalBox
+        class="ce-refusal"
+        [class.ce-refusal--question]="offersRaise()"
+        role="alert"
+        data-testid="refusal"
+      >
+        <p class="acva-para-1">{{ refused.message }}</p>
+        @if (offersRaise()) {
+          <div class="ce-refusal__actions">
+            <app-button
+              [label]="
+                refused.requiredMinimum
+                  ? 'Raise to ' + refused.requiredMinimum + ' units and save'
+                  : 'Raise the minimum and save'
+              "
+              class="btn-sm"
+              [loading]="saving()"
+              (clickEvent)="save(true)"
+            />
+          </div>
+        }
+      </div>
+    }
+
+    @if (info()!.history.length) {
+      <section class="ce-section" aria-label="Last changes">
+        <p class="acva-para-1 fw-500 ce-section__title">Last changes</p>
+        <ul class="ce-list ce-list--history">
+          @for (line of info()!.history.slice(0, 5); track $index) {
+            <li class="acva-caption">
+              <span class="ce-when">{{ line.at | date: 'd MMM y' }}</span>
+              · {{ line.byName }}: {{ line.changes.join('; ') }}
+              @if (line.resultsKept) {
+                ({{ line.resultsKept }}
+                {{ line.resultsKept === 1 ? 'result' : 'results' }} kept as they
+                were)
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="gap-4">
+  <app-button label="Cancel" type="outline" (clickEvent)="cancel()" />
+  <app-button
+    label="Save"
+    [disabled]="!canSave() || offersRaise()"
+    [loading]="saving() && !offersRaise()"
+    (clickEvent)="save()"
+  />
+</mat-dialog-actions>

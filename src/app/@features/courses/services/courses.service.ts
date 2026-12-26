@@ -8,10 +8,16 @@ import {
 } from '../../../@core/models/api-response.model';
 import {
   ICourse,
+  ICourseEdit,
+  ICourseEditAnswer,
+  ICourseEditInfo,
   ICourseQuery,
   ICreateCourse,
   ICurriculumEntryCheck,
 } from '../models/course.model';
+
+/** The interceptor shows no toast for these: the caller says what went wrong. */
+const SILENT = { 'X-Silent-Error': 'true' } as const;
 
 @Injectable({
   providedIn: 'root',
@@ -129,14 +135,50 @@ export class CoursesService {
     return this.http.post<IAPIResponse<any>>(`${this.coursesUrl}`, course);
   }
 
-  updateCourse(
-    courseId: string,
-    course: Partial<ICreateCourse>
-  ): Observable<IAPIResponse<any>> {
-    return this.http.patch<IAPIResponse<any>>(
-      `${this.coursesUrl}/${courseId}`,
-      course
+  /**
+   * What the edit and delete dialogs need: the course, how many results it
+   * has (they keep it as it was), where its curriculum rows sit, whether it
+   * may be deleted and why not, and its last edits. The Head's own
+   * department only; another department's course is 404.
+   *
+   * The three calls below are silent (`X-Silent-Error`): the dialogs say
+   * what went wrong themselves, so the interceptor's toast would repeat
+   * it, and call the minimum question an error.
+   */
+  getCourseEditInfo(
+    courseId: string
+  ): Observable<IAPIResponse<ICourseEditInfo>> {
+    return this.http.get<IAPIResponse<ICourseEditInfo>>(
+      `${this.coursesUrl}/${courseId}/edit-info`,
+      { headers: SILENT }
     );
+  }
+
+  /**
+   * Edit a course. The change applies from now on: results already created
+   * keep the course as it was (the user, 2026-12-24). Units and a code
+   * that moves the course to another level or semester follow onto its
+   * curriculum rows; a semester whose minimum must rise is refused with
+   * `MINIMUM_BELOW_REQUIRED` until the edit is sent with `raiseMinimums`.
+   */
+  editCourse(
+    courseId: string,
+    edit: ICourseEdit
+  ): Observable<IAPIResponse<ICourseEditAnswer>> {
+    return this.http.patch<IAPIResponse<ICourseEditAnswer>>(
+      `${this.coursesUrl}/${courseId}`,
+      edit,
+      { headers: SILENT }
+    );
+  }
+
+  /** Delete a course that has no results (`COURSE_IN_USE` otherwise). */
+  deleteCourse(
+    courseId: string
+  ): Observable<IAPIResponse<{ deleted: boolean; courseCode: string }>> {
+    return this.http.delete<
+      IAPIResponse<{ deleted: boolean; courseCode: string }>
+    >(`${this.coursesUrl}/${courseId}`, { headers: SILENT });
   }
 
   assignCourseToLecturer(
