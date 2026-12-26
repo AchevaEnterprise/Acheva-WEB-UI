@@ -101,6 +101,14 @@ export class MessagingService {
   readonly oldResultsChanged$ = this.oldResultChanges.asObservable();
 
   /**
+   * `earlier-results:changed` — a Course Advisor's sheet of earlier results
+   * reached or left the Head's desk (2026-12-26). The Earlier Results badge
+   * and an open sheet re-count on it.
+   */
+  private readonly earlierResultChanges = new Subject<void>();
+  readonly earlierResultsChanged$ = this.earlierResultChanges.asObservable();
+
+  /**
    * "What is on screen may be out of date — fetch it again."
    *
    * Fires every time the stream (re)connects — whatever was published while
@@ -525,6 +533,11 @@ export class MessagingService {
 
       if ((type as string) === 'old-results:changed') {
         this.oldResultChanges.next();
+        return null;
+      }
+
+      if ((type as string) === 'earlier-results:changed') {
+        this.earlierResultChanges.next();
         return null;
       }
 

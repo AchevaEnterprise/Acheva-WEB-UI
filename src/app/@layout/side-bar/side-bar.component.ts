@@ -26,6 +26,7 @@ import { AuthenticationService } from '../../@features/auth/service/auth.service
 import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
 import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { DepartmentOfficeBadgeService } from '../../@features/department-office/services/department-office-badge.service';
+import { EarlierResultsBadgeService } from '../../@features/earlier-results/services/earlier-results-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MessagingService } from '../../@features/messaging/services/messaging.service';
 import { SvgComponent } from '../../@shared/components/svg/svg.component';
@@ -59,6 +60,7 @@ export class SideBarComponent {
   readonly correctionInbox = inject(ResultCorrectionsBadgeService);
   /** Old result sheets waiting on the Head (2026-12-13). */
   readonly officeInbox = inject(DepartmentOfficeBadgeService);
+  readonly earlierInbox = inject(EarlierResultsBadgeService);
   /**
    * The unread count comes straight from the messaging service, which owns the
    * live stream for the whole session — so this badge moves the moment a

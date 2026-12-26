@@ -1,0 +1,365 @@
+/* An earlier-results sheet, as the Course Advisor edits it and the Head
+   reviews it. Brand blue and its var(--brand-secondary)
+   tint only; nothing heavier than 500. */
+
+$border: #e5e7eb;
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 22%, transparent);
+
+:host {
+  display: block;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.review__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  p {
+    margin-top: 4px;
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: #f3f4f6;
+  color: #6b7280;
+
+  &--brand {
+    background: $brand;
+    color: #fff;
+  }
+
+  &--tint {
+    background: $tint;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
+  }
+
+  &--outline {
+    border-color: var(--brand-secondary);
+    background: #fff;
+    color: $brand;
+  }
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand-secondary) 14%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
+
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+
+  &--warning {
+    background: color-mix(in srgb, var(--brand-secondary) 45%, transparent);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.course {
+  color: #374151;
+}
+
+.panel {
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  overflow: hidden;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+// A phone shows a few columns at a time; say the rest are a swipe away.
+
+.swipe-hint {
+  display: none;
+  margin: 0 0 8px;
+  color: #6b7280;
+}
+
+@media (width <= 999px) {
+  .swipe-hint {
+    display: block;
+  }
+
+  // Names on one line: the table scrolls rather than squeezing them.
+
+  .rows td {
+    white-space: nowrap;
+  }
+}
+
+.rows {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th {
+    padding: 10px 12px;
+    background: #f9fafb;
+    color: #6b7280;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 12px;
+    border-top: 1px solid #f3f4f6;
+    color: #1f2937;
+    vertical-align: top;
+  }
+
+  .num {
+    text-align: center;
+  }
+}
+
+.units {
+  display: block;
+  color: #9ca3af;
+  font-size: 0.625rem;
+}
+
+.sn {
+  color: #6b7280;
+}
+
+.cell {
+  &--error {
+    box-shadow: inset 0 0 0 2px $brand;
+  }
+
+  &--warning {
+    background: $tint;
+  }
+
+  // A cell with a box: mark the box, not the cell, or the mark stretches to the row.
+  &--error:has(.in) {
+    box-shadow: none;
+
+    .in {
+      border-color: $brand;
+      box-shadow: inset 0 0 0 1px $brand;
+    }
+  }
+
+  &--warning:has(.in) {
+    background: none;
+
+    .in {
+      background: $tint;
+    }
+  }
+}
+
+// Inputs inside the grid: compact, and plain until focused.
+.in {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  color: #1f2937;
+
+  &:focus {
+    outline: 2px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
+    border-color: $brand;
+  }
+
+  &--reg {
+    min-width: 120px;
+  }
+
+  &--name {
+    min-width: 170px;
+  }
+
+  &--num {
+    width: 56px;
+    text-align: center;
+  }
+
+  &--grade {
+    width: 48px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  &--remark {
+    min-width: 80px;
+  }
+}
+
+.units-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row--out td {
+  color: #9ca3af;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-student {
+  margin-top: 6px;
+}
+
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid $border;
+}
+
+.absent {
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+
+    & + & {
+      border-top: 1px solid #f3f4f6;
+    }
+  }
+
+  &__who {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__mark {
+    width: 220px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.problems {
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  li {
+    padding-left: 10px;
+    border-left: 3px solid
+      color-mix(in srgb, var(--brand-secondary) 60%, transparent);
+  }
+
+  .issue--error {
+    border-left-color: $brand;
+    color: color-mix(in srgb, var(--brand-primary) 55%, #000);
+  }
+}
+
+.trail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.875rem;
+  }
+
+  &__note {
+    margin-top: 4px;
+    color: #4b5563;
+  }
+}

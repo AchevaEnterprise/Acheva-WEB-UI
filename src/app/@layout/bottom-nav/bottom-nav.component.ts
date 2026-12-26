@@ -17,6 +17,7 @@ import { MessagingService } from '../../@features/messaging/services/messaging.s
 import { DvcResultsBadgeService } from '../../@features/dvc-results/services/dvc-results-badge.service';
 import { ResultCorrectionsBadgeService } from '../../@features/result-corrections/services/result-corrections-badge.service';
 import { DepartmentOfficeBadgeService } from '../../@features/department-office/services/department-office-badge.service';
+import { EarlierResultsBadgeService } from '../../@features/earlier-results/services/earlier-results-badge.service';
 import { ModerationInboxBadgeService } from '../../@features/moderation/services/moderation-inbox-badge.service';
 import { MoreSheetComponent } from '../more-sheet/more-sheet.component';
 import { FeaturesService } from '../../@core/features/features.service';
@@ -105,6 +106,11 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
             @if (tab.route === 'department-office' && office.count() > 0) {
               <span class="bnav__badge acva-caption">{{ office.label() }}</span>
             }
+            @if (tab.route === 'earlier-results' && earlier.count() > 0) {
+              <span class="bnav__badge acva-caption">{{
+                earlier.label()
+              }}</span>
+            }
           </span>
           <span class="bnav__label acva-caption">{{ tab.label }}</span>
         </a>
@@ -145,6 +151,7 @@ export class BottomNavComponent {
   readonly dvc = inject(DvcResultsBadgeService);
   readonly corrections = inject(ResultCorrectionsBadgeService);
   readonly office = inject(DepartmentOfficeBadgeService);
+  readonly earlier = inject(EarlierResultsBadgeService);
 
   private readonly url = signal(this.router.url);
 
@@ -183,7 +190,9 @@ export class BottomNavComponent {
       (this.corrections.count() > 0 &&
         !this.tabs().some((tab) => tab.route === 'result-corrections')) ||
       (this.office.count() > 0 &&
-        !this.tabs().some((tab) => tab.route === 'department-office'))
+        !this.tabs().some((tab) => tab.route === 'department-office')) ||
+      (this.earlier.count() > 0 &&
+        !this.tabs().some((tab) => tab.route === 'earlier-results'))
   );
 
   constructor() {

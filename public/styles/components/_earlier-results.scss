@@ -1,0 +1,177 @@
+// Building blocks for Earlier Results' upload and photo-check dialogs
+// (2026-12-26), ported from the management portal's old results, where they
+// are `mg-` classes. Brand variables only; nothing heavier than 500; every
+// button has a border.
+
+.er-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 8px;
+  background: var(--brand-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--brand-primary) 87%, #000);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--outline {
+    background: #fff;
+    color: var(--brand-primary);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
+    }
+  }
+}
+
+// A text action: a small outline button.
+.er-link {
+  padding: 6px 12px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--brand-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.er-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--brand-secondary);
+  }
+
+  &__count {
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #6b7280;
+    font-size: 0.6875rem;
+    text-align: center;
+  }
+
+  &--on {
+    border-color: var(--brand-primary);
+    background: var(--brand-primary);
+    color: #fff;
+
+    .er-tab__count {
+      background: rgb(255 255 255 / 22%);
+      color: #fff;
+    }
+  }
+}
+
+.er-hint {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.er-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    color: #4b5563;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  &--select mat-form-field {
+    width: 100%;
+  }
+}
+
+.er-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 16px;
+
+  &:focus {
+    border-color: var(--brand-primary);
+    outline: 2px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
+  }
+}
+
+.er-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+  }
+}
+
+@media (width <= 999px) {
+  .er-btn,
+  .er-link {
+    min-height: 44px;
+  }
+}

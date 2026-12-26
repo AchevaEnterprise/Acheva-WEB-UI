@@ -8,7 +8,11 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
 import { SchoolsService } from '../../../../@core/services/schools.service';
@@ -24,6 +28,12 @@ import { ButtonComponent } from '../../../../@shared/components/forms/button/but
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ICreateStudent } from '../../models/student.model';
 import { StudentService } from '../../services/student.service';
+
+/** A name and number to start from: a row of an earlier-results sheet whose student is not on the list yet. */
+export interface IAddStudentPrefill {
+  fullName?: string;
+  registrationNumber?: string;
+}
 
 interface IRegNoRule {
   readonly format: RegistrationNumberFormat;
@@ -112,6 +122,15 @@ export class AddStudentDialogComponent {
   });
 
   constructor() {
+    const prefill = inject<IAddStudentPrefill | null>(MAT_DIALOG_DATA, {
+      optional: true,
+    });
+    if (prefill) {
+      this.form.patchValue({
+        fullName: prefill.fullName?.trim() ?? '',
+        registrationNumber: prefill.registrationNumber?.trim() ?? '',
+      });
+    }
     this.loadRule();
   }
 

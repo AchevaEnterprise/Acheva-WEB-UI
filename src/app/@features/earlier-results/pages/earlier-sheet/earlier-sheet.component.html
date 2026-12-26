@@ -1,0 +1,639 @@
+@if (!sheet()) {
+  <app-skeleton-table [cols]="5" [rows]="6" />
+} @else {
+  @if (sheet(); as sheet) {
+    <div class="review">
+      <header class="review__head">
+        <div>
+          <h3 class="acva-heading-5 fw-500 m-0">{{ sheet.name }}</h3>
+          <p class="acva-para-1 text-neutral-500 m-0">
+            {{ sheet.admissionYear }} class · {{ sheet.levelLabel }} ·
+            {{ sheet.session }} · {{ semesterLabel(sheet.semester) }} ·
+            {{ plural(rows().length, 'student') }}
+            @if (isHead() && sheet.from) {
+              · from {{ sheet.from }}
+            }
+          </p>
+        </div>
+        <span
+          class="chip"
+          [class.chip--brand]="
+            sheet.status === (isHead() ? 'PENDING_HOD' : 'RETURNED')
+          "
+          [class.chip--tint]="sheet.status === 'APPROVED'"
+          [class.chip--outline]="
+            sheet.status === (isHead() ? 'RETURNED' : 'PENDING_HOD')
+          "
+          data-testid="earlier-status"
+          >{{ statusLabels[sheet.status] }}</span
+        >
+      </header>
+
+      <div class="note acva-para-1" data-testid="earlier-note">
+        @switch (sheet.status) {
+          @case ('PENDING_HOD') {
+            @if (isHead()) {
+              @if (sheet.errors) {
+                The Course Advisor must fix
+                {{ plural(sheet.errors, 'problem') }} before this can be
+                approved. Return it with what to fix.
+              } @else {
+                Approve it and these grades go on the students' records. Return
+                it if anything is wrong against the paper.
+              }
+            } @else {
+              With your Head since {{ sheet.submittedAt | date: 'd MMM y' }}.
+              You can change it again if they return it.
+            }
+          }
+          @case ('RETURNED') {
+            @if (isHead()) {
+              You returned it: “{{ sheet.returnReason }}” The Course Advisor is
+              fixing it.
+            } @else {
+              Your Head returned it: “{{ sheet.returnReason }}” Fix it and send
+              it again.
+            }
+          }
+          @case ('APPROVED') {
+            Approved {{ sheet.decidedAt | date: 'd MMM y' }}.
+            {{ plural(sheet.results, 'result') }} on the students' records.
+          }
+          @default {
+            Check each row against the paper, then send it to your Head.
+            @if (sheet.errors) {
+              {{ plural(sheet.errors, 'problem') }} to fix first.
+            }
+          }
+        }
+        @if (sheet.warnings) {
+          <span class="note__line">
+            <span class="mark mark--warning"></span>
+            {{ plural(sheet.warnings, 'thing') }} worth checking against the
+            paper.
+          </span>
+        }
+      </div>
+
+      <div class="actions">
+        @for (file of sheet.files; track file.index) {
+          <button type="button" class="er-link" (click)="openFile(file)">
+            Original: {{ file.originalName }}
+          </button>
+        }
+        @if (isHead()) {
+          @if (sheet.actions.return) {
+            <app-button
+              label="Return to the Course Advisor"
+              type="outline"
+              class="btn-md"
+              data-testid="earlier-return"
+              [disabled]="busy()"
+              (clickEvent)="returnSheet()"
+            />
+          }
+          @if (sheet.actions.approve) {
+            <app-button
+              label="Approve"
+              class="btn-md"
+              data-testid="earlier-approve"
+              [disabled]="busy() || sheet.errors > 0"
+              (clickEvent)="approve()"
+            />
+          }
+        } @else {
+          @if (sheet.actions.delete) {
+            <app-button
+              label="Delete"
+              type="outline"
+              class="btn-md"
+              data-testid="earlier-delete"
+              [disabled]="busy()"
+              (clickEvent)="remove()"
+            />
+          }
+          @if (editable()) {
+            <app-button
+              label="Save and check"
+              type="outline"
+              class="btn-md"
+              data-testid="earlier-save"
+              [disabled]="busy()"
+              (clickEvent)="save()"
+            />
+          }
+          @if (sheet.actions.submit || editable()) {
+            <app-button
+              label="Send to the Head"
+              class="btn-md"
+              data-testid="earlier-send"
+              [disabled]="busy() || (!dirty() && sheet.errors > 0)"
+              (clickEvent)="send()"
+            />
+          }
+        }
+      </div>
+
+      @if (sheetIssues().length) {
+        <ul class="issues issues--sheet">
+          @for (issue of sheetIssues(); track $index) {
+            <li [class.issue--error]="issue.level === 'ERROR'">
+              {{ issue.level === 'ERROR' ? 'Fix' : 'Check' }}:
+              {{ issue.message }}
+            </li>
+          }
+        </ul>
+      }
+
+      <!-- Students on the list the sheet leaves out: each is marked (the user: failed or missing). -->
+      @if (absent().length) {
+        <section class="panel absent" data-testid="earlier-absent">
+          <header class="panel__head">
+            <p class="acva-para-2 fw-500 m-0">
+              {{ plural(absent().length, 'student') }} on your list not on this
+              sheet
+            </p>
+            <span class="acva-caption text-neutral-500">
+              @if (editable()) {
+                @if (unmarked()) {
+                  Say what to record for each before you send it:
+                  {{ unmarked() }} still to mark.
+                } @else {
+                  Each is marked. Save to keep the change.
+                }
+              } @else {
+                What the Course Advisor recorded for each.
+              }
+            </span>
+          </header>
+          <ul class="absent__list">
+            @for (student of absent(); track student.student) {
+              <li class="absent__row">
+                <span class="absent__who">
+                  <span class="fw-500">{{ student.name }}</span>
+                  <span class="acva-caption text-neutral-500">{{
+                    student.regNo
+                  }}</span>
+                </span>
+                @if (editable()) {
+                  <div class="er-field er-field--select absent__mark">
+                    <mat-form-field
+                      appearance="outline"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-select
+                        placeholder="Choose"
+                        [attr.aria-label]="'What to record for ' + student.name"
+                        [value]="student.mark"
+                        (selectionChange)="
+                          setAbsentMark(student.student, $event.value)
+                        "
+                      >
+                        @for (mark of absentMarks; track mark) {
+                          <mat-option [value]="mark">{{
+                            absentLabels[mark]
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                } @else {
+                  <span class="chip" [class.chip--tint]="!!student.mark">{{
+                    student.mark ? absentLabels[student.mark] : 'Not marked'
+                  }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (gradeReport()) {
+        @if (course(); as course) {
+          <p class="acva-para-1 m-0 course">
+            <span class="fw-500">{{ course.code }}</span>
+            {{ course.title ? '· ' + course.title : '' }}
+            @if (editable() && !course.course) {
+              ·
+              <label class="units-edit">
+                Units
+                <input
+                  class="in in--num"
+                  inputmode="numeric"
+                  maxlength="2"
+                  data-testid="earlier-course-units"
+                  [value]="num(course.units)"
+                  (change)="setCourseUnits($any($event.target).value)"
+                />
+              </label>
+            } @else {
+              {{ course.units ? '· ' + plural(course.units, 'unit') : '' }}
+            }
+          </p>
+          @if (!course.course) {
+            <p class="er-hint m-0">
+              {{ course.code }} is not in your department's catalogue: its units
+              come from this sheet.
+            </p>
+          }
+          @if (course.onRecord) {
+            <p class="er-hint m-0">
+              Your class already has {{ course.code }} on record this semester.
+            </p>
+          }
+        }
+      } @else if (columns().length) {
+        <!-- A semester result's courses: their units, and which to leave out. -->
+        <section class="panel">
+          <header class="panel__head">
+            <p class="acva-para-2 fw-500 m-0">Courses on this sheet</p>
+            @if (editable()) {
+              <span class="acva-caption text-neutral-500"
+                >Leave out a course to import the rest without it.</span
+              >
+            }
+          </header>
+          <div class="table-wrap">
+            <table class="rows" data-testid="earlier-columns">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th class="num">Units</th>
+                  <th>Note</th>
+                  @if (editable()) {
+                    <th>Leave out</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (column of columns(); track column.code) {
+                  <tr [class.row--out]="column.excluded">
+                    <td>
+                      <span class="fw-500">{{ column.code }}</span>
+                      {{ column.title ? '· ' + column.title : '' }}
+                    </td>
+                    <td class="num">
+                      @if (editable() && !column.course) {
+                        <input
+                          class="in in--num"
+                          inputmode="numeric"
+                          maxlength="2"
+                          [attr.aria-label]="'Units of ' + column.code"
+                          [value]="num(column.units)"
+                          (change)="
+                            setColumnUnits(
+                              column.code,
+                              $any($event.target).value
+                            )
+                          "
+                        />
+                      } @else {
+                        {{ column.units ?? '?' }}
+                      }
+                    </td>
+                    <td class="acva-caption text-neutral-500">
+                      @if (column.onRecord) {
+                        Already on record: not imported.
+                      } @else if (!column.course) {
+                        Not in the catalogue.
+                      } @else if (column.excluded) {
+                        Left out.
+                      }
+                    </td>
+                    @if (editable()) {
+                      <td>
+                        <input
+                          type="checkbox"
+                          [attr.aria-label]="'Leave out ' + column.code"
+                          [checked]="column.excluded"
+                          [disabled]="column.onRecord"
+                          (change)="
+                            setColumnExcluded(
+                              column.code,
+                              $any($event.target).checked
+                            )
+                          "
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (counts().errors || counts().warnings) {
+        <div class="filters" role="group" aria-label="Which rows">
+          <button
+            type="button"
+            class="er-tab"
+            [class.er-tab--on]="filter() === 'all'"
+            (click)="filter.set('all')"
+          >
+            All <span class="er-tab__count">{{ counts().all }}</span>
+          </button>
+          <button
+            type="button"
+            class="er-tab"
+            data-testid="earlier-filter-errors"
+            [class.er-tab--on]="filter() === 'errors'"
+            (click)="filter.set('errors')"
+          >
+            To fix <span class="er-tab__count">{{ counts().errors }}</span>
+          </button>
+          <button
+            type="button"
+            class="er-tab"
+            [class.er-tab--on]="filter() === 'warnings'"
+            (click)="filter.set('warnings')"
+          >
+            To check <span class="er-tab__count">{{ counts().warnings }}</span>
+          </button>
+        </div>
+      }
+
+      <p class="swipe-hint acva-caption">
+        Swipe the sheet sideways to see every column.
+      </p>
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="rows" data-testid="earlier-rows">
+            <thead>
+              <tr>
+                <th>S/N</th>
+                <th>Reg. no.</th>
+                <th>Name</th>
+                @if (gradeReport()) {
+                  @for (part of parts(); track part) {
+                    <th class="num">{{ part }}</th>
+                  }
+                  <th class="num">Grade</th>
+                } @else {
+                  @for (column of shownColumns(); track column.code) {
+                    <th class="num" [title]="column.title ?? ''">
+                      {{ column.code }}
+                      <span class="units">{{ column.units ?? '?' }}</span>
+                    </th>
+                  }
+                  <th class="num">TNU</th>
+                  <th class="num">TGP</th>
+                  <th class="num">GPA</th>
+                  @if (hasCumulative()) {
+                    <th class="num">CTNU</th>
+                    <th class="num">CTGP</th>
+                    <th class="num">CGPA</th>
+                  }
+                }
+                @if (hasRemark()) {
+                  <th>Remark</th>
+                }
+                <th>Problems</th>
+                @if (editable()) {
+                  <th><span class="sr-only">Remove</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visible(); track item.index) {
+                <tr>
+                  <td class="sn">{{ item.index + 1 }}</td>
+                  @if (editable()) {
+                    <td [class]="cellClass(item.row, 'regNo')">
+                      <input
+                        class="in in--reg"
+                        aria-label="Registration number"
+                        [value]="item.row.regNo"
+                        (change)="
+                          setText(
+                            item.index,
+                            'regNo',
+                            $any($event.target).value
+                          )
+                        "
+                      />
+                    </td>
+                    <td [class]="cellClass(item.row, 'name')">
+                      <input
+                        class="in in--name"
+                        aria-label="Name"
+                        [value]="item.row.name"
+                        (change)="
+                          setText(item.index, 'name', $any($event.target).value)
+                        "
+                      />
+                    </td>
+                  } @else {
+                    <td [class]="cellClass(item.row, 'regNo')">
+                      {{ item.row.regNo }}
+                    </td>
+                    <td [class]="cellClass(item.row, 'name')">
+                      {{ item.row.name }}
+                    </td>
+                  }
+                  @if (gradeReport()) {
+                    @for (part of parts(); track part) {
+                      <td [class]="cellClass(item.row, part) + ' num'">
+                        @if (editable()) {
+                          <input
+                            class="in in--num"
+                            inputmode="decimal"
+                            [attr.aria-label]="part"
+                            [value]="num(item.row[part])"
+                            (change)="
+                              setPart(
+                                item.index,
+                                part,
+                                $any($event.target).value
+                              )
+                            "
+                          />
+                        } @else {
+                          {{ num(item.row[part]) }}
+                        }
+                      </td>
+                    }
+                    <td [class]="cellClass(item.row, 'grade') + ' num'">
+                      @if (editable()) {
+                        <input
+                          class="in in--grade"
+                          maxlength="2"
+                          aria-label="Grade"
+                          [value]="item.row.grade ?? ''"
+                          (change)="
+                            setLetter(item.index, $any($event.target).value)
+                          "
+                        />
+                      } @else {
+                        {{ item.row.grade }}
+                      }
+                    </td>
+                  } @else {
+                    @for (column of shownColumns(); track column.code) {
+                      <td [class]="cellClass(item.row, column.code) + ' num'">
+                        @if (editable()) {
+                          <input
+                            class="in in--grade"
+                            maxlength="2"
+                            [attr.aria-label]="'Grade in ' + column.code"
+                            [value]="item.row.grades?.[column.code] ?? ''"
+                            (change)="
+                              setCourseGrade(
+                                item.index,
+                                column.code,
+                                $any($event.target).value
+                              )
+                            "
+                          />
+                        } @else {
+                          {{ item.row.grades?.[column.code] }}
+                        }
+                      </td>
+                    }
+                    @for (field of totalsFields; track field) {
+                      <td [class]="cellClass(item.row, field) + ' num'">
+                        @if (editable()) {
+                          <input
+                            class="in in--num"
+                            inputmode="decimal"
+                            [attr.aria-label]="field"
+                            [value]="totals(item.row, 'current', field)"
+                            (change)="
+                              setTotal(
+                                item.index,
+                                'current',
+                                field,
+                                $any($event.target).value
+                              )
+                            "
+                          />
+                        } @else {
+                          {{ totals(item.row, 'current', field) }}
+                        }
+                      </td>
+                    }
+                    @if (hasCumulative()) {
+                      @for (field of totalsFields; track field) {
+                        <td class="cell num">
+                          @if (editable()) {
+                            <input
+                              class="in in--num"
+                              inputmode="decimal"
+                              [attr.aria-label]="'Cumulative ' + field"
+                              [value]="totals(item.row, 'cumulative', field)"
+                              (change)="
+                                setTotal(
+                                  item.index,
+                                  'cumulative',
+                                  field,
+                                  $any($event.target).value
+                                )
+                              "
+                            />
+                          } @else {
+                            {{ totals(item.row, 'cumulative', field) }}
+                          }
+                        </td>
+                      }
+                    }
+                  }
+                  @if (hasRemark()) {
+                    <td class="cell">
+                      @if (editable()) {
+                        <input
+                          class="in in--remark"
+                          aria-label="Remark"
+                          [value]="item.row.remark ?? ''"
+                          (change)="
+                            setText(
+                              item.index,
+                              'remark',
+                              $any($event.target).value
+                            )
+                          "
+                        />
+                      } @else {
+                        {{ item.row.remark }}
+                      }
+                    </td>
+                  }
+                  <td class="problems">
+                    @if (item.row.issues?.length) {
+                      <ul class="issues">
+                        @for (issue of issuesOf(item.row); track $index) {
+                          <li [class.issue--error]="issue.level === 'ERROR'">
+                            {{ issue.level === 'ERROR' ? 'Fix' : 'Check' }}:
+                            {{ issue.message }}
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (editable() && notOnList(item.row)) {
+                      <button
+                        type="button"
+                        class="er-link add-student"
+                        data-testid="earlier-add-student"
+                        [disabled]="busy()"
+                        (click)="addToList(item.row)"
+                      >
+                        Add to my list
+                      </button>
+                    }
+                  </td>
+                  @if (editable()) {
+                    <td>
+                      <button
+                        type="button"
+                        class="er-link"
+                        [attr.aria-label]="'Remove row ' + (item.index + 1)"
+                        [disabled]="busy()"
+                        (click)="removeRow(item.index)"
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (editable()) {
+          <div class="add-row">
+            <button type="button" class="er-link" (click)="addRow()">
+              Add a row
+            </button>
+            @if (dirty()) {
+              <span class="acva-caption text-neutral-500"
+                >Changes not saved yet.</span
+              >
+            }
+          </div>
+        }
+      </section>
+
+      @if (sheet.trail.length) {
+        <section class="panel trail">
+          <p class="acva-para-2 fw-500 m-0">History</p>
+          <ol>
+            @for (event of sheet.trail; track $index) {
+              <li>
+                <span>{{ trailLabel(event.action) }}</span>
+                <span class="acva-caption text-neutral-500"
+                  >{{ event.byName || 'Someone' }} ·
+                  {{ event.at | date: 'd MMM y, HH:mm' }}</span
+                >
+                @if (event.note) {
+                  <span class="acva-para-1 trail__note"
+                    >“{{ event.note }}”</span
+                  >
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  }
+}
