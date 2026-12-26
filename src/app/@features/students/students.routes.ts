@@ -18,6 +18,7 @@ export const routes: Routes = [
       title: 'Carryovers',
       breadcrumbs: [
         { label: 'Students', link: '/students' },
+        { label: 'Profile', link: '/students/:regNo' },
         { label: 'Carryovers' },
       ],
     },
@@ -51,6 +52,8 @@ export const routes: Routes = [
       feature: 'moderation',
       breadcrumbs: [
         { label: 'Students', link: '/students' },
+        { label: 'Profile', link: '/students/:regNo' },
+        { label: 'Carryovers', link: '/students/:regNo/carryovers' },
         { label: 'Moderation' },
       ],
     },
@@ -63,6 +66,11 @@ export const routes: Routes = [
     path: ':regNo/result',
     data: {
       title: 'Student Result',
+      breadcrumbs: [
+        { label: 'Students', link: '/students' },
+        { label: 'Profile', link: '/students/:regNo' },
+        { label: 'Student Result' },
+      ],
     },
     loadComponent: () =>
       import('./pages/student-result/student-result.component').then(

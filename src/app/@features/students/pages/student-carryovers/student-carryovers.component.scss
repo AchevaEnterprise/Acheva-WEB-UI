@@ -37,14 +37,6 @@ $shell-min-height: calc(100dvh - 9rem);
   }
 }
 
-.carryovers-page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .carryovers-page__sub {
   max-width: 48rem;
 }
