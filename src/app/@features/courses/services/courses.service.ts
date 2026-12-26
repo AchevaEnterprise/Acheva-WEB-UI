@@ -145,7 +145,9 @@ export class CoursesService {
    * what went wrong themselves, so the interceptor's toast would repeat
    * it, and call the minimum question an error.
    */
-  getCourseEditInfo(courseId: string): Observable<IAPIResponse<ICourseEditInfo>> {
+  getCourseEditInfo(
+    courseId: string
+  ): Observable<IAPIResponse<ICourseEditInfo>> {
     return this.http.get<IAPIResponse<ICourseEditInfo>>(
       `${this.coursesUrl}/${courseId}/edit-info`,
       { headers: SILENT }

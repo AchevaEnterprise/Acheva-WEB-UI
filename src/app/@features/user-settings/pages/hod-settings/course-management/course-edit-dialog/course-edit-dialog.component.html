@@ -1,4 +1,6 @@
-<h2 mat-dialog-title>Edit {{ info()?.course?.courseCode ?? data.courseCode }}</h2>
+<h2 mat-dialog-title>
+  Edit {{ info()?.course?.courseCode ?? data.courseCode }}
+</h2>
 
 <mat-dialog-content class="ce">
   @if (loadError()) {
@@ -202,8 +204,8 @@
               · {{ line.byName }}: {{ line.changes.join('; ') }}
               @if (line.resultsKept) {
                 ({{ line.resultsKept }}
-                {{ line.resultsKept === 1 ? 'result' : 'results' }} kept as
-                they were)
+                {{ line.resultsKept === 1 ? 'result' : 'results' }} kept as they
+                were)
               }
             </li>
           }
