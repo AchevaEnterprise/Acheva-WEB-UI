@@ -173,7 +173,8 @@
             label="Delete"
             class="btn-md btn-error"
             type="outline"
-            [disabled]="!resultIsSelected"
+            matTooltip="Only a result that has never been sent can be deleted"
+            [disabled]="!canDeleteSelected"
             [loading]="deleting()"
             (clickEvent)="deleteResults()"
           />

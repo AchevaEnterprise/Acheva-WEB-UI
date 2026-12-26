@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { officeGuard } from '../../@core/guards/role.guard';
+import { RoleEnum } from '../auth/model/auth.model';
 
 export const routes: Routes = [
   {
@@ -12,6 +14,7 @@ export const routes: Routes = [
   /** Before `:id`, or "prepare" would be read as a sheet id. */
   {
     path: 'prepare',
+    canActivate: [officeGuard(RoleEnum.HOD)],
     data: {
       title: 'Prepare a sheet',
       breadcrumbs: [

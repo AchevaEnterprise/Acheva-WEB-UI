@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -7,6 +8,7 @@ import {
   ILocalResultEntry,
   IServerResultEntry,
 } from './models/local-entry.model';
+import { ToastService } from '../../../@core/utility/toast.service';
 import { ResultEntryStore } from './result-entry-store.service';
 
 /** Durability already happened on edit; this debounce only batches the network. */
@@ -25,6 +27,7 @@ const MAX_RETRY_MS = 30000;
 export class ResultSyncService {
   private readonly store = inject(ResultEntryStore);
   private readonly resultsService = inject(ResultsService);
+  private readonly toast = inject(ToastService);
 
   readonly online = signal<boolean>(navigator.onLine);
   readonly pendingCount = signal<number>(0);
@@ -153,7 +156,19 @@ export class ResultSyncService {
         if (current && current.updatedAt === e.updatedAt) {
           await this.store.delete(e.key);
         }
-      } catch {
+      } catch (err: unknown) {
+        // Refused, not failed: the result has been sent before, so its
+        // scores can be corrected but not removed. Asking again would only
+        // be refused again, so let go of the local removal and say so.
+        if (err instanceof HttpErrorResponse && err.status === 400) {
+          await this.store.delete(e.key);
+          this.toast.showNotification(
+            'warning',
+            'Score not removed',
+            `${e.registrationNumber} stays on this result, because it has been sent before. Reload the page to see the saved score, and correct it if it is wrong.`
+          );
+          continue;
+        }
         await this.store.put({
           ...e,
           syncStatus: 'error',

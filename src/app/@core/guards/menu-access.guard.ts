@@ -17,6 +17,9 @@ import { AuthenticationService } from '../../@features/auth/service/auth.service
  * click. The answer comes from `MENU.accessRole`, so the guard and the
  * sidebar cannot disagree about who may enter.
  *
+ * A page with no menu entry opens to nobody through this guard, so one that
+ * is added and forgotten stays closed (2026-12-26).
+ *
  * A page whose feature the university has switched off (`MENU.feature`,
  * white-label §7) is closed the same way, once the API has said what is on.
  */
@@ -47,12 +50,10 @@ export const menuAccessGuard: CanActivateFn = (route) => {
       })
     );
   }
-  if (!entry) return true;
-
   toast.showNotification(
     'warning',
     'Not available',
-    `${entry.label} is not part of your role, so we took you to your dashboard.`
+    `${entry?.label ?? 'That page'} is not part of your role, so we took you to your dashboard.`
   );
   return router.createUrlTree(['/dashboard']);
 };

@@ -1,8 +1,11 @@
 import { Routes } from '@angular/router';
+import { officeGuard } from '../../@core/guards/role.guard';
+import { RoleEnum } from '../auth/model/auth.model';
 
 export const routes: Routes = [
   {
     path: '',
+    canActivate: [officeGuard(RoleEnum.LECTURER)],
     data: {
       title: 'Courses',
     },
@@ -13,6 +16,8 @@ export const routes: Routes = [
   },
   {
     path: 'details',
+    // A Course Advisor starts the import of a past result from here.
+    canActivate: [officeGuard(RoleEnum.LECTURER, RoleEnum.COURSE_ADVISOR)],
     data: {
       title: 'Course Details',
     },

@@ -27,11 +27,13 @@ export const routes: Routes = [
           ),
       },
       {
+        // Who may open each page is in its own routes file.
         path: 'courses',
         loadChildren: () =>
           import('../@features/courses/course.routes').then((m) => m.routes),
       },
       {
+        // Who may open each page is in its own routes file.
         path: 'my-result',
         loadChildren: () =>
           import('../@features/my-results/my-result.routes').then(
@@ -40,21 +42,15 @@ export const routes: Routes = [
       },
       {
         path: 'result-management',
+        canActivate: [menuAccessGuard],
         loadChildren: () =>
           import(
             '../@features/result-management/result-management.routes'
           ).then((m) => m.routes),
       },
-      {
-        path: 'schedule',
-        data: {
-          title: 'Schedule',
-        },
-        loadComponent: () =>
-          import('../@features/schedule/schedule.component').then(
-            (m) => m.ScheduleComponent
-          ),
-      },
+      // `/schedule` is not routed: the page is an unbuilt stub and not in the
+      // menu. The pages without a guard here (dashboard, notifications,
+      // support, profile) belong to every staff office.
       {
         path: 'notifications',
         data: {
@@ -127,6 +123,7 @@ export const routes: Routes = [
       },
       {
         path: 'history',
+        canActivate: [menuAccessGuard],
         data: {
           title: 'History',
         },
@@ -212,7 +209,7 @@ export const routes: Routes = [
       },
       {
         path: 'moderation',
-        canActivate: [featureGuard],
+        canActivate: [menuAccessGuard],
         data: {
           title: 'Moderation',
           feature: 'moderation',
