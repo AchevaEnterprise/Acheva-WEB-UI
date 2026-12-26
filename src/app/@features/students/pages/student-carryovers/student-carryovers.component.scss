@@ -111,3 +111,32 @@ $shell-min-height: calc(100dvh - 9rem);
     white-space: nowrap;
   }
 }
+
+// ── Phone (2026-12-26) ───────────────────────────────────────────────────
+// One card per failed course: code and title, then the grade and status
+// beside it; session, level and total on one line under it; Moderate last.
+
+@media (width <= 999px) {
+  .carryovers-table-wrap {
+    border: 0;
+    background: transparent;
+  }
+
+  .carryovers-table td.mat-column-session,
+  .carryovers-table__level {
+    flex: 0 0 auto;
+  }
+
+  .carryovers-table__title {
+    font-size: 0.8125rem;
+  }
+
+  .carryovers-table__actions {
+    margin-top: 4px;
+    text-align: left;
+
+    &:not(:has(*)) {
+      display: none;
+    }
+  }
+}

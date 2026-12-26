@@ -88,7 +88,10 @@
                   <td class="mat-column-students">
                     {{ plural(sheet.students, 'student') }}
                   </td>
-                  <td class="mat-column-when">
+                  <td
+                    [attr.data-label]="box() === 'waiting' ? 'Sent' : 'Decided'"
+                    class="mat-column-when"
+                  >
                     {{
                       (box() === 'waiting'
                         ? sheet.submittedAt

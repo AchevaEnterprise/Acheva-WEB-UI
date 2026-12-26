@@ -53,7 +53,7 @@
                 <tbody>
                   @for (row of carryovers(); track trackRow($index, row)) {
                     <tr>
-                      <td>
+                      <td class="m-title">
                         <span class="carryovers-table__code">{{
                           row.courseCode
                         }}</span>
@@ -61,11 +61,15 @@
                           row.courseTitle
                         }}</span>
                       </td>
-                      <td>{{ row.session }}</td>
-                      <td>{{ row.level }}LVL</td>
-                      <td>{{ row.total }}</td>
-                      <td class="fw-600">{{ row.grade }}</td>
-                      <td>
+                      <td class="mat-column-session">{{ row.session }}</td>
+                      <td class="carryovers-table__level">
+                        {{ row.level }}LVL
+                      </td>
+                      <td class="mat-column-total">{{ row.total }}</td>
+                      <td class="fw-600 mat-column-grade" data-label="Grade">
+                        {{ row.grade }}
+                      </td>
+                      <td class="mat-column-status">
                         <app-status-badge [status]="row.status" />
                       </td>
                       <td class="carryovers-table__actions">

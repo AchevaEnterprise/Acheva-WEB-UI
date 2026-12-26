@@ -472,6 +472,72 @@ $text-muted: rgb(107 114 128);
   }
 }
 
+// ── Phone (2026-12-26) ───────────────────────────────────────────────────
+// All Results reads as one card per course (the shared score card, see
+// _result-cards.scss): course code, grade and status on the first line, then
+// Test, Lab, Exam and Total side by side with their names. The level tabs are
+// one strip that scrolls sideways inside the card, the semester picker sits
+// under it at full width, and the scores are plain figures, not boxes.
+
+@media (width <= 999px) {
+  .results-card {
+    min-width: 0;
+    padding: 14px;
+  }
+
+  .results-card__filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .level-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .level-tab {
+    flex: 1 0 auto;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .semester-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .results-table {
+    font-size: inherit;
+  }
+
+  .results-table__empty {
+    padding: 24px 12px !important;
+  }
+
+  .score-cell {
+    display: inline;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .score-cell.score-missing {
+    display: inline-flex;
+  }
+}
+
 // ── Print: hide chrome that doesn't belong on a printed result sheet ──────
 @media print {
   .profile-header__actions,

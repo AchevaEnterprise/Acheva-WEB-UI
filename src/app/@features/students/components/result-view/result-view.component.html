@@ -17,13 +17,15 @@
         </h5>
       </header>
 
-      <div class="mt-8 flex gap-4 justify-between mb-6 text-[.89rem]">
+      <div
+        class="mt-8 flex flex-wrap gap-x-4 gap-y-1 justify-between mb-6 text-[.89rem]"
+      >
         <p class="font-semibold">{{ resultData().fullName | uppercase }}</p>
         <p>GPA: {{ (gpa() | number: '1.2-2') || 0.0 }}</p>
         <p>{{ semester() }}</p>
       </div>
 
-      <table class="m-cards w-full text-center">
+      <table class="m-cards m-scores w-full text-center">
         <thead class="border-t-[1px] border-b-[1px] border-gray-400">
           <tr>
             <th>COURSE CODE</th>
@@ -37,14 +39,14 @@
         </thead>
         <tbody>
           @for (result of results(); track result) {
-            <tr>
-              <td>{{ result.courseCode }}</td>
-              <td>{{ result.test }}</td>
-              <td>{{ result.lab }}</td>
-              <td>{{ result.exam }}</td>
-              <td>{{ result.total }}</td>
-              <td>{{ result.grade }}</td>
-              <td class="flex justify-center">
+            <tr [class.m-fail]="(result.status || '').toUpperCase() === 'FAIL'">
+              <td class="m-title">{{ result.courseCode }}</td>
+              <td class="mat-column-test">{{ result.test }}</td>
+              <td class="mat-column-lab">{{ result.lab }}</td>
+              <td class="mat-column-exam">{{ result.exam }}</td>
+              <td class="mat-column-total">{{ result.total }}</td>
+              <td class="mat-column-grade">{{ result.grade }}</td>
+              <td class="flex justify-center mat-column-status">
                 <app-status-badge [status]="result.status" />
               </td>
             </tr>

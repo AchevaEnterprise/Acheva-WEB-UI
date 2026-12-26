@@ -175,9 +175,10 @@
                                 {{ row.courseTitle }}
                               </span>
                             </td>
-                            <td>{{ row.units }}</td>
-                            <td>{{ row.total }}</td>
+                            <td data-label="Units">{{ row.units }}</td>
+                            <td data-label="Total">{{ row.total }}</td>
                             <td
+                              data-label="Grade"
                               [class.td-grade--fail]="row.status === 'FAIL'"
                               class="fw-600"
                             >

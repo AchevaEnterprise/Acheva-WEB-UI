@@ -168,7 +168,7 @@
             </div>
           } @else {
             <div class="results-table-wrapper">
-              <table class="m-cards results-table">
+              <table class="m-cards m-scores results-table">
                 <thead>
                   <tr>
                     <th>COURSE CODE</th>
@@ -185,11 +185,15 @@
                     result of semesterResults();
                     track trackEntry($index, result)
                   ) {
-                    <tr>
-                      <td class="results-table__code">
+                    <tr
+                      [class.m-fail]="
+                        (result.status || '').toUpperCase() === 'FAIL'
+                      "
+                    >
+                      <td class="results-table__code m-title">
                         {{ result.courseCode }}
                       </td>
-                      <td>
+                      <td class="mat-column-test">
                         @if (partMissing(result, 'TEST')) {
                           <span
                             class="score-cell score-missing"
@@ -201,7 +205,7 @@
                           <span class="score-cell">{{ result.test }}</span>
                         }
                       </td>
-                      <td>
+                      <td class="mat-column-lab">
                         @if (partMissing(result, 'LAB')) {
                           <span
                             class="score-cell score-missing"
@@ -213,7 +217,7 @@
                           <span class="score-cell">{{ result.lab }}</span>
                         }
                       </td>
-                      <td>
+                      <td class="mat-column-exam">
                         @if (partMissing(result, 'EXAM')) {
                           <span
                             class="score-cell score-missing"
@@ -225,11 +229,13 @@
                           <span class="score-cell">{{ result.exam }}</span>
                         }
                       </td>
-                      <td>
+                      <td class="mat-column-total">
                         <span class="score-cell">{{ result.total }}</span>
                       </td>
-                      <td class="results-table__grade">{{ result.grade }}</td>
-                      <td>
+                      <td class="results-table__grade mat-column-grade">
+                        {{ result.grade }}
+                      </td>
+                      <td class="mat-column-status">
                         <div class="flex items-center gap-1.5">
                           <app-status-badge [status]="result.status" />
                           @if (result.missingMarks?.length) {

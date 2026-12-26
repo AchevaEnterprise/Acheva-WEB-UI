@@ -105,7 +105,12 @@
                       {{ sheet.students }}
                       {{ sheet.students === 1 ? 'student' : 'students' }}
                     </td>
-                    <td class="mat-column-when">
+                    <td
+                      [attr.data-label]="
+                        box() === 'waiting' ? 'Sent' : 'Decided'
+                      "
+                      class="mat-column-when"
+                    >
                       {{
                         (box() === 'waiting'
                           ? sheet.submittedAt
@@ -259,7 +264,7 @@
                 @for (invite of data.invites; track invite._id) {
                   <tr>
                     <td class="mat-column-email fw-500">{{ invite.email }}</td>
-                    <td class="mat-column-expires">
+                    <td data-label="Expires" class="mat-column-expires">
                       {{ invite.expiresAt | date: 'd MMM y' }}
                     </td>
                     <td class="mat-column-action office-table__action">

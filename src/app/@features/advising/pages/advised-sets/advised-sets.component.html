@@ -47,8 +47,8 @@
                   (keydown.enter)="open(set)"
                 >
                   <td class="fw-500">{{ set.admissionYear }} set</td>
-                  <td>{{ span(set) || '—' }}</td>
-                  <td>
+                  <td data-label="Advised">{{ span(set) || '—' }}</td>
+                  <td data-label="Outcome">
                     <span
                       class="chip"
                       [class.chip--tint]="set.status === 'COMPLETED'"
@@ -97,8 +97,10 @@
                   @for (student of students(); track student._id) {
                     <tr>
                       <td class="fw-500">{{ student.fullName | titlecase }}</td>
-                      <td>{{ student.registrationNumber }}</td>
-                      <td>
+                      <td data-label="Reg. No.">
+                        {{ student.registrationNumber }}
+                      </td>
+                      <td data-label="Now">
                         <span
                           class="chip"
                           [class.chip--brand]="
