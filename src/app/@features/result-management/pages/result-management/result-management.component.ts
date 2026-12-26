@@ -518,7 +518,7 @@ export class ResultManagementComponent implements OnInit {
       .open(ConfirmationComponent, {
         width: '600px',
         data: {
-          message: `You're about to send ${selectedResults.length} ${selectedResults.length === 1 ? 'result' : 'results'} to the Course Coordinator. You won't be able to edit ${selectedResults.length === 1 ? 'it' : 'them'} unless the coordinator returns ${selectedResults.length === 1 ? 'it' : 'them'} to you. Continue?`,
+          message: `You're about to send ${selectedResults.length} ${selectedResults.length === 1 ? 'result' : 'results'} to the Course Coordinator. To edit ${selectedResults.length === 1 ? 'it' : 'them'} again, open ${selectedResults.length === 1 ? 'it' : 'each one'} and take it back before the coordinator acts, or wait for the coordinator to return it. Continue?`,
         },
       })
       .afterClosed()

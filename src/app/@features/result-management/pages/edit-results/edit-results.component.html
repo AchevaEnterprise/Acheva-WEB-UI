@@ -90,6 +90,16 @@
       </span>
     }
 
+    @if (mayTakeBack()) {
+      <app-button
+        label="Take back"
+        type="outline"
+        class="btn-md"
+        [disabled]="takingBack()"
+        (clickEvent)="confirmTakeBack()"
+      />
+    }
+
     <!--
       Approve / reject actions intentionally live on the Result Management
       list view (`view-results`) where a user selects the result(s) they want

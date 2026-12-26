@@ -19,7 +19,10 @@ import { BackButtonComponent } from '../../../../@shared/components/back-button/
 import { MissingMarksBannerComponent } from '../../../../@shared/components/missing-marks-banner/missing-marks-banner.component';
 import { IMissingMarksSummary } from '../../../../@core/models/entry-notes.model';
 import { CardComponent } from '../../../../@shared/components/card/card.component';
-import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
+import {
+  ConfirmationComponent,
+  confirmFirst,
+} from '../../../../@shared/components/confirmation/confirmation.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SearchInputComponent } from '../../../../@shared/components/forms/search-input/search-input.component';
 import { LoaderComponent } from '../../../../@shared/components/loader/loader.component';
@@ -45,6 +48,7 @@ import {
 } from '../../models/results.model';
 import { ResultsService } from '../../services/results.service';
 import {
+  canTakeBack,
   getApprovalHandoff,
   getRejectionHandoff,
   isResultReadonlyForLecturer,
@@ -113,6 +117,7 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
   approvingResult = signal<boolean>(false);
   rejectingResult = signal<boolean>(false);
   resending = signal<boolean>(false);
+  takingBack = signal<boolean>(false);
   tableExpanded = signal<boolean>(false);
   hasChanges = signal<boolean>(false);
 
@@ -178,6 +183,13 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
       (this.result()?.copiedDeans ?? []).some((dean) => String(dean) === myId)
     );
   });
+
+  /** The lecturer sent this, and the coordinator has not acted on it yet. */
+  mayTakeBack = computed(
+    () =>
+      this.userRole === RoleEnum.LECTURER &&
+      canTakeBack(this.result(), this.authService.activeAccount()?.id)
+  );
 
   /** True when the viewer is a secondary CA (reference/unregistered) with a restricted scope. */
   isRestrictedViewer = computed(
@@ -579,6 +591,41 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
             'Error Occured',
             error.error.message
           );
+        },
+      });
+  }
+
+  confirmTakeBack() {
+    confirmFirst(this.dialog, {
+      message: 'Take this result back?',
+      subTitle:
+        'The Course Coordinator will be told. You can correct it and send it again.',
+      confirmLabel: 'Take back',
+    }).subscribe(() => this.takeBack());
+  }
+
+  private takeBack() {
+    this.takingBack.set(true);
+    this.resultsService
+      .takeBackResult(this.resultId)
+      .pipe(finalize(() => this.takingBack.set(false)))
+      .subscribe({
+        next: () => {
+          this.toast.showNotification(
+            'success',
+            'Result Taken Back',
+            'You can correct it and send it again.'
+          );
+          this.getResultAndEntries();
+        },
+        error: (error) => {
+          this.toast.showNotification(
+            'error',
+            'Not Taken Back',
+            error.error?.message ?? 'Please try again.'
+          );
+          // The coordinator may have just acted: show where it is now.
+          this.getResultAndEntries();
         },
       });
   }
