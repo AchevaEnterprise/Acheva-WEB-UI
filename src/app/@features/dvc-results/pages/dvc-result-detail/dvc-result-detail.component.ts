@@ -14,7 +14,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map, Observable } from 'rxjs';
 
 import { ToastService } from '../../../../@core/utility/toast.service';
-import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
+import {
+  ConfirmationComponent,
+  confirmFirst,
+} from '../../../../@shared/components/confirmation/confirmation.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import {
   StatusBadgeComponent,
@@ -182,12 +185,14 @@ export class DvcResultDetailComponent {
   /** The HOD's approval goes to the Dean; the Dean's to the DVC. */
   approve(): void {
     const toDvc = this.canDeanApprove();
-    this.run(
-      this.api.approve([this.id()]),
-      toDvc
-        ? 'Approved and sent to the DVC (Acad).'
-        : 'Approved and sent to the Dean.'
-    );
+    confirmFirst(this.dialog, { message: toDvc ? 'Approve and send to the DVC (Acad)?' : 'Approve and send to the Dean?', subTitle: toDvc ? 'The sheet moves on to the DVC (Acad) for final approval' : 'The sheet moves on to the Dean', confirmLabel: 'Approve' }).subscribe(() => {
+      this.run(
+        this.api.approve([this.id()]),
+        toDvc
+          ? 'Approved and sent to the DVC (Acad).'
+          : 'Approved and sent to the Dean.'
+      );
+    });
   }
 
   /** One step back: the HOD's to the Course Advisor, the Dean's to the HOD. */

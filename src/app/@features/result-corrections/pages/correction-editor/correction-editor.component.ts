@@ -65,6 +65,7 @@ import {
   statusLabel,
   titleCase,
 } from '../../utils/correction-format';
+import { confirmFirst } from '../../../../@shared/components/confirmation/confirmation.component';
 
 type Part = 'test' | 'lab' | 'exam';
 type Busy =
@@ -331,24 +332,26 @@ export class CorrectionEditorComponent implements OnInit {
   removeScript(script: ICorrectionScript): void {
     const id = this.id();
     if (!id || this.busy()) return;
-    this.busy.set('upload');
-    this.api
-      .removeScript(id, script._id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (detail) => {
-          this.busy.set(null);
-          this.detail.set(detail);
-        },
-        error: (err) => {
-          this.busy.set(null);
-          this.toast.showNotification(
-            'error',
-            'Not removed',
-            messageOf(err, 'The file could not be removed.')
-          );
-        },
-      });
+    confirmFirst(this.dialog, { message: 'Remove this script?', subTitle: 'The uploaded file comes off this correction. You can upload it again', confirmLabel: 'Remove', destructive: true }).subscribe(() => {
+      this.busy.set('upload');
+      this.api
+        .removeScript(id, script._id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (detail) => {
+            this.busy.set(null);
+            this.detail.set(detail);
+          },
+          error: (err) => {
+            this.busy.set(null);
+            this.toast.showNotification(
+              'error',
+              'Not removed',
+              messageOf(err, 'The file could not be removed.')
+            );
+          },
+        });
+    });
   }
 
   /** Opened through the API — only the offices that hold it may read it. */

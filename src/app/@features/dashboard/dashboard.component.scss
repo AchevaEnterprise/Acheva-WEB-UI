@@ -5,3 +5,24 @@
   align-items: flex-start;
   justify-content: space-between;
 }
+
+@media (width <= 999px) {
+  .dash-head {
+    gap: 8px;
+
+    h1 {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+  }
+
+  // Tighter grid and section gaps than a desk's.
+  .dash-head + .grid {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .mt-8 {
+    margin-top: 20px;
+  }
+}

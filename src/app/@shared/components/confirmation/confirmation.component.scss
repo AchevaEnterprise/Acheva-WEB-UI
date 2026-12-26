@@ -1,0 +1,53 @@
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 440px;
+  padding: 24px;
+
+  &__title {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  &__sub {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+  }
+}
+
+:host ::ng-deep .confirm__danger.btn-solid {
+  background: #d8315b !important;
+}
+
+@media (width <= 999px) {
+  .confirm {
+    max-width: none;
+    padding: 20px 16px 16px;
+
+    &__title {
+      font-size: 1.0625rem;
+    }
+
+    &__actions > * {
+      flex: 1 1 0;
+    }
+  }
+
+  :host ::ng-deep .confirm__actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
