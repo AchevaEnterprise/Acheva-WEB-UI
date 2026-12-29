@@ -11,6 +11,7 @@ import { ToastService } from '../../../../@core/utility/toast.service';
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import {
   ICourseRegistration,
+  ICurriculumEntry,
   IOutstandingExcusedCourse,
   IRegistrationEntry,
   RegistrationEntryStatus,
@@ -85,6 +86,7 @@ describe('RegistrationDetailComponent — excusing a course', () => {
   let confirmed: boolean;
   let excuseCalls: { id: string; courseId: string }[];
   let outstanding: IOutstandingExcusedCourse[];
+  let curriculum: ICurriculumEntry[];
 
   async function setup() {
     dialogData = null;
@@ -108,7 +110,7 @@ describe('RegistrationDetailComponent — excusing a course', () => {
             cgpa: () => of({ data: null }),
             carryOvers: () => of({ data: [] }),
             excusedCourses: () => of({ data: outstanding }),
-            curriculum: () => of({ data: [] }),
+            curriculum: () => of({ data: curriculum }),
             excuseCourse: (id: string, courseId: string) => {
               excuseCalls.push({ id, courseId });
               return of({ data: registration([]) });
@@ -149,6 +151,7 @@ describe('RegistrationDetailComponent — excusing a course', () => {
 
   beforeEach(async () => {
     outstanding = [];
+    curriculum = [];
     await setup();
   });
 
@@ -212,6 +215,87 @@ describe('RegistrationDetailComponent — excusing a course', () => {
 
       const panel = host().querySelector('.rd-outstanding');
       expect(panel?.textContent).toContain('not a carry-over');
+    });
+  });
+
+  /** Another option's course is not the student's to take (2026-12-29). */
+  describe('the courses that can be added', () => {
+    const row = (
+      code: string,
+      options: string[] = [],
+      optionNames: string[] = []
+    ): ICurriculumEntry => ({
+      _id: `row-${code}`,
+      course: { _id: code, courseCode: code, courseTitle: code },
+      units: 3,
+      courseType: 'COMPULSORY',
+      electiveGroup: null,
+      groupMinRequired: null,
+      level: '300',
+      semester: '1ST SEMESTER',
+      options,
+      optionNames,
+    });
+    const studentIn = (
+      programmeOptionId: string | null,
+      entries: IRegistrationEntry[] = [entry()]
+    ): ICourseRegistration => ({
+      ...registration(entries),
+      student: {
+        _id: 's1',
+        fullName: 'Ada Obi',
+        registrationNumber: '2019/1234',
+        programmeOption: programmeOptionId ? 'Petroleum Geology' : null,
+        programmeOptionId,
+      },
+    });
+    const labels = () => component.addCandidates().map((c) => c.label);
+
+    beforeEach(() => {
+      component.curriculum.set([
+        row('GEO301'),
+        row('MIN301', ['mining'], ['Mining']),
+        row('PET301', ['petroleum'], ['Petroleum Geology']),
+      ]);
+    });
+
+    it("leaves out another option's courses and names the student's own", () => {
+      component.registration.set(studentIn('petroleum'));
+      fixture.detectChanges();
+
+      expect(labels()).toEqual([
+        'GEO301 · 3u · COMPULSORY',
+        'PET301 · 3u · COMPULSORY · Petroleum Geology',
+      ]);
+      expect(host().querySelector('.rd-header')?.textContent).toContain(
+        'Petroleum Geology'
+      );
+    });
+
+    it('lists every course, its option named, before one is chosen', () => {
+      component.registration.set(studentIn(null));
+
+      expect(labels()).toEqual([
+        'GEO301 · 3u · COMPULSORY',
+        'MIN301 · 3u · COMPULSORY · Mining',
+        'PET301 · 3u · COMPULSORY · Petroleum Geology',
+      ]);
+    });
+
+    it('still lets a dropped course be put back', () => {
+      component.registration.set(
+        studentIn('petroleum', [
+          entry(),
+          entry({
+            _id: 'e2',
+            course: 'MIN301',
+            courseCode: 'MIN301',
+            status: RegistrationEntryStatus.DROPPED,
+          }),
+        ])
+      );
+
+      expect(labels()).toContain('MIN301 · 3u · COMPULSORY · Mining');
     });
   });
 });

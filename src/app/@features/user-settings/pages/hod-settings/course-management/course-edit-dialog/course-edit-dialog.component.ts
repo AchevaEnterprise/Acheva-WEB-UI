@@ -22,6 +22,7 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 
 import { ToastService } from '../../../../../../@core/utility/toast.service';
@@ -64,6 +65,8 @@ const MAX_TITLE = 200;
  * its students must take, the API refuses with `MINIMUM_BELOW_REQUIRED`
  * and the dialog offers to raise it and save in one go. Closes with the
  * saved course, or undefined.
+ *
+ * The option (2026-12-29) shows only where the course's department has some.
  */
 @Component({
   selector: 'app-course-edit-dialog',
@@ -75,6 +78,7 @@ const MAX_TITLE = 200;
     MatFormFieldModule,
     MatInputModule,
     MatRadioModule,
+    MatSelectModule,
     ButtonComponent,
     SkeletonComponent,
   ],
@@ -102,6 +106,8 @@ export class CourseEditDialogComponent {
   readonly title = signal('');
   readonly units = signal(0);
   readonly shape = signal<Shape>('THEORY');
+  /** The options the course is for; none is every student. */
+  readonly options = signal<readonly string[]>([]);
 
   readonly shapeOptions: ReadonlyArray<{
     readonly value: Shape;
@@ -166,6 +172,16 @@ export class CourseEditDialogComponent {
     if (this.shape() !== course.assessmentShape) {
       edit.assessmentShape = this.shape();
     }
+    if (info.options) {
+      const before = info.options.selected.map((option) => option.id);
+      const now = this.options();
+      if (
+        now.length !== before.length ||
+        now.some((id) => !before.includes(id))
+      ) {
+        edit.options = now;
+      }
+    }
     return edit;
   });
 
@@ -209,6 +225,9 @@ export class CourseEditDialogComponent {
           this.title.set(info.course.courseTitle);
           this.units.set(info.course.courseLoad);
           this.shape.set(info.course.assessmentShape ?? 'THEORY');
+          this.options.set(
+            (info.options?.selected ?? []).map((option) => option.id)
+          );
         },
         error: (err: HttpErrorResponse) => {
           this.loadError.set(
@@ -245,6 +264,11 @@ export class CourseEditDialogComponent {
 
   setShape(value: Shape): void {
     this.shape.set(value);
+    this.refusal.set(null);
+  }
+
+  setOptions(value: readonly string[]): void {
+    this.options.set(value);
     this.refusal.set(null);
   }
 

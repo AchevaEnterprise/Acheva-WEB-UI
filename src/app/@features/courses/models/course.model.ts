@@ -124,6 +124,19 @@ export interface ICourseEditLine {
   readonly minimumsRaised: readonly string[];
 }
 
+/** The option of a course on its own department's curriculum. */
+export interface ICourseOptions {
+  /** None selected is every student. */
+  readonly selected: readonly ICourseOption[];
+  /** The options still offered, and any the course already names. */
+  readonly choices: readonly ICourseOption[];
+}
+
+export interface ICourseOption {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** What the edit and delete dialogs need, from the API. */
 export interface ICourseEditInfo {
   readonly course: {
@@ -144,6 +157,8 @@ export interface ICourseEditInfo {
   /** Why the course type can no longer change, or null. */
   readonly assessmentLocked: string | null;
   readonly curricula: readonly ICourseCurriculumPlace[];
+  /** Null where the department has no options, or no row for the course. */
+  readonly options?: ICourseOptions | null;
   readonly deletable: boolean;
   readonly deleteRefusal: string | null;
   readonly history: readonly ICourseEditLine[];
@@ -155,6 +170,8 @@ export interface ICourseEdit {
   readonly courseTitle?: string;
   readonly courseLoad?: number;
   readonly assessmentShape?: 'THEORY' | 'PRACTICAL_ONLY';
+  /** The options the course is for; an empty list is every student. */
+  readonly options?: readonly string[];
   /** Sent again after the Head agreed to raise a semester's minimum. */
   readonly raiseMinimums?: boolean;
 }

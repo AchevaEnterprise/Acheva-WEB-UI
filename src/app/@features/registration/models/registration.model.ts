@@ -75,6 +75,9 @@ export interface IRegistrationStudent {
   readonly _id: string;
   readonly fullName: string;
   readonly registrationNumber: string;
+  /** The department option they chose, by name, and its id. */
+  readonly programmeOption?: string | null;
+  readonly programmeOptionId?: string | null;
 }
 
 export interface ICourseRegistration {
@@ -160,6 +163,9 @@ export interface ICurriculumEntry {
   readonly groupMinRequired: number | null;
   readonly level: string;
   readonly semester: string;
+  /** The department options the course is for; empty is every student. */
+  readonly options?: readonly string[];
+  readonly optionNames?: readonly string[];
 }
 
 export interface ICurriculumImportReport {

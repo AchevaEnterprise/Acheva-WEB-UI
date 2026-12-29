@@ -116,11 +116,17 @@ export class RegistrationDetailComponent implements OnInit {
     const registered = new Set(
       this.activeEntries().map((e) => String(e.course))
     );
+    const dropped = new Set(this.droppedEntries().map((e) => String(e.course)));
     const fromCurriculum: IAddCandidate[] = this.curriculum()
-      .filter((c) => !registered.has(c.course._id))
+      .filter(
+        (c) =>
+          !registered.has(c.course._id) &&
+          // One they were already registered for can be put back.
+          (this.isForStudent(c) || dropped.has(c.course._id))
+      )
       .map((c) => ({
         courseId: c.course._id,
-        label: `${c.course.courseCode} · ${c.units}u · ${c.courseType}${c.electiveGroup ? ` (${c.electiveGroup})` : ''}`,
+        label: `${c.course.courseCode} · ${c.units}u · ${c.courseType}${c.electiveGroup ? ` (${c.electiveGroup})` : ''}${c.optionNames?.length ? ` · ${c.optionNames.join(', ')}` : ''}`,
         kind: 'CURRICULUM',
       }));
     const fromLedger: IAddCandidate[] = this.ledger()
@@ -134,6 +140,15 @@ export class RegistrationDetailComponent implements OnInit {
       }));
     return [...fromLedger, ...fromCurriculum];
   });
+
+  /**
+   * Another option's course is not theirs to take, and the API refuses it. A
+   * student who has not chosen an option yet sees them all, named.
+   */
+  private isForStudent(row: ICurriculumEntry): boolean {
+    const chosen = this.student()?.programmeOptionId;
+    return !chosen || !row.options?.length || row.options.includes(chosen);
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
