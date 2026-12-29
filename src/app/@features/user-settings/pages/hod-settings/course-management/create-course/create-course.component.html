@@ -171,7 +171,7 @@
                       {{ option.label }}
                     </span>
                     <span class="choice-card__hint acva-caption">
-                      {{ option.hint }}
+                      {{ classificationHint(option) }}
                     </span>
                   </span>
                 </label>
@@ -212,6 +212,37 @@
                 </div>
               }
             </div>
+          }
+
+          <!-- Option: only where the department has some -->
+          @if (departmentOptions().length > 0) {
+            <div class="input-style-1 acheva-input w-full">
+              <p class="acva-para-2 fw-400 label-text">
+                Option
+                <span class="acva-caption text-neutral-500">
+                  leave empty if every student takes it
+                </span>
+              </p>
+              <mat-form-field [style.width.%]="100" appearance="outline">
+                <mat-select
+                  multiple
+                  placeholder="Every student"
+                  aria-label="Option"
+                  formControlName="options"
+                >
+                  @for (option of departmentOptions(); track option._id) {
+                    <mat-option [value]="option._id">
+                      {{ option.name }}
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          } @else if (optionsFailed()) {
+            <p class="acva-caption text-neutral-500" role="alert">
+              Your department's options could not be loaded, so this course
+              would be for every student. Reload the page to choose an option.
+            </p>
           }
 
           <!-- Course Load, kept last: it is the one field a lecturer always

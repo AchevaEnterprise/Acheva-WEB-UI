@@ -49,6 +49,7 @@ import { CoursePreviewComponent } from '../../../../../courses/components/course
 import {
   ICourse,
   ICreateCourse,
+  IDepartmentOption,
 } from '../../../../../courses/models/course.model';
 import { CoursesService } from '../../../../../courses/services/courses.service';
 
@@ -142,6 +143,14 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
     },
   ]);
 
+  /**
+   * The department's options, such as Mining Geology (the user, 2026-12-29:
+   * a Head must be able to add an option's courses). The field shows only
+   * where there are some; left empty, every student takes the course.
+   */
+  departmentOptions = signal<readonly IDepartmentOption[]>([]);
+  optionsFailed = signal<boolean>(false);
+
   schoolsOptions = signal<ISchool[]>([]);
   facultiesOptions = signal<IFaculty[]>([]);
   departmentsOptions = signal<IDepartment[]>([]);
@@ -197,6 +206,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
     classification: new FormControl<string>('COMPULSORY', Validators.required),
     electiveGroup: new FormControl<string>(''),
     groupMinRequired: new FormControl<number>(1),
+    options: new FormControl<string[]>([], { nonNullable: true }),
   });
 
   private readonly sub: Subscription = new Subscription();
@@ -208,6 +218,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
     this.initializeComponent();
     this.setupCourseCodeListener();
     this.updateFaultyAndDepartment();
+    this.loadDepartmentOptions();
   }
 
   ngOnDestroy(): void {
@@ -290,6 +301,15 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
             this.isloadingCourses.set(false);
           },
         })
+    );
+  }
+
+  private loadDepartmentOptions(): void {
+    this.sub.add(
+      this.courseService.getDepartmentOptions().subscribe({
+        next: (resp) => this.departmentOptions.set(resp.data ?? []),
+        error: () => this.optionsFailed.set(true),
+      })
     );
   }
 
@@ -455,6 +475,22 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
     return o1 && o2 ? o1._id === o2._id : o1 === o2;
   }
 
+  /** Compulsory is for the chosen options' students once any is chosen. */
+  classificationHint(option: { value: string; hint: string }): string {
+    const chosen = this.form.controls.options.value.length;
+    if (option.value !== 'COMPULSORY' || !chosen) return option.hint;
+    return `Every student in the chosen option${chosen === 1 ? '' : 's'} takes it.`;
+  }
+
+  /** " for Mining Geology", or nothing when every student takes it. */
+  private forChosenOptions(): string {
+    const chosen = this.form.controls.options.value;
+    const names = this.departmentOptions()
+      .filter((option) => chosen.includes(option._id))
+      .map((option) => option.name);
+    return names.length ? ` for ${names.join(', ')}` : '';
+  }
+
   increaseCourseUnit() {
     let unit = this.form.get('courseLoad')?.value as number;
     if (unit === 7) return;
@@ -489,6 +525,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
       classification,
       electiveGroup,
       groupMinRequired,
+      options,
     } = this.form.getRawValue();
     const isElective = classification === 'ELECTIVE';
     const hasGroup = isElective && !!electiveGroup?.trim();
@@ -503,6 +540,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
           type: classification || 'COMPULSORY',
           electiveGroup: hasGroup ? electiveGroup!.trim() : undefined,
           groupMinRequired: hasGroup ? groupMinRequired || 1 : undefined,
+          options,
         })
         .subscribe({
           next: (resp) => {
@@ -563,6 +601,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
       classification,
       electiveGroup,
       groupMinRequired,
+      options,
     } = this.form.getRawValue();
 
     const departmentId = (department as IDepartment)._id || '';
@@ -613,6 +652,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
               type: classification || 'COMPULSORY',
               electiveGroup: hasGroup ? electiveGroup!.trim() : undefined,
               groupMinRequired: hasGroup ? groupMinRequired || 1 : undefined,
+              options,
               raiseMinimumTo,
             })
             .pipe(finalize(() => this.isLoading.set(false)))
@@ -621,7 +661,7 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
                 this.toast.showNotification(
                   'success',
                   'Course Created',
-                  `Course created and classified as ${classification}.` +
+                  `Course created and classified as ${classification}${this.forChosenOptions()}.` +
                     (raiseMinimumTo
                       ? ` The semester's minimum is now ${raiseMinimumTo} units.`
                       : '')
