@@ -142,7 +142,9 @@
           </p>
 
           <div formArrayName="instalments" class="instalments">
-            @for (row of instalments.controls; track $index) {
+            <!-- By row, not by $index: a refresh puts new rows in, and boxes
+                 kept from the old ones would save the old dates. -->
+            @for (row of instalments.controls; track row) {
               <div class="instalment" [formGroupName]="$index">
                 <span class="instalment__no acva-caption fw-500">
                   {{ $index + 1 }}
