@@ -13,6 +13,7 @@ import {
 } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
+import { provideHighcharts } from 'highcharts-angular';
 import { of } from 'rxjs';
 
 import { ResultsService } from '../../services/results.service';
@@ -121,6 +122,7 @@ describe('EditResultsComponent: who may type a score', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideNoopAnimations(),
+        provideHighcharts(),
       ],
     }).compileComponents();
 
