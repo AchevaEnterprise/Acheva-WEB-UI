@@ -93,6 +93,15 @@ export interface ICurriculumEntryCheck {
   readonly message: string | null;
 }
 
+/**
+ * An option of a department, such as Mining Geology in Geology. Acheva sets
+ * them; a student is in one, or in none.
+ */
+export interface IDepartmentOption {
+  readonly _id: string;
+  readonly name: string;
+}
+
 /** One curriculum row that holds the course (`GET /courses/:id/edit-info`). */
 export interface ICourseCurriculumPlace {
   readonly departmentId: string;

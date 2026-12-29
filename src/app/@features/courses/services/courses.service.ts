@@ -14,6 +14,7 @@ import {
   ICourseQuery,
   ICreateCourse,
   ICurriculumEntryCheck,
+  IDepartmentOption,
 } from '../models/course.model';
 
 /** The interceptor shows no toast for these: the caller says what went wrong. */
@@ -42,6 +43,8 @@ export class CoursesService {
     type: string;
     electiveGroup?: string;
     groupMinRequired?: number;
+    /** The department options that take it; empty for every student. */
+    options?: string[];
     /** Set once the Head confirmed raising the semester's minimum. */
     raiseMinimumTo?: number;
   }): Observable<IAPIResponse<{ saved: boolean; blockIssues: unknown[] }>> {
@@ -64,10 +67,19 @@ export class CoursesService {
     type: string;
     electiveGroup?: string;
     groupMinRequired?: number;
+    options?: string[];
   }): Observable<IAPIResponse<ICurriculumEntryCheck>> {
     return this.http.post<IAPIResponse<ICurriculumEntryCheck>>(
       `${this.curriculumUrl}/entry/check`,
       body
+    );
+  }
+
+  /** The options of the Head's own department; empty where it has none. */
+  getDepartmentOptions(): Observable<IAPIResponse<IDepartmentOption[]>> {
+    return this.http.get<IAPIResponse<IDepartmentOption[]>>(
+      `${this.curriculumUrl}/options`,
+      { headers: SILENT }
     );
   }
 
