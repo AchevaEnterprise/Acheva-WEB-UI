@@ -591,7 +591,9 @@ export class RegularTableResultUploadComponent {
    */
   private async hydrateAndActivate(): Promise<void> {
     const rid = this.resultId();
-    if (!rid) return;
+    // A coordinator sees the scores the server holds, never one typed on
+    // this device and not saved.
+    if (!rid || !this.sync.mayEdit()) return;
 
     const locals = await this.store.getByResult(rid);
     const byReg = new Map(locals.map((l) => [l.registrationNumber, l]));

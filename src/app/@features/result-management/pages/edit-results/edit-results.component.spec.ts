@@ -6,9 +6,16 @@ import { NgIdleModule } from '@ng-idle/core';
 import { provideStore } from '@ngrx/store';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
+import { of } from 'rxjs';
+
+import { ResultsService } from '../../services/results.service';
 import { EditResultsComponent } from './edit-results.component';
 
 describe('EditResultsComponent', () => {
@@ -58,5 +65,90 @@ describe('EditResultsComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('EditResultsComponent: who may type a score', () => {
+  /** A result sent to the coordinator is still a DRAFT until they approve it. */
+  async function openDraft(
+    role: string,
+    hasBeenSent: boolean
+  ): Promise<HTMLElement> {
+    const student = {
+      _id: 'entry-1',
+      registrationNumber: '2020/1',
+      fullName: 'Ada Obi',
+      test: 20,
+      lab: null,
+      exam: 50,
+      total: 70,
+      grade: 'A',
+      status: 'PASS',
+    };
+    const results = {
+      getResult: () =>
+        of({
+          status: true,
+          data: { _id: 'result-1', status: 'DRAFT', hasBeenSent, course: {} },
+        }),
+      getResultEntries: () =>
+        of({ status: true, data: { analytics: {}, entries: [student] } }),
+    };
+    const query = convertToParamMap({ resultId: 'result-1', status: 'DRAFT' });
+
+    await TestBed.configureTestingModule({
+      imports: [EditResultsComponent],
+      providers: [
+        {
+          provide: AuthenticationService,
+          useValue: {
+            activeAccount: signal({ id: 'user-1', role }),
+            accounts: signal([]),
+            getToken: 'test-token',
+          },
+        },
+        { provide: ResultsService, useValue: results },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: query },
+            queryParamMap: of(query),
+          },
+        },
+        provideStore({}),
+        importProvidersFrom(NgIdleModule.forRoot()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNoopAnimations(),
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(EditResultsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const scoreBoxes = (page: HTMLElement) =>
+    page.querySelectorAll('input[data-col]').length;
+
+  it('gives a Course Coordinator the scores to read and no box to type in', async () => {
+    for (const hasBeenSent of [true, false]) {
+      TestBed.resetTestingModule();
+      const page = await openDraft('COURSE_COORDINATOR', hasBeenSent);
+      expect(page.textContent).toContain('Ada Obi');
+      expect(scoreBoxes(page)).toBe(0);
+      expect(page.querySelector('.row-menu')).toBeNull();
+      expect(page.textContent).toContain(
+        'View only — scores are changed through Result Correction'
+      );
+    }
+  });
+
+  it('leaves a lecturer the boxes on their own draft', async () => {
+    const page = await openDraft('LECTURER', false);
+    expect(scoreBoxes(page)).toBeGreaterThan(0);
   });
 });

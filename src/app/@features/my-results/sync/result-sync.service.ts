@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { RoleEnum } from '../../auth/model/auth.model';
+import { AuthenticationService } from '../../auth/service/auth.service';
 import { ICreateResultEntry } from '../../result-management/models/results.model';
 import { ResultsService } from '../../result-management/services/results.service';
 import {
@@ -28,6 +30,7 @@ export class ResultSyncService {
   private readonly store = inject(ResultEntryStore);
   private readonly resultsService = inject(ResultsService);
   private readonly toast = inject(ToastService);
+  private readonly authService = inject(AuthenticationService);
 
   readonly online = signal<boolean>(navigator.onLine);
   readonly pendingCount = signal<number>(0);
@@ -48,6 +51,18 @@ export class ResultSyncService {
       void this.flush();
     });
     window.addEventListener('offline', () => this.online.set(false));
+  }
+
+  /**
+   * A Course Coordinator edits no result (2026-12-29), so nothing kept on
+   * this device is sent, or shown as a score, from that office. Someone who
+   * also lectures keeps their unsent scores: they go when the result is next
+   * opened from the Lecturer office.
+   */
+  mayEdit(): boolean {
+    return (
+      this.authService.activeAccount()?.role !== RoleEnum.COURSE_COORDINATOR
+    );
   }
 
   /** Bind the engine to the result being edited and drain any leftovers. */
@@ -111,6 +126,7 @@ export class ResultSyncService {
 
   private async flush(): Promise<void> {
     if (!this.activeResultId || this.inFlight || !navigator.onLine) return;
+    if (!this.mayEdit()) return;
 
     const pending = await this.store.getPendingByResult(this.activeResultId);
     if (pending.length === 0) {
