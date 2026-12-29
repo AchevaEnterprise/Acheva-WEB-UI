@@ -12,8 +12,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { filter, finalize, switchMap } from 'rxjs';
+import { Subscription, filter, finalize, switchMap } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { saveFile } from '../../../../@core/utility/save-file';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -102,6 +103,14 @@ export class ArchiveReviewComponent implements OnInit {
   readonly hasRemark = computed(() =>
     (this.sheet()?.rows ?? []).some((row) => !!row.remark)
   );
+
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      if (!this.busy()) this.load(true);
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -236,13 +245,20 @@ export class ArchiveReviewComponent implements OnInit {
       });
   }
 
-  private load(): void {
-    this.api
+  private load(quiet = false): void {
+    this.request?.unsubscribe();
+    this.request = this.api
       .sheet(this.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (sheet) => this.sheet.set(sheet),
-        error: () => void this.router.navigate(['/department-office']),
+        next: (sheet) => {
+          // An approval sent meanwhile brings its own answer.
+          if (!this.busy()) this.sheet.set(sheet);
+        },
+        error: () => {
+          if (quiet && this.sheet()) return;
+          void this.router.navigate(['/department-office']);
+        },
       });
   }
 

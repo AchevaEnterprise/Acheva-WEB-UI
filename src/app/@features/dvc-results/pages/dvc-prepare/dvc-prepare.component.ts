@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { SheetView } from '../../components/sheet-view';
@@ -103,6 +104,35 @@ export class DvcPrepareComponent implements OnInit {
   );
 
   readonly titleCase = titleCase;
+
+  constructor() {
+    keepFresh(() => this.refresh());
+  }
+
+  /** A result published meanwhile fills its cells; what was typed and ticked stays. */
+  private refresh(): void {
+    const before = this.preview();
+    if (!before || this.sending()) return;
+    this.api
+      .preview(this.request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preview) => {
+          if (this.sending()) return;
+          const known = new Set(before.sheet.rows.map((row) => row.studentId));
+          const chosen = this.chosen();
+          this.chosen.set(
+            new Set(
+              preview.sheet.rows
+                .map((row) => row.studentId)
+                .filter((id) => chosen.has(id) || !known.has(id))
+            )
+          );
+          this.preview.set(preview);
+        },
+        error: () => undefined,
+      });
+  }
 
   ngOnInit(): void {
     this.api

@@ -1,11 +1,21 @@
 import { NgClass } from '@angular/common';
-import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, forkJoin, switchMap, throwError } from 'rxjs';
+import { finalize, forkJoin, Subscription, switchMap, throwError } from 'rxjs';
 import { RoleAccessDirective } from '../../../../@core/directives/role-access.directive';
+import { keepFresh } from '../../../../@core/live-data';
 import { IPaginator } from '../../../../@core/models/paginator.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
@@ -59,7 +69,10 @@ export class ViewResultsComponent implements OnInit {
 
   result = signal<IResult | null>(null);
   results = signal<IResult[]>([]);
-  analyticsChartData = signal<number[]>([0, 0, 0, 0, 0, 0]);
+  /** The same counts again are no change, so the chart is not drawn again. */
+  analyticsChartData = signal<number[]>([0, 0, 0, 0, 0, 0], {
+    equal: (a, b) => a.join() === b.join(),
+  });
   totalStudent = signal<number>(0);
   totalStudentPass = signal<number>(0);
   totalStudentFail = signal<number>(0);
@@ -95,6 +108,30 @@ export class ViewResultsComponent implements OnInit {
   resultTableRef =
     viewChild<ResultManagementFileTableComponent>('resultTableRef');
 
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+  /** Results are being sent on or returned. */
+  private readonly acting = computed(
+    () => this.sendingToHOD() || this.sendingToLecturer()
+  );
+  /** A refresh was asked for in the middle of one of those. */
+  private readonly behind = signal(false);
+
+  constructor() {
+    // Approving and sending are two requests. A refresh between them would
+    // show the results half-way, so it waits for the last one.
+    keepFresh(() =>
+      this.acting() ? this.behind.set(true) : this.getResultAndAnalytics(true)
+    );
+    effect(() => {
+      if (!this.behind() || this.acting()) return;
+      untracked(() => {
+        this.behind.set(false);
+        this.getResultAndAnalytics(true);
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.getResultAndAnalytics();
   }
@@ -103,8 +140,10 @@ export class ViewResultsComponent implements OnInit {
     this.collapseView.update((prev) => !prev);
   }
 
-  getResultAndAnalytics() {
-    this.loadingResult.set(true);
+  getResultAndAnalytics(quiet = false) {
+    const loud = !quiet || this.loadingResult();
+    this.request?.unsubscribe();
+    if (loud) this.loadingResult.set(true);
 
     const result$ = this.resultsService.getResults({
       course: this.courseId,
@@ -116,7 +155,7 @@ export class ViewResultsComponent implements OnInit {
       session: this.session,
     });
 
-    forkJoin([result$, analytics$])
+    this.request = forkJoin([result$, analytics$])
       .pipe(finalize(() => this.loadingResult.set(false)))
       .subscribe({
         next: ([resultResp, analyticsResp]) => {
@@ -131,6 +170,7 @@ export class ViewResultsComponent implements OnInit {
               return prev;
             });
             this.results.set(result);
+            if (!loud) this.resultTableRef()?.carryOver(result);
           }
 
           if (analyticsResp.status) {
@@ -180,6 +220,7 @@ export class ViewResultsComponent implements OnInit {
             this.percentageFail.set(percentageFail || 0);
           }
         },
+        error: () => undefined,
       });
   }
 

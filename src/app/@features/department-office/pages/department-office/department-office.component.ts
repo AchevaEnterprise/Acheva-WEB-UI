@@ -16,8 +16,9 @@ import { Router } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { filter, finalize, switchMap } from 'rxjs';
+import { Subscription, filter, finalize, switchMap } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { displayName } from '../../../../@core/utility/official-name';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -109,6 +110,16 @@ export class DepartmentOfficeComponent implements OnInit {
     return seats ? Math.max(0, seats.max - seats.taken) : 0;
   });
 
+  private officeRequest?: Subscription;
+  private sheetsRequest?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      this.load(true);
+      this.loadSheets();
+    });
+  }
+
   ngOnInit(): void {
     this.load();
     this.loadSheets();
@@ -130,16 +141,20 @@ export class DepartmentOfficeComponent implements OnInit {
   }
 
   private loadSheets(): void {
-    this.review
+    this.sheetsRequest?.unsubscribe();
+    this.sheetsRequest = this.review
       .list(this.box())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => this.sheets.set(list),
-        error: () =>
+        error: () => {
+          // What is already on screen stays there.
+          if (this.sheets()) return;
           this.sheets.set({
             sheets: [],
             counts: { waiting: 0, returned: 0, approved: 0 },
-          }),
+          });
+        },
       });
   }
 
@@ -247,17 +262,21 @@ export class DepartmentOfficeComponent implements OnInit {
       });
   }
 
-  private load(): void {
-    this.service
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.officeRequest?.unsubscribe();
+    this.officeRequest = this.service
       .office()
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (resp) => this.office.set(resp.data ?? null),
-        error: (err: HttpErrorResponse) =>
-          this.fail('Could not load your office', err),
+        next: (resp) => {
+          this.office.set(resp.data ?? null);
+          this.loading.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.loading.set(false);
+          if (loud) this.fail('Could not load your office', err);
+        },
       });
   }
 

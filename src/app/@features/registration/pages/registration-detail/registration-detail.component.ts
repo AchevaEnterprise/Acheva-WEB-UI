@@ -12,7 +12,8 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
@@ -150,6 +151,17 @@ export class RegistrationDetailComponent implements OnInit {
     return !chosen || !row.options?.length || row.options.includes(chosen);
   }
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      const reg = this.registration();
+      if (!reg || this.acting()) return;
+      this.fetch(reg._id, true);
+      this.loadContext(reg);
+    });
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -159,22 +171,28 @@ export class RegistrationDetailComponent implements OnInit {
     this.fetch(id);
   }
 
-  private fetch(id: string): void {
-    this.loading.set(true);
-    this.registrationService
+  private fetch(id: string, quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.registrationService
       .findOne(id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (resp) => {
+          // An action sent meanwhile brings its own answer.
+          if (this.acting()) return;
           this.registration.set(resp.data);
-          this.loadContext(resp.data);
+          if (loud) this.loadContext(resp.data);
         },
-        error: () =>
+        error: () => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Not found',
             'Could not load this registration.'
-          ),
+          );
+        },
       });
   }
 

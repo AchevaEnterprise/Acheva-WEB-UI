@@ -2,7 +2,8 @@ import { NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { LevelsEnum } from '../../../../@core/models/school.model';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -78,6 +79,13 @@ export class StudentCoursesComponent implements OnInit {
   coursesFailed = signal(false);
   semesters = signal<ISemesterBlock[]>([]);
 
+  /** The courses request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.loadCourses(true));
+  }
+
   ngOnInit(): void {
     const regNo = this.route.snapshot.paramMap.get('regNo');
     if (!regNo) {
@@ -97,17 +105,23 @@ export class StudentCoursesComponent implements OnInit {
     });
   }
 
-  loadCourses(): void {
+  loadCourses(quiet = false): void {
     const student = this.student();
     if (!student) return;
-    this.loading.set(true);
-    this.coursesFailed.set(false);
-    this.registrationService
+    const loud = !quiet || this.loading() || this.coursesFailed();
+    this.request?.unsubscribe();
+    if (loud) {
+      this.loading.set(true);
+      this.coursesFailed.set(false);
+    }
+    this.request = this.registrationService
       .forStudent(student._id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (resp) => this.semesters.set(resp.data.map(toBlock)),
-        error: () => this.coursesFailed.set(true),
+        error: () => {
+          if (loud) this.coursesFailed.set(true);
+        },
       });
   }
 }

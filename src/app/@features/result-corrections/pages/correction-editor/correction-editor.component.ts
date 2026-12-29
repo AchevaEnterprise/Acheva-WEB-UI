@@ -22,6 +22,7 @@ import {
   toArray,
 } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { missingMarksLabel } from '../../../../@core/utility/missing-marks';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -255,11 +256,8 @@ export class CorrectionEditorComponent implements OnInit {
     // once — unless the author is mid-edit, whose typing it would wipe.
     this.messaging.correctionsChanged$
       .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        const id = this.id();
-        if (!id || this.busy() || (this.editable() && this.dirty())) return;
-        this.reload(id);
-      });
+      .subscribe(() => this.refresh());
+    keepFresh(() => this.refresh());
   }
 
   ngOnInit(): void {
@@ -777,6 +775,26 @@ export class CorrectionEditorComponent implements OnInit {
     this.detail.set(null);
     this.failure.set(null);
     this.reload(id);
+  }
+
+  /** Saving, or typing that a refresh would wipe. */
+  private midEdit(): boolean {
+    return !!this.busy() || (this.editable() && this.dirty());
+  }
+
+  /** The correction again, without the skeleton, unless its author is mid-edit. */
+  private refresh(): void {
+    const id = this.id();
+    if (!id || !this.detail() || this.midEdit()) return;
+    this.api
+      .detail(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          if (id === this.id() && !this.midEdit()) this.hydrate(detail);
+        },
+        error: () => undefined,
+      });
   }
 
   private reload(id: string): void {

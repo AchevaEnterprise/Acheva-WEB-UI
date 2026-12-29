@@ -18,6 +18,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { of } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { AuthenticationService } from '../../../auth/service/auth.service';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -82,6 +83,21 @@ export class ModerationCommentsComponent {
       if (!this.refresh()) return;
       this.comments.reload();
       this.scheduleScrollToBottom();
+    });
+    keepFresh(() => this.refreshComments());
+  }
+
+  /** The thread again, without the skeleton `reload()` shows. */
+  private refreshComments(): void {
+    const id = this.moderationId();
+    if (!id || this.comments.isLoading()) return;
+    this.moderationService.getComments(id).subscribe({
+      next: (resp) => {
+        if (id === this.moderationId() && !this.comments.isLoading()) {
+          this.comments.set(resp);
+        }
+      },
+      error: () => undefined,
     });
   }
 

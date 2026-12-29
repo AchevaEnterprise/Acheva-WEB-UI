@@ -11,8 +11,9 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable, Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import {
   ConfirmationComponent,
@@ -138,6 +139,9 @@ export class DvcResultDetailComponent {
         this.missing.set(false);
         this.load();
       });
+    });
+    keepFresh(() => {
+      if (this.id() && !this.busy()) this.load();
     });
   }
 
@@ -272,13 +276,20 @@ export class DvcResultDetailComponent {
     });
   }
 
+  private request?: Subscription;
+
   private load(): void {
-    this.api
+    this.request?.unsubscribe();
+    this.request = this.api
       .detail(this.id())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (detail) => this.detail.set(detail),
-        error: () => this.missing.set(true),
+        next: (detail) => {
+          // An approval sent meanwhile is read again when it is done.
+          if (!this.busy()) this.detail.set(detail);
+        },
+        // A sheet already on screen stays there.
+        error: () => this.missing.set(!this.detail()),
       });
   }
 

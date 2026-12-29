@@ -9,7 +9,8 @@ import {
 import { TitleCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -59,6 +60,11 @@ export class AdvisedSetsComponent implements OnInit {
   readonly previous = signal<readonly IPreviousSet[]>([]);
   readonly selected = signal<IPreviousSet | null>(null);
   readonly students = signal<readonly ISetStudent[]>([]);
+  private studentsRequest?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.refresh());
+  }
 
   ngOnInit(): void {
     this.advising
@@ -103,6 +109,23 @@ export class AdvisedSetsComponent implements OnInit {
     return [levels, sessions].filter(Boolean).join(' · ');
   }
 
+  /** Reads the sets, and the open one's students, again. Nothing blinks. */
+  private refresh(): void {
+    if (this.loading()) return;
+    this.advising
+      .mySets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resp) => {
+          this.current.set(resp.data?.current ?? null);
+          this.previous.set(resp.data?.previous ?? []);
+        },
+        error: () => undefined,
+      });
+    const set = this.selected();
+    if (set) this.loadStudents(set, true);
+  }
+
   open(set: IPreviousSet): void {
     this.selected.set(set);
     void this.router.navigate([], {
@@ -110,8 +133,14 @@ export class AdvisedSetsComponent implements OnInit {
       queryParams: { set: set.id },
       replaceUrl: true,
     });
-    this.loadingStudents.set(true);
-    this.advising
+    this.loadStudents(set);
+  }
+
+  private loadStudents(set: IPreviousSet, quiet = false): void {
+    const loud = !quiet || this.loadingStudents();
+    this.studentsRequest?.unsubscribe();
+    if (loud) this.loadingStudents.set(true);
+    this.studentsRequest = this.advising
       .setStudents(set.admissionYear, 'all')
       .pipe(
         finalize(() => this.loadingStudents.set(false)),
@@ -119,12 +148,14 @@ export class AdvisedSetsComponent implements OnInit {
       )
       .subscribe({
         next: (resp) => this.students.set(resp.data?.students ?? []),
-        error: (err) =>
+        error: (err) => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load the set',
             err?.error?.message ?? 'Please try again.'
-          ),
+          );
+        },
       });
   }
 }

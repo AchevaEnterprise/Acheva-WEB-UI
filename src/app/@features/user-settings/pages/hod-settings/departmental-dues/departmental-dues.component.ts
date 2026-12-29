@@ -17,6 +17,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { keepFresh } from '../../../../../@core/live-data';
 import { DatePipe } from '@angular/common';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -234,6 +235,10 @@ export class DepartmentalDuesComponent implements OnInit {
       !this.belowFloor()
   );
 
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
 
@@ -272,19 +277,32 @@ export class DepartmentalDuesComponent implements OnInit {
     this.formValid.set(this.form.valid);
   }
 
-  private load(): void {
+  /**
+   * Quiet: someone else may have published it, or a student paid. The status
+   * and what may be edited follow at once; the boxes only when they hold
+   * nothing the Head has typed.
+   */
+  private load(quiet = false): void {
+    if (quiet && this.saving()) return;
     this.dues
       .myDepartment()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
+          if (quiet && this.saving()) return;
           const { session, config, editable } = resp.data;
+          const same =
+            JSON.stringify([this.config(), this.editability()]) ===
+            JSON.stringify([config, editable]);
           this.session.set(session);
           this.config.set(config);
           this.editability.set(editable);
+          if (quiet && (same || this.form.dirty)) return;
 
+          this.form.enable({ emitEvent: false });
           if (config) this.fill(config);
-          else this.addInstalment();
+          else if (!this.instalments.length) this.addInstalment();
+          this.form.markAsPristine();
 
           this.refreshFormState();
 
@@ -296,6 +314,7 @@ export class DepartmentalDuesComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
+          if (quiet) return;
           this.loading.set(false);
           this.toast.showNotification(
             'error',
@@ -344,12 +363,14 @@ export class DepartmentalDuesComponent implements OnInit {
     )
       return;
     this.instalments.push(this.instalmentGroup());
+    this.form.markAsDirty();
     this.refreshFormState();
   }
 
   removeInstalment(index: number): void {
     if (this.instalments.length <= 1 || !this.canChangePaymentCount()) return;
     this.instalments.removeAt(index);
+    this.form.markAsDirty();
     this.refreshFormState();
   }
 
@@ -362,6 +383,8 @@ export class DepartmentalDuesComponent implements OnInit {
   save(): void {
     if (!this.canSave()) return;
     this.saving.set(true);
+    // Typing on while it saves marks it as changed again.
+    this.form.markAsPristine();
 
     // `getRawValue()` is `any` by declaration, so the shape is asserted once
     // here rather than letting untyped values spread through the payload.
@@ -401,6 +424,7 @@ export class DepartmentalDuesComponent implements OnInit {
         },
         error: (err) => {
           this.saving.set(false);
+          this.form.markAsDirty();
           this.toast.showNotification(
             'error',
             'Could not save',

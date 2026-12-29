@@ -17,7 +17,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../../@core/live-data';
 import {
   ConfirmationComponent,
   IConfirmationData,
@@ -146,13 +147,22 @@ export class LecturerManagementComponent implements OnInit {
     { label: '400 Level', value: '400' },
   ];
 
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.getLecturers(true));
+  }
+
   ngOnInit(): void {
     this.getLecturers();
   }
 
-  getLecturers(): void {
-    this.loading.set(true);
-    this.lecturerService
+  getLecturers(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.lecturerService
       .getLecturersInDepartment(this.userDepartmentId!)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -161,6 +171,7 @@ export class LecturerManagementComponent implements OnInit {
             this.lecturersData.set(resp.data);
           }
         },
+        error: () => undefined,
       });
   }
 
@@ -327,6 +338,8 @@ export class LecturerManagementComponent implements OnInit {
             this.getLecturers();
           }
         },
+        // Not saved: the switch goes back to what it was.
+        error: () => (lecturer.isActive = isActive),
       });
   }
 }

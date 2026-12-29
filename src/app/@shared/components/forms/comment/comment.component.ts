@@ -19,6 +19,7 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { of } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { AuthenticationService } from '../../../../@features/auth/service/auth.service';
 import { ResultsService } from '../../../../@features/result-management/services/results.service';
 import { EmptyStateComponent } from '../../empty-state/empty-state.component';
@@ -91,6 +92,21 @@ export class CommentComponent implements ControlValueAccessor {
           });
         });
       }
+    });
+    keepFresh(() => this.refreshComments());
+  }
+
+  /** The comments again, without the skeleton `reload()` shows. */
+  private refreshComments(): void {
+    const id = this.resultId();
+    if (!id || this.comments.isLoading()) return;
+    this.resultService.getResultComments(id).subscribe({
+      next: (resp) => {
+        if (id === this.resultId() && !this.comments.isLoading()) {
+          this.comments.set(resp);
+        }
+      },
+      error: () => undefined,
     });
   }
 

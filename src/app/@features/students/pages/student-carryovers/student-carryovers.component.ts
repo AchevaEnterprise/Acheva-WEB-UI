@@ -2,6 +2,7 @@ import { TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { LevelsEnum } from '../../../../@core/models/school.model';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -62,6 +63,10 @@ export class StudentCarryoversComponent implements OnInit {
   lookupError = signal('');
   carryovers = signal<ICarryoverRow[]>([]);
 
+  constructor() {
+    keepFresh(() => this.load());
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -75,6 +80,7 @@ export class StudentCarryoversComponent implements OnInit {
 
     this.studentService.getStudentByRegNo(regNo).subscribe({
       next: (resp) => {
+        this.lookupError.set('');
         this.student.set(resp.data);
         this.resultsService
           .getStudentResultsBySessions(resp.data._id)
@@ -104,12 +110,12 @@ export class StudentCarryoversComponent implements OnInit {
               }
               this.carryovers.set(rows);
             },
-            error: () => {
-              this.carryovers.set([]);
-            },
+            // The list on screen stays when it could not be read again.
+            error: () => undefined,
           });
       },
       error: (err: unknown) => {
+        if (this.student()) return;
         this.lookupError.set(studentLookupMessage(err));
         this.loading.set(false);
       },

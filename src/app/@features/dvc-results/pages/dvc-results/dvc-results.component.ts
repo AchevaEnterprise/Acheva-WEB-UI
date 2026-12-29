@@ -11,7 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -158,6 +160,10 @@ export class DvcResultsComponent implements OnInit {
     this.messaging.dvcChanged$
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.loadSheets());
+    keepFresh(() => {
+      if (this.isAdvisor()) this.loadOverview(true);
+      this.loadSheets();
+    });
   }
 
   ngOnInit(): void {
@@ -263,9 +269,13 @@ export class DvcResultsComponent implements OnInit {
     });
   }
 
-  private loadOverview(): void {
-    this.overview.set(null);
-    this.api
+  private overviewRequest?: Subscription;
+  private sheetsRequest?: Subscription;
+
+  private loadOverview(quiet = false): void {
+    if (!quiet) this.overview.set(null);
+    this.overviewRequest?.unsubscribe();
+    this.overviewRequest = this.api
       .overview(this.session() || undefined, this.semester())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -278,7 +288,9 @@ export class DvcResultsComponent implements OnInit {
             [...known].sort((a, b) => b.localeCompare(a, 'en'))
           );
         },
-        error: () =>
+        error: () => {
+          // What is already on screen stays there.
+          if (this.overview()) return;
           this.overview.set({
             department: { _id: '', name: '', code: '' },
             finalLevel: null,
@@ -286,20 +298,29 @@ export class DvcResultsComponent implements OnInit {
             session: '',
             semester: this.semester(),
             classes: [],
-          }),
+          });
+        },
       });
   }
 
   private loadSheets(): void {
-    this.api
+    this.sheetsRequest?.unsubscribe();
+    this.sheetsRequest = this.api
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => {
           this.sheets.set(list.sheets);
+          // A sheet that has moved on can no longer be ticked.
+          const waiting = new Set(
+            list.sheets.filter((s) => s.waitingOnMe).map((s) => s._id)
+          );
+          this.selected.update(
+            (ids) => new Set([...ids].filter((id) => waiting.has(id)))
+          );
           this.badge.count.set(list.waiting);
         },
-        error: () => this.sheets.set([]),
+        error: () => this.sheets.update((sheets) => sheets ?? []),
       });
   }
 }

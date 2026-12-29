@@ -31,6 +31,7 @@ import {
   switchMap,
   timer,
 } from 'rxjs';
+import { keepFresh } from '../../../../../@core/live-data';
 
 import { BackButtonComponent } from '../../../../../@shared/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../../@shared/components/forms/button/button.component';
@@ -167,6 +168,12 @@ export class PayoutAccountComponent implements OnInit {
     return lookup.state === 'not-found' ? lookup.bank : null;
   });
 
+  constructor() {
+    keepFresh(() => {
+      if (!this.saving()) this.load(true);
+    });
+  }
+
   ngOnInit(): void {
     this.api
       .banks()
@@ -295,7 +302,8 @@ export class PayoutAccountComponent implements OnInit {
     );
   }
 
-  private load(): void {
+  /** Quiet: the boxes are left alone once the Head has typed in them. */
+  private load(quiet = false): void {
     this.api
       .myDepartment()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -303,15 +311,17 @@ export class PayoutAccountComponent implements OnInit {
         next: (resp) => {
           const existing = resp.data ?? null;
           this.account.set(existing);
-          if (existing) {
+          if (existing && !(quiet && this.form.dirty)) {
             this.form.patchValue({
               bankCode: existing.bankCode,
               accountNumber: existing.accountNumber,
             });
+            this.form.markAsPristine();
           }
           this.loading.set(false);
         },
         error: () => {
+          if (quiet) return;
           this.loading.set(false);
           this.toast.showNotification(
             'error',

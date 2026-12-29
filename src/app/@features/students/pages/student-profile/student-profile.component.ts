@@ -4,7 +4,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import {
   IDepartment,
   LevelsEnum,
@@ -156,13 +157,21 @@ export class StudentProfileComponent implements OnInit {
     return total;
   });
 
+  /** The semester table's request in flight, dropped when a newer one goes out. */
+  private resultsRequest?: Subscription;
+
   // ── Lifecycle ──────────────────────────────────────────────────────────────
+  constructor() {
+    keepFresh(() => this.fetchStudent(true));
+  }
+
   ngOnInit(): void {
     this.fetchStudent();
   }
 
   // ── Data fetching ──────────────────────────────────────────────────────────
-  private fetchStudent(): void {
+  /** Quiet: the same level and semester again, over what is on screen. */
+  private fetchStudent(quiet = false): void {
     const regNo = this.route.snapshot.paramMap.get('regNo');
 
     if (!regNo) {
@@ -175,13 +184,19 @@ export class StudentProfileComponent implements OnInit {
       .pipe(finalize(() => this.loadingStudent.set(false)))
       .subscribe({
         next: (resp) => {
+          const first = !this.student();
+          this.lookupError.set('');
           this.student.set(resp.data);
-          this.activeLevel.set(this.resolveDefaultLevel(resp.data.level));
-          this.fetchSessionsAndResults();
+          if (first) {
+            this.activeLevel.set(this.resolveDefaultLevel(resp.data.level));
+          }
+          this.fetchSessionsAndResults(quiet && !first);
           this.fetchCgpa();
         },
-        error: (err: unknown) =>
-          this.lookupError.set(studentLookupMessage(err)),
+        error: (err: unknown) => {
+          if (this.student()) return;
+          this.lookupError.set(studentLookupMessage(err));
+        },
       });
   }
 
@@ -211,7 +226,7 @@ export class StudentProfileComponent implements OnInit {
    * Loads the per-level sessions map (used to populate the level tabs and
    * derive carryover counts) and the active semester table in parallel.
    */
-  private fetchSessionsAndResults(): void {
+  private fetchSessionsAndResults(quiet = false): void {
     const studentId = this.student()?._id;
     if (!studentId) return;
 
@@ -222,12 +237,15 @@ export class StudentProfileComponent implements OnInit {
           map.set(session.level, session);
         }
         this.sessionsByLevel.set(map);
-        this.fetchActiveSemesterResults();
+        this.fetchActiveSemesterResults(quiet);
       },
+      error: () => undefined,
     });
   }
 
-  private fetchActiveSemesterResults(): void {
+  private fetchActiveSemesterResults(quiet = false): void {
+    const loud = !quiet || this.loadingResults();
+    this.resultsRequest?.unsubscribe();
     const studentId = this.student()?._id;
     const session = this.sessionsByLevel().get(this.activeLevel())?.session;
     if (!studentId || !session) {
@@ -236,8 +254,8 @@ export class StudentProfileComponent implements OnInit {
       return;
     }
 
-    this.loadingResults.set(true);
-    this.resultsService
+    if (loud) this.loadingResults.set(true);
+    this.resultsRequest = this.resultsService
       .getStudentResult(
         studentId,
         this.activeLevel(),
@@ -250,6 +268,7 @@ export class StudentProfileComponent implements OnInit {
           this.semesterResults.set(resp.data?.results ?? []);
           this.gpa.set(resp.data?.gpa ?? 0);
         },
+        error: () => undefined,
       });
   }
 
@@ -259,6 +278,7 @@ export class StudentProfileComponent implements OnInit {
 
     this.studentService.getStudentCGPA(studentId).subscribe({
       next: (resp) => this.cgpa.set(resp.data?.cgpa ?? null),
+      error: () => undefined,
     });
   }
 

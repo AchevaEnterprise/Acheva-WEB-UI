@@ -16,8 +16,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { PageEvent } from '@angular/material/paginator';
-import { catchError, EMPTY } from 'rxjs';
+import { catchError, EMPTY, Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SearchInputComponent } from '../../../../@shared/components/forms/search-input/search-input.component';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -105,6 +106,12 @@ export class HistoryComponent implements OnInit {
 
   readonly today = new Date();
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.fetchHistory(true));
+  }
+
   ngOnInit(): void {
     this.fetchHistory();
   }
@@ -168,16 +175,19 @@ export class HistoryComponent implements OnInit {
     this.fetchHistory();
   }
 
-  private fetchHistory(): void {
-    this.loading.set(true);
+  private fetchHistory(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
 
-    this.historyService
+    this.request = this.historyService
       .getHistory(this.buildQuery())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         // The global error interceptor already raises the toast; this only
         // has to stop the spinner and clear the stale page.
         catchError(() => {
+          if (!loud) return EMPTY;
           this.loading.set(false);
           this.dataSource.set([]);
           return EMPTY;

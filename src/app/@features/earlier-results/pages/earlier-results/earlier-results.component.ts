@@ -12,7 +12,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { RoleEnum } from '../../../auth/model/auth.model';
@@ -104,11 +106,17 @@ export class EarlierResultsComponent implements OnInit {
   readonly box = signal<EarlierReviewBox>('waiting');
   readonly review = signal<IEarlierReviewList | null>(null);
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
     this.messaging.earlierResultsChanged$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.load());
+      .subscribe(() => this.load(true));
   }
 
   openBox(box: EarlierReviewBox): void {
@@ -152,24 +160,29 @@ export class EarlierResultsComponent implements OnInit {
     return `${count} ${word}${count === 1 ? '' : 's'}`;
   }
 
-  private load(): void {
+  private load(quiet = false): void {
+    this.request?.unsubscribe();
+    // What is already on screen stays there when a refresh fails.
+    const refused = (err: HttpErrorResponse, fallback: string) => {
+      if (quiet && (this.review() || this.context())) return;
+      this.problem.set(messageOf(err, fallback));
+    };
     if (this.isHead()) {
-      this.api
+      this.request = this.api
         .reviewList(this.box())
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (list) => {
+            this.problem.set(null);
             this.review.set(list);
             this.badge.refresh();
           },
           error: (err: HttpErrorResponse) =>
-            this.problem.set(
-              messageOf(err, 'Earlier results could not be loaded.')
-            ),
+            refused(err, 'Earlier results could not be loaded.'),
         });
       return;
     }
-    this.api
+    this.request = this.api
       .context()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -178,7 +191,7 @@ export class EarlierResultsComponent implements OnInit {
           this.context.set(context);
         },
         error: (err: HttpErrorResponse) =>
-          this.problem.set(messageOf(err, 'Your class could not be loaded.')),
+          refused(err, 'Your class could not be loaded.'),
       });
   }
 }

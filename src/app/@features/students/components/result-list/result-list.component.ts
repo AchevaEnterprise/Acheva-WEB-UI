@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { LevelsEnum } from '../../../../@core/models/school.model';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
 import { SvgComponent } from '../../../../@shared/components/svg/svg.component';
@@ -92,15 +93,19 @@ export class ResultListComponent implements OnInit {
     this.viewSessionResultEvent.emit(session);
   }
 
+  constructor() {
+    keepFresh(() => this.getResultBySessions(true));
+  }
+
   ngOnInit(): void {
     this.getResultBySessions();
   }
 
-  getResultBySessions() {
-    this.loading.set(true);
+  getResultBySessions(quiet = false) {
+    if (!quiet) this.loading.set(true);
     this.resultService
       .getStudentResultsBySessions(this.studentId()!)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(finalize(() => !quiet && this.loading.set(false)))
       .subscribe({
         next: (resp) => {
           this.sessionsList.update((sessionsList: IResultSessions[]) => {
@@ -116,6 +121,7 @@ export class ResultListComponent implements OnInit {
             return sessionsList;
           });
         },
+        error: () => undefined,
       });
   }
 }

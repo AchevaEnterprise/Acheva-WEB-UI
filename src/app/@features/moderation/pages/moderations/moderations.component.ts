@@ -1,7 +1,8 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -84,6 +85,12 @@ export class ModerationsComponent implements OnInit {
     () => this.tabs.find((t) => t.id === this.activeTabId()) ?? this.tabs[0]
   );
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.fetch(true));
+  }
+
   ngOnInit(): void {
     this.fetch();
   }
@@ -98,9 +105,11 @@ export class ModerationsComponent implements OnInit {
     this.fetch();
   }
 
-  private fetch(): void {
-    this.loading.set(true);
-    this.moderationService
+  private fetch(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.moderationService
       .list(this.activeTab().query)
       .pipe(
         finalize(() => {
@@ -113,6 +122,7 @@ export class ModerationsComponent implements OnInit {
           if (resp.status) this.rows.set(resp.data?.data ?? []);
         },
         error: () => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load moderations',

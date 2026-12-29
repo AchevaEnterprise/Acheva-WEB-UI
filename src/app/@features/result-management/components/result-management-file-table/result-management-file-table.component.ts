@@ -295,6 +295,29 @@ export class ResultManagementFileTableComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * The list was read again behind the scenes: the same rows stay ticked and
+   * highlighted. A ticked row that has moved on, or is no longer this
+   * person's to act on, is let go.
+   */
+  carryOver(fresh: IResult[]): void {
+    const byId = new Map(fresh.map((result) => [result._id, result]));
+    const ticked = this.selection.selected.flatMap((was) => {
+      const now = byId.get(was._id);
+      return now && now.status === was.status && !this.isRowDisabled(now)
+        ? [now]
+        : [];
+    });
+    this.selection.clear();
+    this.selection.select(...ticked);
+
+    const active = byId.get(this.activeRow()?._id ?? '');
+    if (active) {
+      this.activeRow.set(active);
+      this.trackResultEvent.emit(active);
+    }
+  }
+
   viewResult(result: IResult) {
     // A lecturer may open a result that has left their custody — the
     // edit-results page renders it read-only.

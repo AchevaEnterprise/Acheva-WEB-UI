@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -91,13 +93,22 @@ export class TransfersComponent implements OnInit {
   readonly statusLabel = transferStatusLabel;
   readonly statusTone = transferStatusTone;
 
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.transfersService
+  load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.transfersService
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -106,6 +117,7 @@ export class TransfersComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
+          if (!loud) return;
           this.loading.set(false);
           this.toastService.showNotification(
             'error',
