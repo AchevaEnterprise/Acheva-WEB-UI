@@ -27,6 +27,9 @@
           <p class="acva-para-1 text-neutral-500 m-0">
             {{ student()?.registrationNumber }} · {{ reg.level }}LVL ·
             {{ reg.session }} · {{ reg.semester | titlecase }}
+            @if (student()?.programmeOption) {
+              · {{ student()?.programmeOption }}
+            }
           </p>
         </div>
         <div class="flex items-center gap-3">

@@ -147,6 +147,42 @@
       }
     </div>
 
+    @if (info()!.options; as optionChoice) {
+      <div class="input-style-1 acheva-input w-full">
+        <p class="acva-para-2 fw-400 label-text">
+          Option
+          <span class="acva-caption text-neutral-500">
+            leave empty if every student takes it
+          </span>
+        </p>
+        <mat-form-field
+          [style.width.%]="100"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
+          <mat-select
+            multiple
+            name="options"
+            placeholder="Every student"
+            aria-label="Option"
+            data-testid="options"
+            [ngModel]="options()"
+            (ngModelChange)="setOptions($event)"
+          >
+            @for (option of optionChoice.choices; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (edit().options) {
+          <p class="acva-caption ce-hint" data-testid="options-forward">
+            This is for registrations from now on. Students already registered
+            keep the course.
+          </p>
+        }
+      </div>
+    }
+
     @if (info()!.curricula.length) {
       <section class="ce-section" aria-label="On the curriculum">
         <p class="acva-para-1 fw-500 ce-section__title">On the curriculum</p>
