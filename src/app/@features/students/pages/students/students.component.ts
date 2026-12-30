@@ -4,7 +4,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { IAPIResponse } from '../../../../@core/models/api-response.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -91,6 +92,12 @@ export class StudentsComponent implements OnInit {
 
   loading = signal(false);
   uploading = signal(false);
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.getStudents(true));
+  }
 
   ngOnInit(): void {
     this.getStudents();
@@ -118,8 +125,10 @@ export class StudentsComponent implements OnInit {
     );
   }
 
-  getStudents() {
-    this.loading.set(true);
+  getStudents(quiet = false) {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
     const { school, department, assignedLevel } =
       this.authService.activeAccount()!;
 
@@ -129,7 +138,7 @@ export class StudentsComponent implements OnInit {
       level: assignedLevel ?? undefined,
     };
 
-    forkJoin({
+    this.request = forkJoin({
       list: this.studentService.getStudents(query),
       flags: this.studentService.getAcademicIssueFlags(query).pipe(
         catchError(() =>
@@ -157,6 +166,7 @@ export class StudentsComponent implements OnInit {
             new Set(flags.data.studentIdsWithFailedCourses ?? [])
           );
         },
+        error: () => undefined,
       });
   }
 

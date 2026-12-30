@@ -30,6 +30,16 @@ import { ToolBarComponent } from './tool-bar/tool-bar.component';
 import { BottomNavComponent } from './bottom-nav/bottom-nav.component';
 import { ViewportService } from '../@core/utility/viewport.service';
 import { FeaturesService } from '../@core/features/features.service';
+import { keepFresh } from '../@core/live-data';
+import {
+  clearNotification,
+  loadNotification,
+} from '../@core/store/notification/notification.action';
+import { DepartmentOfficeBadgeService } from '../@features/department-office/services/department-office-badge.service';
+import { DvcResultsBadgeService } from '../@features/dvc-results/services/dvc-results-badge.service';
+import { EarlierResultsBadgeService } from '../@features/earlier-results/services/earlier-results-badge.service';
+import { ModerationInboxBadgeService } from '../@features/moderation/services/moderation-inbox-badge.service';
+import { ResultCorrectionsBadgeService } from '../@features/result-corrections/services/result-corrections-badge.service';
 
 @Component({
   selector: 'app-layout',
@@ -54,6 +64,14 @@ export class LayoutComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly features = inject(FeaturesService);
   private readonly injector = inject(Injector);
+  /** The counts on the menu and the tabs. */
+  private readonly badges = [
+    inject(ModerationInboxBadgeService),
+    inject(DvcResultsBadgeService),
+    inject(ResultCorrectionsBadgeService),
+    inject(DepartmentOfficeBadgeService),
+    inject(EarlierResultsBadgeService),
+  ];
 
   /**
    * Whether the routed page owns the whole viewport.
@@ -81,6 +99,12 @@ export class LayoutComponent implements OnInit {
 
   constructor() {
     this.setupIdleTimeout();
+    // The bell and the counts, which stand on every page.
+    keepFresh(() => {
+      this.store.dispatch(loadNotification());
+      for (const badge of this.badges) badge.refresh();
+    });
+    this.destroyRef.onDestroy(() => this.store.dispatch(clearNotification()));
   }
 
   ngOnInit(): void {
@@ -113,6 +137,11 @@ export class LayoutComponent implements OnInit {
       () => {
         const id = this.authService.activeAccount()?.id;
         if (id === accountId) return;
+        // A linked account took over: the bell showed the last one's.
+        if (accountId && id) {
+          this.store.dispatch(clearNotification());
+          this.store.dispatch(loadNotification());
+        }
         accountId = id;
         this.features.forget();
         if (id) this.features.refresh().subscribe();

@@ -16,7 +16,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { finalize, forkJoin, map, switchMap } from 'rxjs';
+import { EMPTY, Subscription, finalize, forkJoin, map, switchMap } from 'rxjs';
+import { keepFresh } from '../../@core/live-data';
 import { RoleAccessDirective } from '../../@core/directives/role-access.directive';
 import { IPaginator } from '../../@core/models/paginator.model';
 import { IAnalytics } from '../../@core/models/school.model';
@@ -363,6 +364,22 @@ export class DashboardComponent implements OnInit {
     this.getResults();
   }
 
+  private resultsRequest?: Subscription;
+  /** The results the chart was drawn from, so it is redrawn only for new ones. */
+  private charted = '';
+
+  constructor() {
+    keepFresh(() => {
+      this.getDashboardAnalytics();
+      this.getFirstFiveResultCharts();
+      if (this.currentRole() === RoleEnum.COURSE_COORDINATOR) {
+        this.getGroupedResults(true);
+      } else {
+        this.getResults(true);
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.getDashboardAnalytics();
     this.getFirstFiveResultCharts();
@@ -444,10 +461,12 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  getResults() {
-    this.loadingResults.set(true);
+  getResults(quiet = false) {
+    const loud = !quiet || this.loadingResults();
+    this.resultsRequest?.unsubscribe();
+    if (loud) this.loadingResults.set(true);
 
-    this.resultService
+    this.resultsRequest = this.resultService
       .getResults({
         status: this.activeSegment().value,
       })
@@ -470,10 +489,12 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  getGroupedResults() {
-    this.loadingResults.set(true);
+  getGroupedResults(quiet = false) {
+    const loud = !quiet || this.loadingResults();
+    this.resultsRequest?.unsubscribe();
+    if (loud) this.loadingResults.set(true);
 
-    this.resultService
+    this.resultsRequest = this.resultService
       .getGroupResults()
       .pipe(finalize(() => this.loadingResults.set(false)))
       .subscribe({
@@ -493,6 +514,11 @@ export class DashboardComponent implements OnInit {
           const { result } = resp.data;
 
           const firstFive = result.slice(0, 5);
+          const charted = firstFive
+            .map((res: IResult) => `${res._id} ${res.status} ${res.updatedAt}`)
+            .join();
+          if (charted === this.charted) return EMPTY;
+          this.charted = charted;
 
           const requests = firstFive.map((res: IResult) =>
             this.resultService.getResultEntries(res._id).pipe(

@@ -7,6 +7,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, NEVER, Subject, switchMap, take, throwError } from 'rxjs';
 import { AuthenticationService } from '../../@features/auth/service/auth.service';
+import { LiveData } from '../live-data';
 import { openPageFeatures } from '../features/page-feature';
 import { FeaturesService } from '../features/features.service';
 import { ToastService } from '../utility/toast.service';
@@ -43,6 +44,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
   const router = inject(Router);
   const features = inject(FeaturesService);
+  // Sent by a background refresh, not by the person: a failure stays quiet.
+  const refreshing = inject(LiveData).refreshing;
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -177,7 +180,7 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Requests tagged with X-Silent-Error skip all toasts — used for
       // background enrichment calls where a failure should be invisible to users.
-      const silent = req.headers.has('X-Silent-Error');
+      const silent = req.headers.has('X-Silent-Error') || refreshing;
 
       // A feature the university has switched off (white-label §7): the menu
       // learns at once. A page of that feature cannot work, so it is left

@@ -12,8 +12,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import {
+  Subject,
+  Subscription,
+  debounceTime,
+  distinctUntilChanged,
+} from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { IAnalytics } from '../../../../@core/models/school.model';
 import { IPaginator } from '../../../../@core/models/paginator.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
@@ -144,6 +150,12 @@ export class DuesManagementComponent implements OnInit {
     'status',
   ];
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.searchTerm$
       .pipe(
@@ -160,9 +172,11 @@ export class DuesManagementComponent implements OnInit {
     this.load();
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.api
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.api
       .collections({
         level: this.level() === 'ALL' ? undefined : this.level(),
         status:
@@ -180,6 +194,7 @@ export class DuesManagementComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
+          if (!loud) return;
           this.loading.set(false);
           this.toast.showNotification(
             'error',

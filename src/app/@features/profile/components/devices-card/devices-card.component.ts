@@ -11,7 +11,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, finalize, switchMap } from 'rxjs';
+import { Subscription, filter, finalize, switchMap } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { IAccountDevice } from '../../../../@core/security/device-sign-in';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
@@ -45,19 +46,35 @@ export class DevicesCardComponent implements OnInit {
     () => (this.devices() ?? []).filter((d) => !d.current).length
   );
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      if (!this.busy()) this.load(true);
+    });
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
-    this.failed.set(false);
-    this.devices.set(null);
-    this.devicesApi
+  load(quiet = false): void {
+    if (!quiet) {
+      this.failed.set(false);
+      this.devices.set(null);
+    }
+    this.request?.unsubscribe();
+    this.request = this.devicesApi
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => this.devices.set(res.data ?? []),
+        next: (res) => {
+          this.failed.set(false);
+          this.devices.set(res.data ?? []);
+        },
         error: () => {
+          // What is already on screen stays there.
+          if (this.devices()) return;
           this.devices.set([]);
           this.failed.set(true);
         },

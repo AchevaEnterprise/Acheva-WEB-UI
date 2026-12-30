@@ -9,7 +9,8 @@ import {
 import { TitleCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -50,6 +51,11 @@ export class ExtraYearComponent implements OnInit {
   readonly sets = signal<readonly IExtraYearSet[]>([]);
   readonly selected = signal<string | null>(null);
   readonly students = signal<readonly ISetStudent[]>([]);
+  private studentsRequest?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.refresh());
+  }
 
   ngOnInit(): void {
     this.advising
@@ -76,6 +82,25 @@ export class ExtraYearComponent implements OnInit {
       });
   }
 
+  /** Reads the sets, and the open one's students, again. Nothing blinks. */
+  private refresh(): void {
+    if (this.loading()) return;
+    this.advising
+      .mySets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resp) => {
+          const sets = resp.data?.extraYear ?? [];
+          this.sets.set(sets);
+          // The first set to have extra-year students opens by itself.
+          if (!this.selected() && sets[0]) this.choose(sets[0].admissionYear);
+        },
+        error: () => undefined,
+      });
+    const year = this.selected();
+    if (year) this.loadStudents(year, true);
+  }
+
   choose(admissionYear: string): void {
     this.selected.set(admissionYear);
     void this.router.navigate([], {
@@ -83,8 +108,14 @@ export class ExtraYearComponent implements OnInit {
       queryParams: { set: admissionYear },
       replaceUrl: true,
     });
-    this.loadingStudents.set(true);
-    this.advising
+    this.loadStudents(admissionYear);
+  }
+
+  private loadStudents(admissionYear: string, quiet = false): void {
+    const loud = !quiet || this.loadingStudents();
+    this.studentsRequest?.unsubscribe();
+    if (loud) this.loadingStudents.set(true);
+    this.studentsRequest = this.advising
       .setStudents(admissionYear, 'extra-year')
       .pipe(
         finalize(() => this.loadingStudents.set(false)),
@@ -92,12 +123,14 @@ export class ExtraYearComponent implements OnInit {
       )
       .subscribe({
         next: (resp) => this.students.set(resp.data?.students ?? []),
-        error: (err) =>
+        error: (err) => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load the set',
             err?.error?.message ?? 'Please try again.'
-          ),
+          );
+        },
       });
   }
 }

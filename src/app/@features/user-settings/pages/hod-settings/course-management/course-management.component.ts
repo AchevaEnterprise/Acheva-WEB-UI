@@ -7,7 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../../@core/live-data';
 import {
   LevelsEnum,
   SemesterEnum,
@@ -107,7 +108,11 @@ export class CourseManagementComponent implements OnInit {
     limit: 100,
   };
 
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+
   constructor() {
+    keepFresh(() => this.getCourses(true));
     this.route.queryParams.subscribe({
       next: (params) => {
         const level = params['level'] as LevelsEnum;
@@ -129,9 +134,11 @@ export class CourseManagementComponent implements OnInit {
   }
 
   // Fetch courses
-  getCourses() {
-    this.loading.set(true);
-    this.courseService
+  getCourses(quiet = false) {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.courseService
       .getCourses(this.filter)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -152,6 +159,7 @@ export class CourseManagementComponent implements OnInit {
             );
           }
         },
+        error: () => undefined,
       });
   }
 

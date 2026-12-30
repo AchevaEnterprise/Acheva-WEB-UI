@@ -9,8 +9,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { debounceTime, Subject } from 'rxjs';
+import { debounceTime, forkJoin, Subject, Subscription } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { SkeletonTableComponent } from '../../../../@shared/components/skeleton/skeleton-table.component';
@@ -77,6 +78,8 @@ export class CorrectionsHomeComponent implements OnInit {
   private readonly messaging = inject(MessagingService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly searches = new Subject<string>();
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
 
   readonly box = signal<CorrectionBox>('action');
   readonly search = signal('');
@@ -126,7 +129,8 @@ export class CorrectionsHomeComponent implements OnInit {
     // A correction reaching this desk while the page is open shows at once.
     this.messaging.correctionsChanged$
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.load());
+      .subscribe(() => this.refresh());
+    keepFresh(() => this.refresh());
     this.searches
       .pipe(debounceTime(300), takeUntilDestroyed())
       .subscribe(() => this.load());
@@ -245,6 +249,7 @@ export class CorrectionsHomeComponent implements OnInit {
 
   more(): void {
     if (this.loadingMore() || !this.hasMore()) return;
+    this.request?.unsubscribe();
     this.loadingMore.set(true);
     const next = this.page() + 1;
     this.api
@@ -272,7 +277,8 @@ export class CorrectionsHomeComponent implements OnInit {
     this.page.set(1);
     this.selected.set(new Set());
     const box = this.box();
-    this.api
+    this.request?.unsubscribe();
+    this.request = this.api
       .list(box, this.search(), 1, PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -285,6 +291,31 @@ export class CorrectionsHomeComponent implements OnInit {
           this.total.set(0);
           this.rows.set([]);
         },
+      });
+  }
+
+  /** The rows on screen again: no skeleton, and the ticks stay. */
+  private refresh(): void {
+    if (this.rows() === null) return this.load();
+    if (this.busy() || this.loadingMore()) return;
+    this.request?.unsubscribe();
+    this.request = forkJoin(
+      Array.from({ length: this.page() }, (_, index) =>
+        this.api.list(this.box(), this.search(), index + 1, PAGE_SIZE)
+      )
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pages) => {
+          const rows = pages.flatMap((page) => [...page.data]);
+          const here = new Set(rows.map((row) => row._id));
+          this.total.set(pages[0].total);
+          this.rows.set(rows);
+          this.selected.update(
+            (selected) => new Set([...selected].filter((id) => here.has(id)))
+          );
+        },
+        error: () => undefined,
       });
   }
 }

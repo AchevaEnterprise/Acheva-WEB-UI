@@ -14,8 +14,16 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
-import { filter, finalize, Observable, of, switchMap } from 'rxjs';
+import {
+  filter,
+  finalize,
+  Observable,
+  of,
+  Subscription,
+  switchMap,
+} from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { saveFile } from '../../../../@core/utility/save-file';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
@@ -69,6 +77,9 @@ type Filter = 'all' | 'errors' | 'warnings';
   selector: 'app-earlier-sheet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // A box counts as changed from the first key, not only on leaving it, so a
+  // refresh never writes over a cell being typed in.
+  host: { '(input)': 'dirty.set(true)' },
   imports: [
     DatePipe,
     ButtonComponent,
@@ -171,13 +182,22 @@ export class EarlierSheetComponent implements OnInit {
     (this.sheet()?.sheetIssues ?? []).filter((issue) => issue.code !== 'ABSENT')
   );
 
+  private request?: Subscription;
+
+  constructor() {
+    // Never over changes that are not saved yet.
+    keepFresh(() => {
+      if (!this.busy() && !this.dirty()) this.load(true);
+    });
+  }
+
   ngOnInit(): void {
     this.load();
     // The Head may approve or return it, or another tab may act on it.
     this.messaging.earlierResultsChanged$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (!this.busy() && !this.dirty()) this.load();
+        if (!this.busy() && !this.dirty()) this.load(true);
       });
   }
 
@@ -569,13 +589,20 @@ export class EarlierSheetComponent implements OnInit {
     }
   }
 
-  private load(): void {
+  private load(quiet = false): void {
+    this.request?.unsubscribe();
     const sheet$ = this.isHead()
       ? this.api.reviewSheet(this.id)
       : this.api.sheet(this.id);
-    sheet$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (sheet) => this.show(sheet),
-      error: () => void this.router.navigate(['/earlier-results']),
+    this.request = sheet$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (sheet) => {
+        if (quiet && (this.busy() || this.dirty())) return;
+        this.show(sheet);
+      },
+      error: () => {
+        if (quiet && this.sheet()) return;
+        void this.router.navigate(['/earlier-results']);
+      },
     });
   }
 

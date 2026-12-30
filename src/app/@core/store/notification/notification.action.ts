@@ -12,3 +12,7 @@ export const saveNotificationError = createAction(
   '[Notification] Save system notifications failed',
   props<{ error: string }>()
 );
+/** At sign-out, and when a linked account takes over: the list was theirs. */
+export const clearNotification = createAction(
+  '[Notification] Clear system notifications'
+);

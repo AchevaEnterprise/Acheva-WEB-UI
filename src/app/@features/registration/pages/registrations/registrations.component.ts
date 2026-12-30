@@ -11,7 +11,8 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ConfirmationComponent } from '../../../../@shared/components/confirmation/confirmation.component';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -88,6 +89,18 @@ export class RegistrationsComponent implements OnInit {
       ).length,
     };
   });
+
+  private request?: Subscription;
+  /** The session and semester on screen; the box may hold a new one half typed. */
+  private shown?: { session: string; semester: string };
+
+  constructor() {
+    keepFresh(() => {
+      if (this.shown) this.load(true);
+      this.loadReviews();
+      this.loadExtraYear();
+    });
+  }
 
   ngOnInit(): void {
     // Inherit the admin-controlled active session/semester; fall back to the
@@ -320,7 +333,7 @@ export class RegistrationsComponent implements OnInit {
                 : `${review.courseCode} was rejected and its score voided.`
             );
             this.loadReviews();
-            this.load();
+            this.load(true);
           },
           error: (err: { error?: { message?: string } }) =>
             this.toast.showNotification(
@@ -392,7 +405,7 @@ export class RegistrationsComponent implements OnInit {
               `${review.courseCode} is back in your pending queue.`
             );
             this.loadReviews();
-            this.load();
+            this.load(true);
           },
           error: (err: { error?: { message?: string } }) =>
             this.toast.showNotification(
@@ -434,7 +447,7 @@ export class RegistrationsComponent implements OnInit {
                 : `${review.courseCode} was unregistered and the entry voided.`
             );
             this.loadReviews();
-            this.load();
+            this.load(true);
           },
           error: (err: { error?: { message?: string } }) =>
             this.toast.showNotification(
@@ -452,20 +465,29 @@ export class RegistrationsComponent implements OnInit {
     this.load();
   }
 
-  load(): void {
-    if (this.sessionCtrl.invalid) return;
-    this.loading.set(true);
-    this.registrationService
-      .list({ session: this.sessionCtrl.value, semester: this.semester() })
+  load(quiet = false): void {
+    if (!quiet && this.sessionCtrl.invalid) return;
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    const shown =
+      quiet && this.shown
+        ? this.shown
+        : { session: this.sessionCtrl.value, semester: this.semester() };
+    this.shown = shown;
+    this.request = this.registrationService
+      .list(shown)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (resp) => this.registrations.set(resp.data ?? []),
-        error: () =>
+        error: () => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Load failed',
             'Could not load registrations.'
-          ),
+          );
+        },
       });
   }
 

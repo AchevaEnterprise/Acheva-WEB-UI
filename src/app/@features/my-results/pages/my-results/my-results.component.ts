@@ -3,7 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
 import { ButtonComponent } from '../../../../@shared/components/forms/button/button.component';
@@ -196,13 +197,21 @@ export class MyResultsComponent implements OnInit {
     return segments[0];
   }
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.getResults(true));
+  }
+
   ngOnInit(): void {
     this.getResults();
   }
 
-  getResults() {
-    this.isloadingResults.set(true);
-    this.resultService
+  getResults(quiet = false) {
+    const loud = !quiet || this.isloadingResults();
+    this.request?.unsubscribe();
+    if (loud) this.isloadingResults.set(true);
+    this.request = this.resultService
       .getResults({
         status: this.activeSegment().value,
       })

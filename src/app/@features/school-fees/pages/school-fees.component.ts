@@ -14,7 +14,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { RouterLink } from '@angular/router';
-import { Subject, debounceTime, finalize } from 'rxjs';
+import { Subject, debounceTime, finalize, Subscription } from 'rxjs';
+import { keepFresh } from '../../../@core/live-data';
 
 import { ToastService } from '../../../@core/utility/toast.service';
 import { EmptyStateComponent } from '../../../@shared/components/empty-state/empty-state.component';
@@ -84,6 +85,8 @@ export class SchoolFeesComponent implements OnInit {
   readonly page = signal(1);
   readonly pageSize = signal(25);
   private readonly typed = new Subject<string>();
+  /** The list request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
 
   readonly summary = computed(() => this.list()?.summary ?? null);
   readonly rows = computed(() => this.list()?.data ?? []);
@@ -114,6 +117,10 @@ export class SchoolFeesComponent implements OnInit {
     ];
   });
 
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.typed
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
@@ -125,9 +132,11 @@ export class SchoolFeesComponent implements OnInit {
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.api
+  load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.api
       .students({
         status: this.status(),
         level: this.level(),
@@ -145,6 +154,7 @@ export class SchoolFeesComponent implements OnInit {
           this.list.set(resp.data);
         },
         error: (err) => {
+          if (!loud) return;
           // Nothing there is not an error the user made (2026-11-10).
           if (err?.status === 404) {
             this.unavailable.set(true);

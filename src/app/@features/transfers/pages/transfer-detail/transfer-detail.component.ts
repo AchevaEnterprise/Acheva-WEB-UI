@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { BackButtonComponent } from '../../../../@shared/components/back-button/back-button.component';
@@ -116,6 +117,10 @@ export class TransferDetailComponent implements OnInit {
       .sort((a, b) => a.session.localeCompare(b.session));
   });
 
+  constructor() {
+    keepFresh(() => this.refresh());
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -145,6 +150,21 @@ export class TransferDetailComponent implements OnInit {
           );
           void this.router.navigate(['/transfers']);
         },
+      });
+  }
+
+  /** The request again behind the scenes: what is on screen stays if it fails. */
+  private refresh(): void {
+    const shown = this.transfer();
+    if (!shown || this.busy()) return;
+    this.transfersService
+      .findOne(shown._id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resp) => {
+          if (!this.busy()) this.transfer.set(resp.data);
+        },
+        error: () => undefined,
       });
   }
 

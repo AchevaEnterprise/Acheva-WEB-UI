@@ -12,7 +12,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, finalize, of } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { displayName } from '../../../../@core/utility/official-name';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { ViewportService } from '../../../../@core/utility/viewport.service';
@@ -92,15 +93,28 @@ export class ProfileComponent implements OnInit {
     return [account.roles[0]?.label, unit].filter(Boolean).join(' · ');
   });
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      this.load(true);
+      this.loadActivity();
+    });
+  }
+
   ngOnInit(): void {
     this.load();
+    this.loadActivity();
+  }
+
+  private loadActivity(): void {
     this.history
       .getHistory({ page: 1, limit: 6 })
-      .pipe(
-        catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((resp) => this.activity.set(resp?.data?.data ?? []));
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resp) => this.activity.set(resp?.data?.data ?? []),
+        error: () => this.activity.update((rows) => rows ?? []),
+      });
   }
 
   badge(item: IHistoryItem) {
@@ -196,9 +210,11 @@ export class ProfileComponent implements OnInit {
     };
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.profiles
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.profiles
       .getProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

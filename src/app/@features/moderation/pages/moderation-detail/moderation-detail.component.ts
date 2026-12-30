@@ -2,7 +2,8 @@ import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, finalize } from 'rxjs';
+import { Observable, Subscription, finalize } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { IAPIResponse } from '../../../../@core/models/api-response.model';
 import { IDepartment } from '../../../../@core/models/school.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
@@ -138,6 +139,18 @@ export class ModerationDetailComponent implements OnInit {
     () => this.moderation()?.status === ModerationStatus.PENDING_DEAN
   );
 
+  private request?: Subscription;
+  private historyRequest?: Subscription;
+
+  constructor() {
+    keepFresh(() => {
+      const mod = this.moderation();
+      if (!mod || this.acting()) return;
+      this.fetch(mod._id, true);
+      this.loadHistory(mod, true);
+    });
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -152,19 +165,23 @@ export class ModerationDetailComponent implements OnInit {
     this.fetch(id);
   }
 
-  private fetch(id: string): void {
-    this.loading.set(true);
-    this.moderationService
+  private fetch(id: string, quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.moderationService
       .findOne(id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (resp) => {
-          if (resp.status) {
+          // An action sent meanwhile brings its own answer.
+          if (resp.status && !this.acting()) {
             this.moderation.set(resp.data);
-            this.loadHistory(resp.data);
+            if (loud) this.loadHistory(resp.data);
           }
         },
         error: () => {
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Not found',
@@ -179,12 +196,14 @@ export class ModerationDetailComponent implements OnInit {
    * the HODs and Dean use to judge eligibility. The failing course under
    * moderation is highlighted.
    */
-  private loadHistory(mod: IResultModeration): void {
+  private loadHistory(mod: IResultModeration, quiet = false): void {
     const studentId = refId(mod.student);
     if (!studentId) return;
 
-    this.historyLoading.set(true);
-    this.resultsService
+    const loud = !quiet || this.historyLoading();
+    this.historyRequest?.unsubscribe();
+    if (loud) this.historyLoading.set(true);
+    this.historyRequest = this.resultsService
       .getStudentResultsBySessions(studentId)
       .pipe(finalize(() => this.historyLoading.set(false)))
       .subscribe({
@@ -220,6 +239,7 @@ export class ModerationDetailComponent implements OnInit {
           );
 
           this.historySessions.set(sessions);
+          if (!loud) return;
           // Open the session containing the course under moderation.
           const target = sessions.find((s) =>
             s.entries.some((e) => e.isTarget)

@@ -12,6 +12,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { keepFresh } from '../../../../@core/live-data';
 import {
   IScoringPattern,
   SCORE_PARTS,
@@ -63,6 +64,24 @@ export class CoordinatorSettingsComponent implements OnInit {
   readonly required = computed(
     () => this.courses().filter((course) => !course.scoringPattern).length
   );
+
+  constructor() {
+    keepFresh(() => this.refresh());
+  }
+
+  /** The courses again; a pattern being typed stays as typed. */
+  private refresh(): void {
+    if (this.loading() || this.saving()) return;
+    this.patterns
+      .coordinated()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (!this.saving()) this.apply(data.courses);
+        },
+        error: () => undefined,
+      });
+  }
 
   ngOnInit(): void {
     this.patterns
@@ -180,20 +199,36 @@ export class CoordinatorSettingsComponent implements OnInit {
     return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
   }
 
-  /** The courses in the server's order (level, then code), and a draft for each. */
+  /**
+   * The courses in the server's order (level, then code), and a draft for
+   * each. Numbers typed and not saved yet are kept.
+   */
   private apply(courses: readonly ICoordinatedCourse[]): void {
-    this.courses.set(courses);
+    const before = new Map(
+      this.courses().map((course) => [course._id, course])
+    );
+    const typed = this.drafts();
     this.drafts.set(
       Object.fromEntries(
-        courses.map((course) => [
-          course._id,
-          course.scoringPattern
-            ? { ...course.scoringPattern }
-            : course.fixedPattern
-              ? { test: 0, lab: 100, exam: 0 }
-              : { test: null, lab: null, exam: null },
-        ])
+        courses.map((course) => {
+          const old = before.get(course._id);
+          const draft = typed[course._id];
+          const untouched =
+            !old ||
+            !draft ||
+            SCORE_PARTS.every((part) => draft[part] === savedDraft(old)[part]);
+          return [course._id, untouched ? savedDraft(course) : draft];
+        })
       )
     );
+    this.courses.set(courses);
   }
+}
+
+/** What the boxes hold before anything is typed. */
+function savedDraft(course: ICoordinatedCourse): Draft {
+  if (course.scoringPattern) return { ...course.scoringPattern };
+  return course.fixedPattern
+    ? { test: 0, lab: 100, exam: 0 }
+    : { test: null, lab: null, exam: null };
 }

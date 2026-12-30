@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import {
   LevelsEnum,
   SemesterEnum,
@@ -65,6 +66,17 @@ export class StudentResultComponent implements OnInit {
     level: LevelsEnum.YEAR_ONE,
   });
 
+  /** The result request in flight, dropped when a newer one goes out. */
+  private request?: Subscription;
+  /** The semester whose scores are on screen. */
+  private shown = SemesterEnum.FIRST;
+
+  constructor() {
+    keepFresh(() => {
+      if (this.filter().session) this.getResult(true);
+    });
+  }
+
   ngOnInit(): void {
     this.getStudent();
   }
@@ -80,8 +92,10 @@ export class StudentResultComponent implements OnInit {
     });
   }
 
-  getResult() {
-    this.loading.set(true);
+  getResult(quiet = false) {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
     const { session, level } = this.filter();
     const { _id } = this.student()!;
 
@@ -100,11 +114,17 @@ export class StudentResultComponent implements OnInit {
       ),
     ];
 
-    forkJoin(semesterResults)
+    this.request = forkJoin(semesterResults)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ([firstSemesterResult, secondSemesterResult]) => {
-          const { gpa, results } = firstSemesterResult.data;
+          // Opening a level shows its first semester; a refresh keeps the
+          // semester being read.
+          if (loud) this.shown = SemesterEnum.FIRST;
+          const { gpa, results } =
+            this.shown === SemesterEnum.SECOND
+              ? secondSemesterResult.data
+              : firstSemesterResult.data;
           this.GPA.set(gpa);
           this.preview.set(results);
 
@@ -115,6 +135,7 @@ export class StudentResultComponent implements OnInit {
             return results;
           });
         },
+        error: () => undefined,
       });
   }
 
@@ -136,6 +157,7 @@ export class StudentResultComponent implements OnInit {
     const { gpa, results, semester } = studentResult;
     this.GPA.set(gpa);
     this.semester.set(semester);
+    this.shown = semester;
     this.preview.set(results);
   }
 }

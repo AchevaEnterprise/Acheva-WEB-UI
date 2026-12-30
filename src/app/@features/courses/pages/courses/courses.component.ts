@@ -6,14 +6,20 @@ import { MatDivider } from '@angular/material/divider';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   BehaviorSubject,
+  catchError,
   debounceTime,
   distinctUntilChanged,
+  EMPTY,
   finalize,
   map,
   Observable,
   of,
+  startWith,
+  Subject,
   switchMap,
+  tap,
 } from 'rxjs';
+import { keepFresh } from '../../../../@core/live-data';
 import { ToastService } from '../../../../@core/utility/toast.service';
 import { CardComponent } from '../../../../@shared/components/card/card.component';
 import { EmptyStateComponent } from '../../../../@shared/components/empty-state/empty-state.component';
@@ -78,23 +84,33 @@ export class CoursesComponent {
   isLoadingAllCourses = signal(false);
   allCourses = signal<ICourse[]>([]);
 
+  private readonly refresh$ = new Subject<void>();
+
   isloadingRecentCourses = signal(true);
-  recentCourses$: Observable<ICourse[]> = this.courseService
-    .getRecentCourses()
-    .pipe(
-      map((resp) =>
-        resp.data?.filter((course) => this.mayCreateFor(course)).slice(0, 4)
-      ),
-      finalize(() => this.isloadingRecentCourses.set(false))
-    );
+  recentCourses$: Observable<ICourse[]> = this.refresh$.pipe(
+    startWith(undefined),
+    switchMap(() =>
+      this.courseService.getRecentCourses().pipe(
+        map((resp) =>
+          resp.data?.filter((course) => this.mayCreateFor(course)).slice(0, 4)
+        ),
+        catchError(() => EMPTY),
+        tap({ complete: () => this.isloadingRecentCourses.set(false) })
+      )
+    )
+  );
 
   isloadingCourses = signal(true);
-  courses$: Observable<ICourse[]> = this.courseService
-    .getCourses({ limit: SUGGESTED_TEMPLATE_LIMIT })
-    .pipe(
-      map((resp) => resp.data['courses']),
-      finalize(() => this.isloadingCourses.set(false))
-    );
+  courses$: Observable<ICourse[]> = this.refresh$.pipe(
+    startWith(undefined),
+    switchMap(() =>
+      this.courseService.getCourses({ limit: SUGGESTED_TEMPLATE_LIMIT }).pipe(
+        map((resp) => resp.data['courses']),
+        catchError(() => EMPTY),
+        tap({ complete: () => this.isloadingCourses.set(false) })
+      )
+    )
+  );
 
   // Search stream
   searchResults$ = this.searchSubject.pipe(
@@ -129,6 +145,26 @@ export class CoursesComponent {
     this.searchResults$.subscribe((results) => {
       this.searchResults.set(results);
     });
+    keepFresh(() => {
+      this.refresh$.next();
+      this.refreshAllCourses();
+    });
+  }
+
+  private refreshAllCourses(): void {
+    if (this.allCourses().length === 0) return;
+    if (!this.showAllCourses()) {
+      // Folded away: asked for again when it is next opened.
+      this.allCourses.set([]);
+      return;
+    }
+    this.courseService
+      .getAllCourses()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (courses) => this.allCourses.set(courses),
+        error: () => undefined,
+      });
   }
 
   /** A course used before may belong to another department. */

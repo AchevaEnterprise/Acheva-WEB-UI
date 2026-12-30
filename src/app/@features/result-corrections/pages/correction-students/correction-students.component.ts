@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { keepFresh } from '../../../../@core/live-data';
 import { missingMarksLabel } from '../../../../@core/utility/missing-marks';
 import {
   EntryNotesComponent,
@@ -73,15 +74,29 @@ export class CorrectionStudentsComponent implements OnInit {
   readonly titleCase = titleCase;
   readonly missingMarksLabel = missingMarksLabel;
 
+  constructor() {
+    keepFresh(() => this.load());
+  }
+
   ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
     const resultId = this.route.snapshot.paramMap.get('resultId') ?? '';
     this.api
       .resultStudents(resultId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => this.data.set(data),
-        error: (err) =>
-          this.failure.set(messageOf(err, 'This result could not be opened.')),
+        next: (data) => {
+          this.failure.set(null);
+          this.data.set(data);
+        },
+        error: (err) => {
+          // A refresh that fails leaves the class list on screen.
+          if (this.data()) return;
+          this.failure.set(messageOf(err, 'This result could not be opened.'));
+        },
       });
   }
 

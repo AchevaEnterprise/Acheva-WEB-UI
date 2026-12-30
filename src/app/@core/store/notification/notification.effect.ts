@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
-import { catchError, map, mergeMap } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { INotification } from '../../../@features/notifications/models/notification.model';
 import { NotificationService } from '../../../@features/notifications/service/notification.service';
 import {
+  clearNotification,
   loadNotification,
   saveNotification,
   saveNotificationError,
@@ -20,7 +21,7 @@ export class NotificationEffects {
   getNotifications$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(loadNotification),
-      mergeMap(() =>
+      switchMap(() =>
         this.notificationService.getNotifications().pipe(
           map((resp) => {
             if (resp.status) {
@@ -37,7 +38,8 @@ export class NotificationEffects {
           }),
           catchError((error) =>
             of(saveNotificationError({ error: error.message as string }))
-          )
+          ),
+          takeUntil(this.actions$.pipe(ofType(clearNotification)))
         )
       )
     );

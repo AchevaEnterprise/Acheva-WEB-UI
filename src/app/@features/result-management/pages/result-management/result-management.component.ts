@@ -2,9 +2,11 @@ import { NgClass } from '@angular/common';
 import {
   Component,
   computed,
+  effect,
   inject,
   OnInit,
   signal,
+  untracked,
   viewChild,
   WritableSignal,
 } from '@angular/core';
@@ -24,6 +26,7 @@ import {
   throwError,
 } from 'rxjs';
 import { RoleAccessDirective } from '../../../../@core/directives/role-access.directive';
+import { keepFresh } from '../../../../@core/live-data';
 import { IPaginator } from '../../../../@core/models/paginator.model';
 import { ResultManagementDashboardTab } from '../../../../@core/models/school.model';
 import { ToastService } from '../../../../@core/utility/toast.service';
@@ -226,6 +229,38 @@ export class ResultManagementComponent implements OnInit {
       'IMPORTED',
     ]);
 
+  /** Something is being sent, published or deleted. */
+  private readonly acting = computed(
+    () =>
+      this.sendingToCC() ||
+      this.sendingToCA() ||
+      this.resending() ||
+      this.publishing() ||
+      this.deleting() ||
+      this.approvingToDean() ||
+      this.rejectingToCC() ||
+      this.approvingToHOD() ||
+      this.rejectingToHOD() ||
+      this.resendingStranded()
+  );
+  /** A refresh was asked for in the middle of one of those. */
+  private readonly behind = signal(false);
+
+  constructor() {
+    // Approving and sending are two requests. A refresh between them would
+    // show the results half-way, so it waits for the last one.
+    keepFresh(() =>
+      this.acting() ? this.behind.set(true) : this.refreshList()
+    );
+    effect(() => {
+      if (!this.behind() || this.acting()) return;
+      untracked(() => {
+        this.behind.set(false);
+        this.refreshList();
+      });
+    });
+  }
+
   ngOnInit(): void {
     const tabFromQuery = this.route.snapshot.queryParamMap.get('tab');
     const appliedQueryTab = this.applyTabFromRouteQuery(tabFromQuery);
@@ -323,6 +358,8 @@ export class ResultManagementComponent implements OnInit {
 
   /** The list request in flight — superseded by the next `getResults`. */
   private resultsRequest?: Subscription;
+  /** The filter that list was asked for with, so a refresh keeps it. */
+  private lastFilter?: Partial<IResultQuery>;
 
   /**
    * Results this person approved or returned that never reached the next
@@ -335,11 +372,19 @@ export class ResultManagementComponent implements OnInit {
     this.stranded().some((r) => r.canResend)
   );
 
-  loadStranded(): void {
+  loadStranded(quiet = false): void {
     this.resultService
       .getStrandedResults()
       .pipe(catchError(() => of(null)))
-      .subscribe((resp) => this.stranded.set(resp?.data ?? []));
+      .subscribe((resp) => {
+        if (resp || !quiet) this.stranded.set(resp?.data ?? []);
+      });
+  }
+
+  /** What is on screen again: no skeleton, and the ticked rows stay ticked. */
+  private refreshList(): void {
+    if (this.isCoordinatorDraftFolderView()) this.getGroupedResults(true);
+    else this.getResults(this.lastFilter, true);
   }
 
   resendStranded(): void {
@@ -384,13 +429,15 @@ export class ResultManagementComponent implements OnInit {
       });
   }
 
-  getResults(params?: Partial<IResultQuery>) {
-    this.loadStranded();
+  getResults(params?: Partial<IResultQuery>, quiet = false) {
+    const loud = !quiet || this.loadingResults();
+    this.lastFilter = params;
+    this.loadStranded(!loud);
     // Drop the previous request. Without this a slow response for the tab
     // you just LEFT could land after the new tab's and repaint the table
     // with the old tab's rows — under the new tab's action buttons.
     this.resultsRequest?.unsubscribe();
-    this.loadingResults.set(true);
+    if (loud) this.loadingResults.set(true);
 
     this.resultsRequest = this.resultService
       .getResults({
@@ -412,19 +459,26 @@ export class ResultManagementComponent implements OnInit {
             });
             this.results.set(result);
 
+            if (!loud) {
+              this.fileTableRef()?.carryOver(result);
+              return;
+            }
             // Reset result selections if there is
             if (!this.fileTableRef()?.selection.isEmpty())
               this.fileTableRef()?.selection.clear();
           }
         },
+        error: () => undefined,
       });
   }
 
-  getGroupedResults() {
-    this.loadStranded();
-    this.loadingResults.set(true);
+  getGroupedResults(quiet = false) {
+    const loud = !quiet || this.loadingResults();
+    this.loadStranded(!loud);
+    this.resultsRequest?.unsubscribe();
+    if (loud) this.loadingResults.set(true);
 
-    this.resultService
+    this.resultsRequest = this.resultService
       .getGroupResults()
       .pipe(finalize(() => this.loadingResults.set(false)))
       .subscribe({
@@ -433,6 +487,7 @@ export class ResultManagementComponent implements OnInit {
             this.groupedResults.set(resp.data.data);
           }
         },
+        error: () => undefined,
       });
   }
 
