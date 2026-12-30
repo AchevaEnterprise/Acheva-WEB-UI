@@ -85,7 +85,9 @@
             ? 'View only — published result shared with you for your students'
             : isCopiedDean()
               ? 'View only — copied to you: sent to a department in your faculty'
-              : 'View only — already sent for approval'
+              : userRole === RoleEnum.COURSE_COORDINATOR
+                ? 'View only — scores are changed through Result Correction'
+                : 'View only — already sent for approval'
         }}
       </span>
     }

@@ -208,6 +208,22 @@ export function isResultReadonlyForLecturer(
 }
 
 /**
+ * Whether the score boxes are closed for someone working in this office.
+ *
+ * A Course Coordinator views, approves and returns a result but never edits
+ * one, not even a draft (2026-12-29): a score changes through Result
+ * Correction. A lecturer who also coordinates the course fills in their own
+ * draft from their Lecturer office. The API refuses the edit as well.
+ */
+export function isResultReadonlyFor(
+  role: RoleEnum | null | undefined,
+  result: Pick<IResult, 'status' | 'hasBeenSent'> | null | undefined
+): boolean {
+  if (role === RoleEnum.COURSE_COORDINATOR) return true;
+  return role === RoleEnum.LECTURER && isResultReadonlyForLecturer(result);
+}
+
+/**
  * Whether the lecturer who sent a result may still take it back: it is
  * waiting on the Course Coordinator, who has neither approved nor returned
  * it. The server decides again when they press the button, so one that has

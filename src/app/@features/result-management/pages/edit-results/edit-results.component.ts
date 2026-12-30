@@ -51,7 +51,7 @@ import {
   canTakeBack,
   getApprovalHandoff,
   getRejectionHandoff,
-  isResultReadonlyForLecturer,
+  isResultReadonlyFor,
   RECIPIENT_LABELS,
 } from '../../utils/workflow';
 import {
@@ -125,7 +125,7 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
    * A lecturer can open a result that has left their editable custody —
    * including a "second draft" forwarded to the CC while still in DRAFT status
    * — but only to view it. In that case the grade table is rendered read-only.
-   * See `isResultReadonlyForLecturer` for the exact rule.
+   * A Course Coordinator only ever views. See `isResultReadonlyFor`.
    */
   readOnly = signal<boolean>(false);
 
@@ -251,9 +251,7 @@ export class EditResultsComponent implements OnInit, CanComponentDeactivate {
     }
 
     this.readOnly.set(
-      (this.userRole === RoleEnum.LECTURER &&
-        isResultReadonlyForLecturer(result)) ||
-        this.isCopiedDean()
+      isResultReadonlyFor(this.userRole, result) || this.isCopiedDean()
     );
   }
 
