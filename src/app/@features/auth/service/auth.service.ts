@@ -59,6 +59,11 @@ export class AuthenticationService {
    */
   private accountRevision = 0;
 
+  /** Changes when this tab signs in, switches accounts or signs out. */
+  get sessionRevision(): number {
+    return this.accountRevision;
+  }
+
   /**
    * A sign-in the server held for the holder's details (2026-12-08). Kept in
    * session storage too, so reloading the details page does not lose it; it
@@ -329,8 +334,9 @@ export class AuthenticationService {
       .pipe(
         tap((res) => {
           if (res.status) {
-            const { accessToken, ...rest } = res.data;
+            const { accessToken, refreshToken, ...rest } = res.data;
             this.setToken(accessToken);
+            if (refreshToken) this.setRefreshToken(refreshToken);
 
             this.accountRevision += 1;
             this.activeAccount.set(rest);
@@ -413,6 +419,7 @@ export class AuthenticationService {
    * it revokes the refresh token so a captured one cannot outlive the session.
    */
   logOut() {
+    this.accountRevision += 1;
     this.idle.stop();
     this.idle.clearInterrupts();
 

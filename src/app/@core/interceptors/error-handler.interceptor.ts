@@ -5,20 +5,44 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, NEVER, Subject, switchMap, take, throwError } from 'rxjs';
-import { AuthenticationService } from '../../@features/auth/service/auth.service';
+import { JwtHelperService } from '@auth0/angular-jwt';
+import {
+  catchError,
+  finalize,
+  NEVER,
+  Observable,
+  shareReplay,
+  switchMap,
+  throwError,
+} from 'rxjs';
 import { LiveData } from '../live-data';
+import { AuthenticationService } from '../../@features/auth/service/auth.service';
 import { openPageFeatures } from '../features/page-feature';
 import { FeaturesService } from '../features/features.service';
 import { ToastService } from '../utility/toast.service';
 import { brandNow } from '../brand/brand-now';
 
-let refreshInProgress = false;
-let refreshSubject = new Subject<string>();
-let refreshFailureCount = 0;
-const maxRefreshFailures = 2;
-let lastRefreshFailure = 0;
-const refreshCooldownMs = 30000; // 30 seconds
+interface Renewal {
+  revision: number;
+  refreshToken: string;
+  result: Observable<string>;
+}
+
+let renewal: Renewal | null = null;
+const jwt = new JwtHelperService();
+
+/** A token rotated in another tab must still belong to the same session. */
+const sameSession = (first: string | null, second: string | null): boolean => {
+  if (!first || !second) return false;
+  if (first === second) return true;
+  try {
+    const a = jwt.decodeToken<{ sid?: string }>(first)?.sid;
+    const b = jwt.decodeToken<{ sid?: string }>(second)?.sid;
+    return !!a && a === b;
+  } catch {
+    return false;
+  }
+};
 
 /** Routes that start or renew a session: their 401 is an answer, not a lapse. */
 const isAuthStep = (url: string): boolean =>
@@ -44,11 +68,26 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
   const router = inject(Router);
   const features = inject(FeaturesService);
-  // Sent by a background refresh, not by the person: a failure stays quiet.
+  // Requests sent by live refreshes remain quiet on failure.
   const refreshing = inject(LiveData).refreshing;
+  const revision = authService.sessionRevision;
+  const tokenAtRequest = authService.getToken;
+
+  // Logout is best-effort after local credentials are cleared. Its response
+  // must never start a renewal or display an expired-session notice.
+  if (/\/auth\/logout(?:[?#]|$)/.test(req.url)) return next(req);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      // Requests already in flight can finish after logout or an account switch.
+      // They must not change the new session or show a sign-out notice.
+      if (
+        error.status === HttpStatusCode.Unauthorized &&
+        (revision !== authService.sessionRevision ||
+          !sameSession(tokenAtRequest, authService.getToken))
+      )
+        return throwError(() => error);
+
       // A Head or Dean whose title and name are not on record yet, or whose
       // office Acheva has handed to a new holder (2026-12-08). The server will
       // never renew this session, so trying used to cost a round trip on
@@ -99,8 +138,41 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (error.status === HttpStatusCode.Unauthorized) {
-        const refreshToken = authService.getRefreshToken;
+        const currentToken = authService.getToken;
+        const retryWith = (token: string) => {
+          if (
+            revision !== authService.sessionRevision ||
+            !authService.getToken
+          ) {
+            return throwError(() => error);
+          }
+          const retryReq = req.clone({
+            setHeaders: { Authorization: `Bearer ${token}` },
+          });
+          return next(retryReq).pipe(
+            catchError((retryError: HttpErrorResponse) => {
+              if (
+                retryError.status === HttpStatusCode.Unauthorized &&
+                revision === authService.sessionRevision &&
+                authService.getToken === token
+              ) {
+                authService.logOut();
+                toast.showNotification(
+                  'warning',
+                  'Session Expired',
+                  'Please sign in again.'
+                );
+              }
+              return throwError(() => retryError);
+            })
+          );
+        };
 
+        // Another request may already have renewed the access token.
+        if (currentToken && currentToken !== tokenAtRequest)
+          return retryWith(currentToken);
+
+        const refreshToken = authService.getRefreshToken;
         if (!refreshToken) {
           authService.logOut();
           toast.showNotification(
@@ -111,71 +183,53 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           return throwError(() => error);
         }
 
-        if (refreshInProgress) {
-          return refreshSubject.pipe(
-            take(1),
-            switchMap((newToken) => {
-              const retryReq = req.clone({
-                setHeaders: { Authorization: `Bearer ${newToken}` },
-              });
-              return next(retryReq);
-            })
-          );
-        }
-
-        // Circuit breaker check — before claiming the renewal, or a tripped
-        // breaker leaves it claimed and every later 401 waits forever.
-        const now = Date.now();
         if (
-          refreshFailureCount >= maxRefreshFailures &&
-          now - lastRefreshFailure < refreshCooldownMs
+          !renewal ||
+          renewal.revision !== revision ||
+          renewal.refreshToken !== refreshToken
         ) {
-          authService.logOut();
-          return throwError(
-            () => new Error('Token refresh circuit breaker active')
+          const flight: Renewal = {
+            revision,
+            refreshToken,
+            result: undefined!,
+          };
+          flight.result = authService.refreshToken(refreshToken).pipe(
+            switchMap((res) => {
+              if (
+                revision !== authService.sessionRevision ||
+                !authService.getToken ||
+                authService.getRefreshToken !== refreshToken
+              )
+                return throwError(() => error);
+              const { accessToken, refreshToken: newRefreshToken } = res.data;
+              authService.setToken(accessToken);
+              authService.setRefreshToken(newRefreshToken);
+              return [accessToken];
+            }),
+            catchError((refreshError: HttpErrorResponse) => {
+              if (
+                revision === authService.sessionRevision &&
+                authService.getRefreshToken === refreshToken &&
+                authService.getToken &&
+                refreshError.status === HttpStatusCode.Unauthorized
+              ) {
+                authService.logOut();
+                toast.showNotification(
+                  'warning',
+                  'Session Expired',
+                  'Please sign in again.'
+                );
+              }
+              return throwError(() => refreshError);
+            }),
+            finalize(() => {
+              if (renewal === flight) renewal = null;
+            }),
+            shareReplay({ bufferSize: 1, refCount: false })
           );
+          renewal = flight;
         }
-
-        refreshInProgress = true;
-
-        return authService.refreshToken(refreshToken).pipe(
-          switchMap((res) => {
-            const { accessToken, refreshToken: newRefreshToken } = res.data;
-            authService.setToken(accessToken);
-            authService.setRefreshToken(newRefreshToken);
-
-            refreshSubject.next(accessToken);
-            refreshSubject.complete();
-
-            refreshInProgress = false;
-            refreshSubject = new Subject<string>(); // reinitialize
-            refreshFailureCount = 0;
-
-            const retryReq = req.clone({
-              setHeaders: { Authorization: `Bearer ${accessToken}` },
-            });
-            return next(retryReq);
-          }),
-          catchError((refreshError) => {
-            refreshInProgress = false;
-            // ERROR the requests that were waiting on this renewal. Completing
-            // it ended them with no value and no error, so their pages showed
-            // placeholders forever.
-            refreshSubject.error(refreshError);
-            refreshSubject = new Subject<string>();
-
-            refreshFailureCount++;
-            lastRefreshFailure = Date.now();
-
-            authService.logOut();
-            toast.showNotification(
-              'warning',
-              'Session Expired',
-              'Please sign in again.'
-            );
-            return throwError(() => refreshError);
-          })
-        );
+        return renewal.result.pipe(switchMap(retryWith));
       }
 
       // Requests tagged with X-Silent-Error skip all toasts — used for
